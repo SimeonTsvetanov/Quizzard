@@ -61,9 +61,11 @@ jobs:
   deploy:
     needs: test
     # Only the owner's repository (a fork's push runs with the fork's secrets and must never deploy), and only when asked.
+    # Only from main, as in agents.yml: a marked commit is pushed to its branch first, before CI has seen it (2026-12-27).
     # contains() ignores case (GitHub's expression rules), so "[Deploy rooms]" counts too.
     if: >-
       github.repository == 'SimeonTsvetanov/Quizzard' &&
+      github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.deploy) ||
        (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy rooms]')))
     runs-on: ubuntu-latest
