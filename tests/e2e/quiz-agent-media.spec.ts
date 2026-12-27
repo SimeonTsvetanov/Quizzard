@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { TEN_SECONDS, fakeSounds } from "./support/commons.ts";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { axe, chooseCards, root, screen, stored, toastWith, undoToast, view } from "./support/quiz-ux.ts";
+import { axe, chooseCards, onQuiz, root, screen, stored, toastWith, undoToast, view } from "./support/quiz-ux.ts";
 import { backToLibrary, openQuizTool, quizPage, tool } from "./support/quiz-desk.ts";
 
 // Audio and video through an assistant (docs/agents/media SPEC §5–7, PLAN MD-08 and MD-09): `set_media` cuts the clip on
@@ -56,7 +56,7 @@ async function library(page: Page, isOn: boolean, ...wanted: readonly object[]):
   await expect(root(page).locator("#quiz-library-title")).toBeVisible();
   await putInLibrary(page, [soundsQuiz(...wanted)], [{ quizId: "sounds", id: "song", mime: "audio/mpeg", base64: TEN_SECONDS.toString("base64") }]);
   await page.reload();
-  if (isOn) await expect(root(page).locator("[data-agent-open]")).toBeVisible();
+  if (isOn) await expect(page.locator("[data-agent-open]")).toBeVisible();
 }
 
 const openIt = async (page: Page): Promise<void> => {
@@ -82,7 +82,7 @@ test("set_media cuts the clip on the screen, the toast says so and Undo restores
 
   // Back to the library in the same visit: a reload ends the session, and its list with it.
   await backToLibrary(page);
-  await root(page).locator("[data-agent-open]").click();
+  await page.locator("[data-agent-open]").click();
   await expect(root(page).locator("[data-agent-log] > li")).toContainText(["Cut a clip · Sounds"]);
   expect(violations).toEqual([]);
 });
@@ -131,7 +131,7 @@ test("a cut by an assistant can be taken back after its toast is gone, and after
   await openIt(page);
   await page.goBack();
   await expect(screen(page, "library")).toBeVisible();
-  await root(page).locator("[data-agent-open]").click();
+  await page.locator("[data-agent-open]").click();
   const restore = root(page).locator("[data-agent-restore]");
   await expect(restore).toHaveText("Restore");
   await axe(page, "the assistant's sheet with a change to take back");
@@ -175,9 +175,9 @@ test("the changes kept for Restore go with their quiz when it is deleted — wit
   await page.goto("./#/quiz?agent=off");
   await page.reload();
   await expect(screen(page, "library")).toBeVisible();
-  await expect(root(page).locator("[data-agent-open]")).toHaveCount(0);
+  await expect(page.locator("[data-agent-open]")).toHaveCount(0);
   expect(await kept()).toBe(1);
-  await root(page).getByRole("button", { name: "Delete Sounds" }).click();
+  await onQuiz(page, "Sounds", "delete");
   await page.getByRole("button", { name: "Delete quiz" }).click();
   await expect(undoToast(page)).toBeVisible();
   await expect.poll(kept).toBe(0);

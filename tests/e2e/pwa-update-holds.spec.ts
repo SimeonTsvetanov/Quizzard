@@ -252,7 +252,8 @@ test.describe("the download note on a 390 × 844 phone", () => {
     await page.reload();
     const undo = page.locator(".toast").filter({ hasText: "“Spare” deleted" }).getByRole("button", { name: "Undo" });
     // Only the keyboard from here on: a tap anywhere would send the Undo away before the game starts.
-    await quizRoot(page).getByRole("button", { name: "Delete Spare" }).press("Enter");
+    await quizRoot(page).getByRole("button", { name: "More for Spare" }).press("Enter");
+    await quizRoot(page).locator("[data-sheet]").getByRole("button", { name: "Delete" }).press("Enter");
     await expect(undo).toBeVisible();
     await recordOldPage(page);
     // Downloading for longer than the Undo shows (5 s): the note is still true when the Undo ends.

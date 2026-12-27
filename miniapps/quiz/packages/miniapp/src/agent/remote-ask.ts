@@ -4,7 +4,7 @@
 // (as dom/ask.ts), because it says more than a title and a sentence: where the sign-in went back to — large and first,
 // the one thing the relay checked — then what the assistant calls itself and that nobody checked it, then what a yes
 // gives. "Refuse" has the focus; Escape, a click outside and the creator's end close the question WITHOUT an answer:
-// the sign-in keeps waiting in the row and the banner until the person answers or its ten minutes are over. "Let it
+// the sign-in keeps waiting in the row and the mark's line until the person answers or its ten minutes are over. "Let it
 // in" takes no press in the question's first moment, so a tap that was on its way to the screen underneath allows
 // nothing. Every text goes in as text, never as HTML; the name is cleaned once more on the way (`shownName`).
 import { type LinkAsk, shownName } from "@simeonts/quizzard-quiz-agent-link";

@@ -100,7 +100,7 @@ export function fakeApp(): FakeApp {
   const library: Route = { screen: "library" };
   // because the workspace reads only these members; a whole App would need a DOM, a history and the screens
   const app = {
-    signal: controller.signal, store, env, lang: "en", t: createTranslator("en"), route: library, library: null, current: null, agent: null, view: { workspace: null },
+    signal: controller.signal, store, env, lang: "en", t: createTranslator("en"), route: library, library: null, current: null, isAgentOn: false, view: { workspace: null },
     // As the creator's saver: only what a change left waiting is written (a sample being played never is).
     saver: {
       flush: async () => {

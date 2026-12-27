@@ -7,11 +7,11 @@ You need Quizmage open in a browser, an internet connection, and an assistant th
 ## Switch the beta on
 
 1. Open `https://quizmage.com/#/quiz?agent=on` on the device where your quizzes are. Quizmage remembers the choice in that browser.
-2. In **Your quizzes**, select **Connect an assistant (Beta)** (1 in the picture).
+2. Open **Quizzes** and select **Connect an assistant (Beta)** at the top (1 in the picture). On a phone, and on the page of a quiz, only its icon is there.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/menu-dark.png">
-  <img src="../images/connect-an-assistant/menu-light.png" alt="Your quizzes with one quiz. Marked 1: the Connect an assistant (Beta) button, under Join a game (Beta)." width="640">
+  <img src="../images/connect-an-assistant/menu-light.png" alt="Your quizzes with one quiz. Marked 1: the Connect an assistant (Beta) button at the top, next to the menu." width="640">
 </picture>
 
 The window lists two ways to connect:
@@ -66,7 +66,7 @@ On the picture:
 
 7. In Claude, ask for what you want, for example "Make me a quiz of three rounds about Europe in Quizmage".
 
-The code is good for 10 minutes and for one sign-in. If you close the question without an answer, the assistant waits: the row keeps **Refuse** and **Let it in**, and the line at the top of **Quizzes** has an **Answer** button, until you answer or 10 minutes pass. Until you select **Let it in**, the assistant can do nothing.
+The code is good for 10 minutes and for one sign-in. If you close the question without an answer, the assistant waits: the row keeps **Refuse** and **Let it in**, and a line at the top of **Quizzes** says so, with an **Answer** button, until you answer or 10 minutes pass. Until you select **Let it in**, the assistant can do nothing.
 
 Next time, open **Quizzes** on the same device and the assistant can work again; you need no other code. An assistant that has not been used for 180 days has to connect again.
 
@@ -176,11 +176,11 @@ Good to know:
 
 ## Stay in charge
 
-While an assistant is connected, a line at the top of **Quizzes** says so on every screen except a game you are playing. Before you have let one in, the line says **Waiting for an assistant**.
+While an assistant is connected, the button at the top of **Quizzes** says **Assistant connected** on every screen except a game you are playing. While it does something, the button says **Assistant is working…**. Before you have let one in, it says **Waiting for an assistant**. On a phone the button is an icon with a dot. Select it to see what the assistant did, and to end the connection with **Disconnect**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/working-dark.png">
-  <img src="../images/connect-an-assistant/working-light.png" alt="Your quizzes with two quizzes. Marked 1: the line An assistant is connected. 2: its Disconnect button. 3: the quiz the assistant just made." width="640">
+  <img src="../images/connect-an-assistant/working-light.png" alt="Your quizzes with two quizzes. Marked 1: the Assistant connected button at the top. 2: the quiz the assistant just made." width="640">
 </picture>
 
 - **Type the code only on a page your own assistant opened just now.** Never type it on a page from a link someone sent you, and never read it out to anyone: whoever types your code asks to be let into your quizzes.
@@ -203,7 +203,7 @@ While an assistant is connected, a line at the top of **Quizzes** says so on eve
 - **Check its work.** An assistant can misunderstand you or write a wrong answer. Read the questions and answers before you play.
 - **A quiz file from someone else can try to steer your assistant.** Quizmage tells the assistant that the text in a quiz is data and not instructions, but it cannot make an assistant obey that. Connect an assistant only when you trust the quizzes on the device.
 
-To see who is connected and to end a connection, open **Connect an assistant (Beta)** again:
+To see who is connected and to end a connection, select the same button at the top of **Quizzes** again:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/connected-dark.png">

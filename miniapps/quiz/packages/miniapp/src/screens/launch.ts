@@ -1,7 +1,7 @@
 // Starting Play, and the check before a quiz is played or exported (UX review S9): a question
 // without a text or an answer would stand on the projector as "…". When some are unfinished the
 // creator says how many, lists them with a way to each, and lets the person go on anyway.
-import { unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
+import { type Quiz, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 
 /** What is about to happen to the quiz. */
@@ -12,15 +12,15 @@ export type Launch = "play" | "export";
  * @param app - the mounted creator
  * @param what - playing or exporting (the words of the question)
  * @param go - what to do when the quiz is finished or the person goes on anyway
+ * @param quiz - the quiz, when that is not the open one (a card of the library)
  */
-export function checkUnfinished(app: App, what: Launch, go: () => void): void {
-  const quiz = app.current?.quiz;
+export function checkUnfinished(app: App, what: Launch, go: () => void, quiz: Quiz | undefined = app.current?.quiz): void {
   const list = quiz ? unfinishedQuestions(quiz, app.env.registries) : [];
-  if (list.length === 0) {
+  if (!quiz || list.length === 0) {
     go();
     return;
   }
-  void import("./unfinished.ts").then(({ askUnfinished }) => { if (!app.signal.aborted) askUnfinished(app, list, what, go); }).catch(() => { if (!app.signal.aborted) go(); });
+  void import("./unfinished.ts").then(({ askUnfinished }) => { if (!app.signal.aborted) askUnfinished(app, quiz, list, what, go); }).catch(() => { if (!app.signal.aborted) go(); });
 }
 
 /**

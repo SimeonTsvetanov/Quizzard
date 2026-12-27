@@ -86,9 +86,9 @@ function undoLine(undo: KeptUndo, state: AgentState): HTMLElement {
 function content(state: AgentState): HTMLElement[] {
   const words = agentWords(state.app);
   const isOn = state.session !== null;
-  // The same sentence as the banner's: "connected" only once an assistant is let in.
+  // The same sentence as the mark's: "connected" only once an assistant is let in.
   const standing = standingOf(state);
-  // "Connected" only once an assistant is let in: the same sentence as the banner's, with a full stop.
+  // "Connected" only once an assistant is let in: the same sentence as the mark's, with a full stop.
   const said = isOn && standing !== "connected" ? `${standingWords(words, standing)}.` : words[isOn ? "stateOn" : "stateOff"];
   const status = h("p", { class: "quiz-agent-state", "data-agent-state": isOn ? ON[standing] : "off" }, h("span", { class: "quiz-agent-dot", "aria-hidden": "true" }), said);
   const disconnect = h("button", { type: "button", class: "button", "data-agent-disconnect": "" }, words.disconnect);

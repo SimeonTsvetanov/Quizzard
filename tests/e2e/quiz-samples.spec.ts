@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { tool } from "./support/quiz-desk.ts";
 
-// Sample quizzes (DESIGN-2026-12-05 §5 #2, Quizmage 0.51.0): an empty library leads with "Play a sample quiz", its one
-// main button; a sample plays on the stage at once and leaves nothing in the library; "Make my own copy" adds one
-// editable quiz; a full library keeps "Sample quizzes" under its cards. The samples' content is unit tested
+// Sample quizzes (DESIGN-2026-12-05 §5 #2, Quizmage 0.51.0; WORKSPACE.md §2): the greeting of an empty library offers
+// "Play a sample quiz" — tinted: "New quiz" is the screen's one filled button at every time —; a sample plays on the stage at once and leaves nothing in the library; "Make my own copy" adds one
+// editable quiz; under the quizzes stands a row with a few of them and "All 6 samples". The samples' content is unit tested
 // (miniapps/quiz/packages/miniapp/test/samples.test.ts).
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const sheet = (page: Page) => root(page).locator("[data-sheet]");
@@ -40,11 +40,10 @@ async function pickSample(page: Page, name: string): Promise<void> {
 
 test("an empty library leads with the samples: Play opens the stage, and Back leaves the library empty", async ({ page }) => {
   await openEmpty(page);
-  const actions = root(page).locator(".quiz-empty .quiz-head-actions > *");
-  await expect(actions.first()).toHaveText("Play a sample quiz");
-  // One filled main button on the screen: the sample's; "New quiz", the file and AI are still there.
+  await expect(root(page).locator(".quiz-empty").getByRole("button")).toHaveText(["Play a sample quiz"]);
+  // One filled main button on the screen, the same with and without quizzes: "New quiz"; the file and AI are beside it.
   await expect(root(page).locator(".button--primary")).toHaveCount(1);
-  await expect(root(page).locator(".button--primary")).toHaveText("Play a sample quiz");
+  await expect(root(page).locator(".button--primary")).toHaveText("New quiz");
   for (const name of ["New quiz", "Open a quiz file", "Make a quiz with AI"]) await expect(root(page).getByRole("button", { name })).toBeVisible();
 
   await root(page).locator("[data-samples]").click();
@@ -95,9 +94,9 @@ test("Make my own copy adds one editable quiz; a full library still offers the s
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Around the world");
   await expect(cards.first()).toContainText("3 rounds · 15 questions");
-  // "New quiz" is the main button again; the samples are a quiet button under the cards.
+  // "New quiz" is the main button as before; under the quizzes a few samples stand as cards, with the way to all of them.
   await expect(root(page).locator(".button--primary")).toHaveText("New quiz");
-  await root(page).getByRole("button", { name: "Sample quizzes" }).click();
+  await root(page).getByRole("button", { name: "All 6 samples" }).click();
   await sheet(page).locator("[data-sample]").first().click();
   await sheet(page).getByRole("button", { name: "Make my own copy" }).click();
   await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
@@ -107,9 +106,24 @@ test("Make my own copy adds one editable quiz; a full library still offers the s
   await expect(root(page).locator(".quiz-card-name")).toHaveText(["Around the world 2", "Around the world"]);
 });
 
+test("a sample's card under the quizzes opens that sample: Play, or an own copy; the focus comes back to the card", async ({ page }) => {
+  await openEmpty(page);
+  const card = root(page).locator("[data-sample-card]").nth(1);
+  await card.click();
+  await expect(sheet(page).getByRole("heading", { name: "Pop culture 2000s–today" })).toBeVisible();
+  await expect(sheet(page).locator("[data-sample-copy]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeFocused();
+  await card.click();
+  await sheet(page).getByRole("button", { name: "Play", exact: true }).click();
+  await expect(root(page).locator('[data-screen="play"]')).toContainText("Pop culture 2000s–today");
+  expect(await storedCount(page)).toBe(0);
+});
+
 test("in Bulgarian the Bulgarian samples come first", async ({ page }) => {
   await openEmpty(page, "bg");
-  await expect(root(page).locator(".button--primary")).toHaveText("Изиграй примерен куиз");
+  await expect(root(page).locator("[data-samples]")).toHaveText("Изиграй примерен куиз");
+  await expect(root(page).locator("[data-sample-card]").first()).toContainText("Около света");
   await root(page).locator("[data-samples]").click();
   const lines = sheet(page).locator("[data-sample]");
   await expect(lines.nth(0)).toContainText("Около света");
@@ -123,7 +137,8 @@ test("in Bulgarian the Bulgarian samples come first", async ({ page }) => {
 
 test("in German the German samples come first, then the English and the Bulgarian ones, by the same rule", async ({ page }) => {
   await openEmpty(page, "de");
-  await expect(root(page).locator(".button--primary")).toHaveText("Beispielquiz spielen");
+  await expect(root(page).locator("[data-samples]")).toHaveText("Beispielquiz spielen");
+  await expect(root(page).locator("[data-sample-card]").first()).toContainText("Quer durch Deutschland");
   await root(page).locator("[data-samples]").click();
   const lines = sheet(page).locator("[data-sample]");
   await expect(lines).toHaveCount(6);
@@ -156,6 +171,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
     await page.goBack();
     await expect(root(page).locator(".quiz-card")).toHaveCount(1);
-    await check("library with the quiet samples button");
+    await check("library with the samples under it");
   });
 }

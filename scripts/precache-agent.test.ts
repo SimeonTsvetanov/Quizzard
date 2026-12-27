@@ -25,7 +25,7 @@ describe("globIgnores of the assistant's chunk", () => {
 describe("the assistant's code in the precache", () => {
   const files: Readonly<Record<string, string>> = { "assets/a.js": "plain", "assets/b.js": `x("${AGENT_MARK}")`, "assets/c.css": `${AGENT_STYLE_MARK}{color:red}`, "assets/d.css": ".quiz-row{}", "index.html": AGENT_MARK };
 
-  it("is the chunk and its stylesheet by their names, a script holding the mark, a stylesheet with the banner's rules", () => {
+  it("is the chunk and its stylesheet by their names, a script holding the mark, a stylesheet with the mark's rules", () => {
     const urls = ["index.html", "assets/a.js", "assets/b.js", "assets/c.css", "assets/d.css", "assets/miniapp-quiz-agent-1.js", "assets/agent-1.css"];
     expect(precachedAgentFiles(urls, (url) => files[url] ?? "")).toEqual(["assets/b.js", "assets/c.css", "assets/miniapp-quiz-agent-1.js", "assets/agent-1.css"]);
   });

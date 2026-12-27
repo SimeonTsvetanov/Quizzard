@@ -3,7 +3,7 @@
 // logged), opens the link (remote-link.ts), and on `welcome` joins the creator's session and asks for the pairing code
 // the person types on the relay's sign-in page. A `call` runs in the session and its answer goes back as a `result`.
 // The door is remembered per device like door A: a reload opens the link again without a tap, and the assistant's
-// sign-in stays good. It ends for good with "Stop" on its row, "Disconnect" (sheet, banner, the app's question) or
+// sign-in stays good. It ends for good with "Stop" on its row, "Disconnect" (the sheet, the app's question) or
 // the beta switch going off: the socket closes, the key is DISCARDED at once — the next connection draws a new one,
 // so an old sign-in can never reach this device again — and the relay is told to forget the old key, now or, without
 // a network, at the next start (`forgetRemoteDoor`, `flushForgets`). The row itself is remote-row.ts.
@@ -11,7 +11,7 @@
 // A typed code alone lets nobody in (SPEC §4b, the security review of 2026-12-23): the relay asks the app about every
 // sign-in (`asking`), and that assistant can call no tool until the person says yes HERE. The question (remote-ask.ts)
 // opens at once and again after every reconnect while the sign-in waits; closed without an answer, the sign-in keeps
-// waiting in the row and the banner for its ten minutes. Who is let in is what the relay's `links` says — the row
+// waiting in the row and the mark's line for its ten minutes. Who is let in is what the relay's `links` says — the row
 // lists exactly that, each with its own "Disconnect" (`drop`); the device only remembers whether there was anybody,
 // to know whether a press on "Connect" needs a code. All of that is remote-links.ts.
 import { type AllowedLink, CODE_TTL_MS, DEVICE_KEY_BYTES, type LinkAsk, deviceKeyFrom, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
@@ -282,7 +282,7 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
       // The relay has answered the calls that ran as "Quizmage is not open": nobody waits for them (or for the person).
       for (const call of door.calls.values()) call.abort();
       door.calls.clear();
-      door.links.away();
+      door.links.away(why);
       door.inbox.stop();
       door.status = why === "offline" ? "offline" : "away";
       tellChanged(state);

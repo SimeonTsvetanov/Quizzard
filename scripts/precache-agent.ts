@@ -22,8 +22,8 @@ export const AGENT_MARK = "open_in_app";
 /** The chunk's stylesheet (the quiz's `styles/agent.css`, imported by `agent/agent.ts`): `assets/agent-<hash>.css`. */
 export const AGENT_STYLE = "assets/agent-";
 
-/** A class only that stylesheet has (the banner of a running session). */
-export const AGENT_STYLE_MARK = ".quiz-agent-banner";
+/** A class only that stylesheet has (the assistant's mark in the header). */
+export const AGENT_STYLE_MARK = ".quiz-agent-mark";
 
 /** Returns the Workbox `globIgnores` of the assistant's chunk and its stylesheet. */
 export function agentGlobIgnores(): string[] {
@@ -32,7 +32,7 @@ export function agentGlobIgnores(): string[] {
 
 /**
  * Returns the precached addresses that are the assistant's code: the chunk and its stylesheet by their names, any
- * script holding the mark, and any stylesheet with the banner's rules.
+ * script holding the mark, and any stylesheet with the mark's rules.
  * @param urls - from `precacheUrls`, relative to the build folder
  * @param read - reads a built file's text by its address
  */

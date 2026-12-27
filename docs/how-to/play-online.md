@@ -32,7 +32,7 @@ On the picture:
 
 ## Join as a team
 
-1. Point your phone's camera at the QR code, or tap the link the host sent you. Or open Quizmage, open **Quizzes**, select **Join a game (Beta)** at the top, and type the PIN.
+1. Point your phone's camera at the QR code, or tap the link the host sent you. Or open Quizmage, open **Quizzes**, select **Join a game (Beta)** under the first three buttons, and type the PIN.
 2. Type your team's name and pick a hero.
 3. Select **Join the game** and keep the page open.
 

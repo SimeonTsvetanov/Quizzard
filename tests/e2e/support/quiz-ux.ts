@@ -181,6 +181,20 @@ export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise
   await expect(tool(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
+/** The actions of a quiz behind its card's "…". */
+const QUIZ_ACTIONS = { rename: "Rename", duplicate: "Duplicate", delete: "Delete" } as const;
+
+/**
+ * Picks an action from the list behind "…" on a quiz's card in the library.
+ * @param page - a page on the library
+ * @param name - the quiz's name
+ * @param action - what to do with it
+ */
+export async function onQuiz(page: Page, name: string, action: keyof typeof QUIZ_ACTIONS): Promise<void> {
+  await root(page).getByRole("button", { name: `More for ${name}`, exact: true }).click();
+  await root(page).locator("[data-sheet]").getByRole("button", { name: QUIZ_ACTIONS[action], exact: true }).click();
+}
+
 /** The "New quiz" window (screens/new-quiz-window.ts, DECISIONS 2026-12-13). */
 export const newQuizWindow = (page: Page): Locator => root(page).locator("dialog[data-new-quiz-window]");
 

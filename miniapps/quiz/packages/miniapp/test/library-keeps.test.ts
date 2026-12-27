@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What the library keeps and drops beside a quiz (screens/library.ts; the legal review of 0.80.0, points 1 and 7): the
+// What the library keeps and drops beside a quiz (screens/library-moves.ts; the legal review of 0.80.0, points 1 and 7): the
 // copy of a quiz that came from a file waits for the person's tap like the quiz itself — nothing is downloaded for it
 // either —, no quiz the person still has loses that wait, and a deleted quiz takes with it the changes an assistant made
 // to it that could still be taken back, with the beta switch on or off; a week ends them on both kinds of device.
@@ -12,7 +12,7 @@ import { mountUndos } from "../src/agent/undos.ts";
 import { freeName } from "../src/app/library-load.ts";
 import { openQuizFile } from "../src/quizfile/open.ts";
 import { buildQuizFile } from "../src/quizfile/write.ts";
-import { duplicate, remove } from "../src/screens/library.ts";
+import { duplicate, remove } from "../src/screens/library-moves.ts";
 import { type InboxStore, type KeptUndo, inboxStore } from "../src/storage/agent-inbox.ts";
 import { AGENT_UNDOS_KEY } from "../src/storage/agent-switch.ts";
 import { CLIPS_ASK_KEY, askBeforeClips, waitsForTap } from "../src/storage/clip-consent.ts";

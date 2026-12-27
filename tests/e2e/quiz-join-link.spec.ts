@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { root } from "./support/quiz-ux.ts";
 
-// "Join a game (Beta)" in Quizzes (online PLAN ON-08c; Moni 2026-12-17: in the Quizzes tab, not on Home or in the menu):
-// a team's phone goes from the library to the join page, where the PIN from the big screen is typed. In every language,
-// and the page it opens speaks the app's language.
+// "Have a code? Join a game (Beta)", the last line of the library's start tile (WORKSPACE.md §2; online PLAN ON-08c; Moni
+// 2026-12-17: in Quizzes, not on Home or in the menu): a team's phone goes from the library to the join page, where the
+// PIN from the big screen is typed. In every language, and the page it opens speaks the app's language.
 
 const CASES = [
   { path: "./#/quiz", lang: "en", heading: "Your quizzes", words: "Join a game (Beta)", title: "Join the game" },

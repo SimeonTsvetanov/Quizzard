@@ -11,9 +11,9 @@ import { type Assistant, signIn } from "./support/assistant.ts";
 // person's "Let it in" do the assistant's calls change the open app while the person watches. The assistant's tool list
 // is the same all along (a client asks once and keeps it): what the person's yes opens is the calls.
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
-const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
+const banner = (page: Page): Locator => page.locator("[data-agent-banner]");
 const row = (page: Page): Locator => sheet(page).locator('[data-agent-door="remote"]');
 const body = (page: Page): Locator => row(page).locator("[data-agent-remote]");
 const logLines = (page: Page): Locator => sheet(page).locator("[data-agent-log] > li");

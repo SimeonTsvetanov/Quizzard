@@ -116,8 +116,8 @@ export interface AgentState {
   calls: number;
   /** The assistant's sheet while it is open (sheet.ts). */
   sheet: { readonly element: HTMLDialogElement; close(): void } | null;
-  /** The banner while a session runs (banner.ts). */
-  banner: HTMLElement | null;
+  /** The link to the assistants outside the browser is lost, or the device has no internet; it comes back by itself (remote.ts). */
+  lost: "lost" | "offline" | null;
   /** While an assistant's sign-in waits for the person's answer (remote.ts): opens the question about it. `null` = none waits. */
   asking: (() => void) | null;
   /** How many assistants outside the browser the person let in, as the relay lists them (remote-links.ts keeps it in step). */
@@ -130,6 +130,8 @@ export interface AgentState {
   readonly undos: KeptUndo[];
   /** Told when the list, the session or the sheet changed. */
   readonly changed: Set<() => void>;
+  /** Told when a call was taken or has ended (`calls`). */
+  readonly counted: Set<() => void>;
 }
 
 /** A quiz that was added from the inbox (kept with the inbox's own storage: its line is there again after a reload). */
@@ -143,7 +145,7 @@ export type Arrived = ArrivedLine;
 export type Standing = "connected" | "browser" | "waiting";
 
 /**
- * Reads what the banner and the sheet may say of a running session: never "connected" before an assistant is let in.
+ * Reads what the header's mark and the sheet may say of a running session: never "connected" before an assistant is let in.
  * @param state - what "Connect an assistant" keeps for the creator
  */
 export function standingOf(state: Pick<AgentState, "doors" | "letIn">): Standing {
@@ -153,7 +155,7 @@ export function standingOf(state: Pick<AgentState, "doors" | "letIn">): Standing
 }
 
 /**
- * The banner's sentence for a standing (the sheet's line is the same with a full stop).
+ * The sentence for a standing (the sheet's line is the same with a full stop).
  * @param words - the words in the creator's language
  * @param standing - what the session amounts to
  */
@@ -181,7 +183,7 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     services,
     keeper: createScreenKeeper(app, {
       signal: app.signal,
-      isOwn: (element) => element === state.banner || element === state.notice,
+      isOwn: (element) => element === state.notice,
       ownWindow: () => ({ element: state.sheet?.element ?? null, close: () => { state.sheet?.close(); } }),
     }),
     log: [],
@@ -190,13 +192,14 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     turn: Promise.resolve(),
     calls: 0,
     sheet: null,
-    banner: null,
+    lost: null,
     asking: null,
     letIn: 0,
     arrived: [],
     undos: [],
     notice: null,
     changed: new Set(),
+    counted: new Set(),
   };
   STATES.set(app, state);
   return state;
@@ -261,6 +264,12 @@ interface Calls {
   readonly release: () => void;
 }
 
+/** Keeps the number of calls that were taken and have not ended, and tells the header's mark. */
+function count(state: AgentState, by: 1 | -1): void {
+  state.calls += by;
+  for (const listener of [...state.counted]) listener();
+}
+
 /** A session's calls: one at a time, in the order they came, each within the bounds this file's head names. */
 function createCalls({ app, state, workspace, isActive, hasEnded, record }: CallParts): Calls {
   /** Calls that wait for their turn. */
@@ -319,13 +328,13 @@ function createCalls({ app, state, workspace, isActive, hasEnded, record }: Call
       const before = state.turn;
       // Nothing runs: it starts now. Otherwise when the calls before it ended — or the session, to be answered.
       const isFirst = state.calls === 0;
-      state.calls += 1;
+      count(state, 1);
       if (!isFirst) waiting += 1;
       const result = isFirst ? begin(name, input, number, options) : Promise.race([before, hasEnded]).then(() => {
         waiting -= 1;
         return begin(name, input, number, options);
       });
-      state.turn = Promise.all([before, result]).then(() => undefined, () => undefined).then(() => { state.calls -= 1; });
+      state.turn = Promise.all([before, result]).then(() => undefined, () => undefined).then(() => { count(state, -1); });
       return result;
     },
     release: () => { release?.(); },

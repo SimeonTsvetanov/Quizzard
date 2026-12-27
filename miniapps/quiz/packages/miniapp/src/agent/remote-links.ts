@@ -2,7 +2,7 @@
 // for the person's answer and who was let in, for one door (remote.ts). A typed code alone lets nobody in — the relay
 // asks the app about every sign-in (`asking`), and that assistant can call no tool until the person says yes here.
 // - The question (remote-ask.ts) opens when the relay asks, and again when it asks again after a reconnect. Closed
-//   without an answer it is NOT a no: the sign-in keeps waiting — in the row, and behind the banner's "Answer" — until
+//   without an answer it is NOT a no: the sign-in keeps waiting — in the row, and behind "Answer" under the header — until
 //   the person answers or its ten minutes are over (the relay ends it then without a word, so this end keeps the time).
 // - After a lost link the relay asks again about every sign-in that still waits; one it does not name by a moment
 //   after the welcome has ended there and leaves the row.
@@ -50,7 +50,7 @@ export interface SignIns {
   /** The relay took a yes: the assistant from `host` is in. */
   linked(host: string): void;
   /** The link is lost for now. */
-  away(): void;
+  away(why: "lost" | "offline"): void;
   /** The person's yes or no to a waiting sign-in; `false` when it does not wait (any more) or could not be sent. */
   answer(t: "allow" | "refuse", link: string): boolean;
   /** The person ends one assistant they let in. */
@@ -82,13 +82,13 @@ function toast(kept: Kept, text: string): void {
   kept.parts.state.app.context.shell.toast(text);
 }
 
-/** The banner's "Answer": the question again, also for a sign-in whose question was closed before. */
+/** "Answer" in the mark's line: the question again, also for a sign-in whose question was closed before. */
 function ask(kept: Kept): void {
   kept.later.clear();
   showQuestion(kept);
 }
 
-/** Tells everything that shows the door, the banner's "Answer" included. */
+/** Tells everything that shows the door, the mark's "Answer" included. */
 function changed(kept: Kept): void {
   const { state } = kept.parts;
   state.asking = kept.pending.length > 0 ? (): void => { ask(kept); } : null;
@@ -155,6 +155,7 @@ function list(kept: Kept, links: readonly AllowedLink[]): void {
 
 /** The relay welcomed a link: what it does not ask about again within a moment has ended there. */
 function welcomed(kept: Kept): void {
+  kept.parts.state.lost = null;
   clearTimeout(kept.settle);
   kept.fresh = new Set();
   kept.settle = setTimeout(() => {
@@ -196,6 +197,7 @@ function clear(kept: Kept): void {
   kept.pending = [];
   kept.assistants = [];
   kept.parts.state.letIn = 0;
+  kept.parts.state.lost = null;
   kept.later.clear();
   kept.fresh = null;
   kept.question?.close();
@@ -229,7 +231,10 @@ export function createSignIns(parts: SignInParts): SignIns {
       toast(kept, withName(agentWords(state.app).remoteLinked, host));
       changed(kept);
     },
-    away: () => { forgetAllowing(kept); },
+    away(why) {
+      forgetAllowing(kept);
+      state.lost = why;
+    },
     answer: (t, link) => answer(kept, t, link),
     drop(link) {
       if (!kept.assistants.some((one) => one.link === link) || !say(kept, "drop", link)) return;
