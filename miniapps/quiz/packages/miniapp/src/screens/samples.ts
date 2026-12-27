@@ -18,11 +18,11 @@ import { withRules } from "./round-rules.ts";
 /** The samples written in each language (each language its own, not translations of each other). */
 const SAMPLES_OF: Readonly<Record<Lang, readonly Sample[]>> = { en: SAMPLES_EN, bg: SAMPLES_BG, de: SAMPLES_DE };
 
-/** Every sample, in the order of the languages (English first); the sheet offers those of the app's language first (`samplesFor`). */
-const SAMPLES: readonly Sample[] = LANGUAGES.flatMap((lang) => SAMPLES_OF[lang]);
+/** Every sample, in the order of the languages (English first); {@link listOffers} puts those of the app's language first. */
+export const SAMPLES: readonly Sample[] = LANGUAGES.flatMap((lang) => SAMPLES_OF[lang]);
 
-/** A sample with its quiz as the sheet lists it: name and size only, without its language's words. */
-interface Offer {
+/** A sample with its quiz as it is listed: name and size only, without its language's words. */
+export interface Offer {
   readonly sample: Sample;
   readonly quiz: Quiz;
 }
@@ -95,11 +95,10 @@ async function copy(app: App, sample: Sample): Promise<void> {
   if (!app.signal.aborted) app.go({ screen: "quiz", quiz: quiz.id }, "push", "[data-play-quiz]");
 }
 
-/** The second step of the sheet: one sample, what it holds, "Make my own copy" and "Play". */
-function showOffer(app: App, sheet: Sheet, offer: Offer): void {
+/** What the sheet shows of one sample: what it holds, "Make my own copy" and "Play". */
+function offerView(app: App, { sample, quiz }: Offer): Parameters<Sheet["show"]>[0] {
   const { t } = app;
-  const { sample, quiz } = offer;
-  sheet.show({
+  return {
     title: quiz.name,
     titleLang: sample.language,
     text: t("samples.pickText", { meta: metaOf(app, quiz) }),
@@ -109,26 +108,55 @@ function showOffer(app: App, sheet: Sheet, offer: Offer): void {
       { label: t("samples.copy"), hook: "data-sample-copy", run: () => { void copy(app, sample); return undefined; } },
       { label: t("samples.play"), hook: "data-sample-play", isPrimary: true, run: () => { play(app, sample); return undefined; } },
     ],
+  };
+}
+
+/**
+ * The samples with their quizzes: those in the app's language first, then every other language's. Only the app's
+ * language is used: a sample's own words load when it is opened.
+ * @param app - the mounted creator
+ */
+export function listOffers(app: App): readonly Offer[] {
+  return samplesFor(SAMPLES, app.lang).flatMap((sample): Offer[] => {
+    const quiz = listedQuiz(app, sample);
+    return quiz ? [{ sample, quiz }] : [];
   });
 }
 
 /**
- * Opens the sheet of sample quizzes: those in the app's language first, then every other language's with their
- * language said. Only the app's language is used: a sample's own words load when it is opened.
+ * "3 rounds · 15 questions · 9 min" of a sample, its language first when that is not the app's.
+ * @param app - the mounted creator
+ * @param offer - the sample
+ */
+export function offerSize(app: App, { sample, quiz }: Offer): string {
+  const size = metaOf(app, quiz);
+  return sample.language === app.lang ? size : `${app.t(`samples.inLanguage.${sample.language}`)} · ${size}`;
+}
+
+/** Whether a sheet may open: the creator is there, and no sheet of an earlier press. */
+function mayOpen(app: App): boolean {
+  return !app.signal.aborted && app.host.querySelector("[data-sheet]") === null;
+}
+
+/**
+ * Opens one sample: play it, or make an own copy.
+ * @param app - the mounted creator
+ * @param offer - the sample
+ */
+export function openOffer(app: App, offer: Offer): void {
+  if (mayOpen(app)) openSheet({ host: app.host, closeLabel: app.t("menu.close"), ...offerView(app, offer) });
+}
+
+/**
+ * Opens the sheet of all sample quizzes.
  * @param app - the mounted creator
  */
 export function openSamples(app: App): void {
   const { t } = app;
-  // A second press while this module was loading: the sheet of the first is open already.
-  if (app.signal.aborted || app.host.querySelector("[data-sheet]")) return;
-  const offers = samplesFor(SAMPLES, app.lang).flatMap((sample): Offer[] => {
-    const quiz = listedQuiz(app, sample);
-    return quiz ? [{ sample, quiz }] : [];
-  });
-  const items = offers.map((offer): SheetItem => {
-    const meta = metaOf(app, offer.quiz);
-    const detail = offer.sample.language === app.lang ? meta : `${t(`samples.inLanguage.${offer.sample.language}`)} · ${meta}`;
-    return { label: offer.quiz.name, lang: offer.sample.language, detail, icon: "deck", hook: "data-sample", run: () => { showOffer(app, sheet, offer); return "stay"; } };
-  });
+  if (!mayOpen(app)) return;
+  const items = listOffers(app).map((offer): SheetItem => ({
+    label: offer.quiz.name, lang: offer.sample.language, detail: offerSize(app, offer), icon: "deck", hook: "data-sample",
+    run: () => { sheet.show(offerView(app, offer)); return "stay"; },
+  }));
   const sheet = openSheet({ host: app.host, title: t("samples.title"), text: t("samples.text"), items, closeLabel: t("menu.close") });
 }

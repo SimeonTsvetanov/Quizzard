@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { control, focused, kindQuestion, longRound, openQuiz, pubNight, root, screen, stage, view } from "./support/quiz-ux.ts";
+import { control, focused, kindQuestion, longRound, onQuiz, openQuiz, pubNight, root, screen, stage, view } from "./support/quiz-ux.ts";
 
 // Back and symmetry on every window size (owner, 2026-11-24). Back — the browser's, `history.back()`
 // as Android sends it, the in-app link, Escape in a dialog, the header's arrow — lands where a person
@@ -101,7 +101,7 @@ for (const [width, height] of SIZES) {
       await expect(root(page).locator(".quiz-card")).toHaveCount(2);
       expect(await focused(page)).not.toBe("BODY");
       // That quiz goes again, so the rest of the walk meets the library it expects (one Pub night); it has a round, so it asks.
-      await root(page).getByRole("button", { name: "Delete New quiz" }).click();
+      await onQuiz(page, "New quiz", "delete");
       await page.getByRole("alertdialog").getByRole("button", { name: "Delete quiz" }).click();
       await expect(root(page).locator(".quiz-card")).toHaveCount(1);
       // The shell's menu: Escape, and the focus is back on its button.

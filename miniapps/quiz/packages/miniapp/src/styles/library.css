@@ -1,35 +1,127 @@
-/* Quiz creator: the library. A quiz is a deck: its card shows the edges of more cards under it, the
-   more questions the thicker (data-stack 0–3). One column on a phone, a grid from 700 px. */
+/* Quiz creator: the library (WORKSPACE.md §2). One container, one grid: the start tile is always its first cell, the
+   quizzes follow, and the samples under them stand in the same columns — one on a phone, two on a tablet, three on a
+   computer, four on a big screen. Every length that decides a column is in rem, so larger text gets fewer columns. */
 @layer components {
   /* || Components: library */
-  .quiz-library .quiz-head {
-    @media (width >= 700px) {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
+  .quiz-library {
+    container-type: inline-size;
+    width: 100%;
+    max-width: calc(var(--content-max) * 1.25);
+    margin-inline: auto;
 
-      & > .quiz-head-actions {
-        grid-row: 1 / span 2;
-        grid-column: 2;
-      }
+    @media (width >= 1800px) {
+      max-width: calc(var(--content-max) * 1.5);
     }
 
-    @media (width < 700px) {
-      justify-items: stretch;
+    &[data-over] {
+      outline: 2px dashed var(--color-accent);
+      outline-offset: var(--space-2);
+      border-radius: var(--radius-lg);
     }
   }
 
-  /* The search field (from six quizzes): a mark inside its start, the "nothing found" line under it. */
-  .quiz-search {
-    position: relative;
-    display: grid;
-    gap: var(--space-2);
+  /* The title and how many quizzes there are — under each other, on a computer side by side —, from 700 px with the
+     search at the row's end. As high with the count and the search as without: the grid under it never moves. */
+  .quiz-library-head {
+    --quiz-library-title: var(--text-xl);
 
-    & .quiz-input {
-      padding-inline-start: var(--space-10);
+    display: grid;
+    align-content: start;
+    column-gap: var(--space-5);
+    row-gap: var(--space-1);
+    min-height: calc(var(--quiz-library-title) * var(--leading-tight) + var(--space-1) + var(--text-md) * var(--leading-normal));
+
+    & > .quiz-title {
+      font-size: var(--quiz-library-title);
     }
 
     @media (width >= 700px) {
-      max-width: 26rem;
+      --quiz-library-title: var(--text-2xl);
+
+      grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+
+      & > .quiz-library-count {
+        grid-column: 1;
+      }
+
+      & > .quiz-search {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: end;
+      }
+    }
+
+    @container (width >= 67rem) {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      min-height: var(--tap-target);
+
+      & > .quiz-search {
+        flex: 0 1 20rem;
+        margin-inline-start: auto;
+      }
+    }
+  }
+
+  .quiz-library-count {
+    min-width: 0;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-md);
+  }
+
+  .quiz-library-grid {
+    --quiz-column: 21.5rem;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--quiz-column), 100%), 1fr));
+    gap: var(--space-4);
+
+    @media (width >= 700px) {
+      gap: var(--space-5);
+    }
+
+    /* From two columns on (2 × 21.5rem and the gap) every row is at least as high as the start tile. */
+    @container (width >= 44.25rem) {
+      grid-auto-rows: minmax(calc(3 * var(--tap-target) + 2 * var(--space-2) + 2 * var(--space-5)), auto);
+    }
+  }
+
+  /* A list for its readers; its cards are cells of the grid, after the start tile. */
+  .quiz-cards {
+    display: contents;
+    list-style: none;
+  }
+
+  /* || Components: start tile — New quiz, Make a quiz with AI, Open a quiz file */
+  .quiz-start {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(var(--color-accent-tint), var(--color-accent-tint)) var(--glass-surface);
+    box-shadow: var(--glass-edge), var(--shadow-1);
+
+    & > .quiz-button {
+      flex: 1 1 auto;
+      justify-content: flex-start;
+      max-height: calc(var(--tap-target) + var(--space-3));
+      text-align: start;
+
+      &[data-icon-only] {
+        justify-content: center;
+      }
+    }
+  }
+
+  /* || Components: library search — a mark inside the field's start */
+  .quiz-search {
+    position: relative;
+
+    & > .quiz-input {
+      padding-inline-start: var(--space-10);
     }
   }
 
@@ -44,131 +136,64 @@
     pointer-events: none;
   }
 
-  .quiz-cards {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
+  .quiz-search-none {
+    align-self: center;
     margin: 0;
-    padding: 0;
-    list-style: none;
+    color: var(--color-text-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
 
-    @media (width >= 700px) {
-      grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    /* Always in the page, so its words are read out when they come; without words it takes no cell. */
+    &:empty {
+      position: absolute;
+    }
+
+    @container (width >= 44.25rem) {
+      grid-column: 2 / -1;
     }
   }
 
-  /* "Sample quizzes" under the cards: findable, never louder than the quizzes (plain accent words, no fill). */
-  .quiz-samples-link {
-    justify-self: center;
-    background: transparent;
-    color: var(--color-accent-text);
+  /* || Components: Quizmage's greeting, in the place of the cards while there is no quiz */
+  .quiz-greeting {
+    align-content: center;
+    padding: var(--space-5);
 
-    @media (hover: hover) {
-      &:hover {
-        box-shadow: none;
+    @container (width >= 44.25rem) {
+      grid-column: 2 / -1;
+    }
+
+    /* Room for two columns and more: Quizmage at the left, his words beside him. */
+    @container (width >= 67rem) {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      column-gap: var(--space-8);
+      padding-inline: var(--space-8);
+      text-align: start;
+
+      & > :not(.quiz-empty-wizard) {
+        grid-column: 2;
+      }
+
+      & > .quiz-empty-wizard {
+        grid-row: 1 / span 4;
+        align-self: center;
+        width: calc(2 * var(--space-16));
+        height: calc(2 * var(--space-16));
+      }
+
+      & > :is(.quiz-empty-text, .quiz-trust) {
+        max-width: var(--measure);
       }
     }
   }
 
-  /* || Components: deck card (a quiz, a round) */
-  .quiz-card,
-  .quiz-round-card {
-    --quiz-card-lift: var(--shadow-1);
-
-    border-radius: var(--radius-xl);
-    background: var(--glass-surface);
-    box-shadow: var(--glass-edge), var(--quiz-card-lift);
-
-    /* The cards under the top one: slivers of their lower edges, each a step lower and narrower
-       (a shadow moved down two steps and shrunk by one shows one step under the card above it). */
-    &[data-stack="1"] {
-      box-shadow: var(--glass-edge), 0 var(--space-2) 0 calc(-1 * var(--space-1)) var(--quiz-stack-1), var(--quiz-card-lift);
-    }
-
-    &[data-stack="2"] {
-      box-shadow:
-        var(--glass-edge),
-        0 var(--space-2) 0 calc(-1 * var(--space-1)) var(--quiz-stack-1),
-        0 var(--space-4) 0 calc(-1 * var(--space-2)) var(--quiz-stack-2),
-        var(--quiz-card-lift);
-    }
-
-    &[data-stack="3"] {
-      box-shadow:
-        var(--glass-edge),
-        0 var(--space-2) 0 calc(-1 * var(--space-1)) var(--quiz-stack-1),
-        0 var(--space-4) 0 calc(-1 * var(--space-2)) var(--quiz-stack-2),
-        0 var(--space-6) 0 calc(-1 * var(--space-3)) var(--quiz-stack-3),
-        var(--quiz-card-lift);
-    }
+  /* A way on that is not the screen's one filled button. */
+  .quiz-tinted {
+    background: var(--color-accent-tint);
+    color: var(--color-accent-text);
   }
 
-  .quiz-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: space-between;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  .quiz-card-open {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    width: 100%;
-    padding: var(--space-4) var(--space-4) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-xl);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-
-    button& {
-      cursor: pointer;
-    }
-  }
-
-  .quiz-card-mark {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: var(--quiz-mark);
-    height: var(--quiz-mark);
-    border-radius: var(--radius-lg);
-    background: linear-gradient(140deg, var(--color-accent), var(--color-accent-pressed));
-    box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 30%, transparent);
-    color: var(--color-on-accent);
-  }
-
-  .quiz-card-body {
-    display: grid;
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
-  .quiz-card-name,
-  .quiz-round-name {
-    font-family: var(--font-display);
-    font-size: var(--text-md);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-tight);
-    overflow-wrap: anywhere;
-  }
-
-  /* A long quiz name: three lines, then "…" (its whole text is the tooltip). */
-  .quiz-card-name {
-    display: -webkit-box;
-    overflow: hidden;
-    overflow-wrap: break-word;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-
-  /* The trust line under the empty library's actions (screens/trust-line.ts): small and calm, plain text. */
+  /* The trust line under the greeting (screens/trust-line.ts): small and calm, plain text. */
   .quiz-trust {
     max-width: 34ch;
     margin: 0;
@@ -177,44 +202,74 @@
     text-wrap: balance;
   }
 
-  .quiz-card-meta {
-    color: var(--color-text);
+  /* || Components: the samples under the quizzes (their cards: samples-row.css, with their code) */
+  .quiz-samples {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+
+  .quiz-samples-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--space-3);
+
+    /* A narrow screen: the way to all of them stays on the heading's line, the words take the next. */
+    & > .quiz-samples-text {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+
+    @container (width >= 44.25rem) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+
+      & > .quiz-samples-text {
+        grid-row: 1;
+        grid-column: 2;
+      }
+    }
+  }
+
+  .quiz-samples-text {
+    margin: 0;
+    color: var(--color-text-secondary);
     font-size: var(--text-sm);
   }
 
-  .quiz-card-meta--quiet {
-    color: var(--color-text-secondary);
-  }
+  .quiz-samples-all {
+    min-height: var(--tap-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-accent-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
 
-  .quiz-card-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-1);
-    padding: 0 var(--space-2) var(--space-2);
-  }
-
-  .quiz-card-rename {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    padding: var(--space-4);
-  }
-
-  /* While its name is edited the card is the form alone; the mark would only take room from it. */
-  .quiz-card:has(.quiz-card-rename) > .quiz-card-mark {
-    display: none;
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .quiz-card,
-    .quiz-round-card {
-      transition: transform var(--duration-fast) var(--ease-out);
-
-      &:has(button.quiz-card-open:hover, .quiz-round-open:hover) {
-        --quiz-card-lift: var(--shadow-2);
-
-        transform: var(--lift);
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: var(--space-1);
       }
+    }
+  }
+
+  /* Its place is kept until the cards come: three under each other on a phone, one row from two columns on. */
+  .quiz-samples-cards {
+    --quiz-sample: calc(var(--tap-target) + 2 * var(--space-4));
+
+    grid-auto-rows: minmax(var(--quiz-sample), auto);
+    align-content: start;
+    min-height: calc(3 * var(--quiz-sample) + 2 * var(--space-4));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @container (width >= 44.25rem) {
+      min-height: var(--quiz-sample);
     }
   }
 }

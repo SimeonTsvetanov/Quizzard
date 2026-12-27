@@ -2,7 +2,7 @@
 // quiz's media files. Thumbnails take a file's small still where it has one (fifty cards never
 // decode fifty full pictures); the live preview and the Preview screen take the file itself and
 // make its media live — a picture zooms, a clip plays — driven by the slide's own buttons.
-import { type MediaEntry, type Round, isApart } from "@simeonts/quizzard-quiz-core";
+import { type MediaEntry, type Quiz, type Round, isApart } from "@simeonts/quizzard-quiz-core";
 import { type LocalMedia, type SlideInput, renderSlide, stillOf } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
 import { slideLabels } from "../format.ts";
@@ -29,11 +29,12 @@ export function slideProps(app: App): SlideProps {
  * The tiebreak has none: its slides say they are apart (no place, no points; TIEBREAK-PLAN §5.3).
  * @param app - the mounted creator
  * @param round - the round
+ * @param quiz - the quiz it is in, when that is not the open one
  */
-export function roundPlace(app: App, round: Round): Pick<SlideInput, "roundPlace" | "apart"> {
+export function roundPlace(app: App, round: Round, quiz: Quiz | undefined = app.current?.quiz): Pick<SlideInput, "roundPlace" | "apart"> {
   const kinds = app.env.registries.rounds;
   if (isApart(round, kinds)) return { apart: true };
-  const played = (app.current?.quiz.rounds ?? []).filter((candidate) => candidate.questions.length > 0 && !isApart(candidate, kinds));
+  const played = (quiz?.rounds ?? []).filter((candidate) => candidate.questions.length > 0 && !isApart(candidate, kinds));
   const n = played.indexOf(round) + 1;
   return n === 0 ? {} : { roundPlace: { n, total: played.length } };
 }

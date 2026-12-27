@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { chooseCards, kindQuestion, newQuizFirstQuestion, newQuizWindow } from "./support/quiz-ux.ts";
+import { chooseCards, kindQuestion, newQuizFirstQuestion, newQuizWindow, onQuiz } from "./support/quiz-ux.ts";
 
 // Quiz creator, slice 1 (docs/quiz-creator SPEC F1–F6, F8; AC1 for text, AC2, AC3): what a person does
 // on its screens. Storage, routes and formats are unit tested (miniapps/quiz/packages/miniapp/test).
@@ -335,7 +335,7 @@ test("deletes: a question goes at once with Undo; a round and a quiz with someth
   // The quiz, from the library.
   await toQuiz(page);
   await root(page).getByRole("button", { name: "Your quizzes" }).click();
-  await root(page).getByRole("button", { name: "Delete Pub night" }).click();
+  await onQuiz(page, "Pub night", "delete");
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete quiz" }).click();
   await expect(cards(page)).toHaveCount(0);
   await expect(root(page).getByText("No quizzes yet")).toBeVisible();
@@ -435,11 +435,11 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await seed(page);
   await toQuiz(page);
   await root(page).getByRole("button", { name: "Your quizzes" }).click();
-  await root(page).getByRole("button", { name: "Rename Pub night" }).click();
+  await onQuiz(page, "Pub night", "rename");
   await root(page).getByLabel("Quiz name").fill("Friday quiz");
   await root(page).getByLabel("Quiz name").press("Enter");
   await expect(cards(page).first()).toContainText("Friday quiz");
-  await root(page).getByRole("button", { name: "Duplicate Friday quiz" }).click();
+  await onQuiz(page, "Friday quiz", "duplicate");
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toContainText("Friday quiz (copy)");
   await expect(cards(page).first()).toContainText("1 round · 1 question");
@@ -462,7 +462,7 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await expect(root(page).getByLabel("Quiz name")).toHaveValue("New quiz");
   await root(page).getByRole("button", { name: "Your quizzes" }).click();
   await expect(cards(page)).toHaveCount(3);
-  await root(page).getByRole("button", { name: "Delete New quiz" }).click(); // nothing in it: no question asked
+  await onQuiz(page, "New quiz", "delete"); // nothing in it: no question asked
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(cards(page)).toHaveCount(2);
 });

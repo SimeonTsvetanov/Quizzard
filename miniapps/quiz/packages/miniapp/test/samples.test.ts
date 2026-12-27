@@ -11,6 +11,7 @@ import { type Sample, sampleQuiz, samplesFor } from "../src/samples/sample.ts";
 import { LANGUAGES } from "../src/contract.ts";
 import { createTranslator, loadLanguage } from "../src/i18n/translate.ts";
 import { help } from "../src/help.ts";
+import { SAMPLES_COUNT } from "../src/screens/samples-door.ts";
 
 const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG, ...SAMPLES_DE];
 const NOW = "2026-12-06T10:00:00.000Z";
@@ -26,6 +27,10 @@ const playedRounds = (quiz: Quiz) => quiz.rounds.filter((round) => round.kind !=
 const everyQuestion = (quiz: Quiz): Question[] => quiz.rounds.flatMap((round) => round.questions);
 
 describe("the sample quizzes", () => {
+  it("are as many as the library's \"All 6 samples\" says", () => {
+    expect(SAMPLES_COUNT).toBe(ALL.length);
+  });
+
   it("are two per language, with ids unique and safe as storage keys", () => {
     expect(SAMPLES_EN.map((one) => one.language)).toEqual(["en", "en"]);
     expect(SAMPLES_BG.map((one) => one.language)).toEqual(["bg", "bg"]);
