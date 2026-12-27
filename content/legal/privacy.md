@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08); free sounds, files to add and the 7-day Restore were read from miniapp/src/wanted and src/agent on 2026-12-24 (docs/agents/media/PLAN.md MD-10). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 25 December 2026
+**Privacy** — Last updated: 27 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -284,7 +284,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   "{App}3"); it says nothing else about you; **Share** in Scores sends the leaderboard (player names, scores, the date and time, and
   a link to {App}); **Share result** at the end of a quiz game sends the quiz's name, every team's place, name
   and points (and who won a tie) or, played alone, your points, and a link to {App} — in an exported quiz file too, where it uses your
-  device's share menu or the clipboard; **Share app** sends the name and the link of {App}. The text goes to the app you
+  device's share menu or the clipboard; **Share** and **Copy invitation** of a **Play online** room send the quiz's name and
+  the link and PIN of the room, and whoever has them can join it while it takes teams; **Share app** sends the name and the link of {App}. The text goes to the app you
   choose in your device's share menu, to WhatsApp, or to the clipboard, and is then covered by that
   app's own privacy terms. Nothing is ever shared automatically.
 - **No accounts, no ads, no tracking, no analytics.** No cookies either, with one exception: the sign-in page of

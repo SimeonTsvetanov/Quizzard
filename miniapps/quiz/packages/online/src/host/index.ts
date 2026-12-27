@@ -20,6 +20,7 @@ import { hostWords } from "./i18n/index.ts";
 import { type ChromeParts, askCloseRoom, attachChrome, isInLobby, leaveLobby } from "./views/chrome.ts";
 import { onlineFace } from "./views/face.ts";
 import type { HostUi } from "./views/host-ui.ts";
+import { lateInvite } from "./views/invite.ts";
 import { hostRoot } from "./views/parts.ts";
 import { onlineViews } from "./views/registry.ts";
 
@@ -41,6 +42,8 @@ export { HOST_WORDS, type HostWords, fill, hostWords } from "./i18n/index.ts";
 export { type AnsweredModel, type AnsweredTeam, answeredModel } from "./views/answered-model.ts";
 export { AWAY_AGAIN_MS, AWAY_GRACE_MS, type AwayWatch, awayWatch } from "./views/away.ts";
 export { TEAMS_SCREEN, onlineFace } from "./views/face.ts";
+export { COPIED_MS } from "./views/invite.ts";
+export { INVITED_NAME_MAX, type Invitation, inviteText, takesLateTeam } from "./views/invite-model.ts";
 export type { HostMark, HostUi, QrCode } from "./views/host-ui.ts";
 export { type LobbyModel, type LobbyRow, closeText, lobbyModel, pinGroups, typedAddress } from "./views/lobby-model.ts";
 export { type LastMark, type MarkingInput, type MarkingModel, type MarkingRow, type MarkingStep, type MarkingTeam, type RowState, type TeamPoints, isWaiting, markingFace, markingModel } from "./views/marking-model.ts";
@@ -77,7 +80,7 @@ export function gameExtension(options: SavedOptions): GameExtension {
 }
 
 /** What the player gets for a game that may be played online, the tap of "Play online", and the page's Back. */
-export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face" | "endCue">> {
+export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face" | "endCue" | "menu">> {
   /** Opens a room for the attached player's game (the button's tap). Never throws. */
   open(): Promise<OpenOutcome>;
   /**
@@ -109,7 +112,7 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
     setKey: (given) => { key = given; },
   });
   const words = hostWords(options.lang);
-  const ui: HostUi = { ...pageUi(options), act: (action) => { session.act([action]); } };
+  const ui: HostUi = { ...pageUi(options), ...(options.share === undefined ? {} : { share: options.share }), act: (action) => { session.act([action]); } };
   const stall = { onStall: (listener: (isStalled: boolean) => void) => session.onStall(listener), retry: () => { session.retry(); } };
   const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, quiz: options.quiz, words, ui, act: (action) => { session.act([action]); }, exit: options.exit, stall });
   return {
@@ -145,13 +148,14 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
     views: (views) => onlineViews(views, ui),
     face: (state) => onlineFace(state, words, { quiz: options.quiz, labels: options.labels }),
     endCue: onlineEndCue,
+    menu: ({ env, state }) => lateInvite(env, state, ui),
     open: () => session.open(),
     leave: () => (host !== null && isInLobby(host.getState()) ? askCloseRoom(parts(host)) : null),
   };
 }
 
-/** The page's parts of the views, without the ones it left out. */
-function pageUi(options: Omit<HostUi, "act">): Omit<HostUi, "act"> {
+/** The page's parts every window's views draw with, without the ones it left out. */
+function pageUi(options: Omit<HostUi, "act" | "share">): Omit<HostUi, "act" | "share"> {
   return { ...(options.qr === undefined ? {} : { qr: options.qr }), ...(options.mark === undefined ? {} : { mark: options.mark }) };
 }
 
@@ -165,7 +169,7 @@ function onlineEndCue(state: GameState, lang: string): string | null {
  * host's stage, without the host's controls (only `views` is used there).
  * @param ui - the page's QR code and marks
  */
-export function audienceExtension(ui: Omit<HostUi, "act">): Pick<PlayerExtension, "views" | "endCue"> {
+export function audienceExtension(ui: Omit<HostUi, "act" | "share">): Pick<PlayerExtension, "views" | "endCue"> {
   const shown = pageUi(ui);
   return { views: (views) => onlineViews(views, shown), endCue: onlineEndCue };
 }

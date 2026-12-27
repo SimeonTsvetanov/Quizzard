@@ -44,6 +44,18 @@ function nameField(context: ViewContext): HTMLElement {
 }
 
 /**
+ * What the quizmaster reads who tapped the room's own link on the device that runs the game: it is saved, and the way
+ * back to it. Nothing on a team's phone. It can still join as a team (a try-out before the evening).
+ */
+function hostNote({ say, hosting }: ViewContext): readonly HTMLElement[] {
+  const host = hosting();
+  if (host === null) return [];
+  const { back } = host;
+  const note = h("p", { class: "join-note" }, icon("info"), say("host.note"));
+  return [h("div", { class: "join-host" }, note, ...(back === null ? [] : [actionButton(say("host.back"), { onClick: back })]))];
+}
+
+/**
  * Builds the team screen: joining, or changing name and hero in the lobby.
  * @param context - the page's words, state, draft and actions
  * @param screen - the team screen
@@ -82,5 +94,5 @@ export function teamView(context: ViewContext, screen: Extract<Screen, { kind: "
   const cancel = screen.edit ? [actionButton(say("team.cancel"), { onClick: actions.cancel })] : [];
   const { picture } = page().model;
   const top: ViewParts["top"] = screen.edit && picture !== null ? { kind: "team", name: picture.name, hero: picture.hero } : { kind: "brand" };
-  return { top, centre: false, body: [intro, form, ...(screen.edit ? [] : [privacy])], actions: [primary, ...cancel], update };
+  return { top, centre: false, body: [...(screen.edit ? [] : hostNote(context)), intro, form, ...(screen.edit ? [] : [privacy])], actions: [primary, ...cancel], update };
 }

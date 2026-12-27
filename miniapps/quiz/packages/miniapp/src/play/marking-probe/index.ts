@@ -10,14 +10,14 @@ import "../../styles/online-host.css";
 import type { HeroId } from "@simeonts/quizzard-quiz-player";
 import { type HostMark, type MarkingModel, type MarkingParts, type MarkingTeam, checkingStage, hostWords, markingCard, markingFace, markingStage, pinGroups, roomCard } from "@simeonts/quizzard-quiz-online/host";
 import { type PlayEnv, h } from "@simeonts/quizzard-quiz-player/kit";
-import { KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
+import { Copy, KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
 import { heroes } from "../heroes.ts";
 import { CASE_IDS, type CaseId, type ProbeLang, probeCase } from "./fixtures.ts";
 import { type ProbeBar, nowCard, panelOf, playerRoot, probeBar, probeEnv, stageWith } from "./frame.ts";
 import { type ProbeGame, probeGame } from "./probe-state.ts";
 
 /** The marks the views ask the page for (lucide, as the online host's chunk draws them). */
-const MARKS = { phone: Smartphone, lock: Lock, undo: Undo2, online: Wifi, pin: KeyRound } as const;
+const MARKS = { phone: Smartphone, lock: Lock, undo: Undo2, online: Wifi, pin: KeyRound, copy: Copy } as const;
 const mark = (name: HostMark): SVGElement => createElement(MARKS[name], { width: 24, height: 24, "stroke-width": 1.75, "aria-hidden": "true" });
 
 /** A team's hero, still: a figure, or `null` for a hero this version has not. */

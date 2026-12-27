@@ -113,7 +113,7 @@ for (const theme of THEMES) {
     const lobby = stage(page).locator('[data-view="lobby"]');
     await expect(lobby).toContainText("2 of 13 teams");
     await sayLiveAddress(page);
-    await mark(page, [lobby.locator("svg, canvas, img").last(), lobby.getByText(pin.slice(0, 3)).last(), lobby.locator("input").first(), control(page, "next")]);
+    await mark(page, [lobby.locator(".qp-lobby-qr"), lobby.getByText(pin.slice(0, 3)).last(), lobby.locator("input").first(), control(page, "next")]);
     await shoot(page, "lobby", theme);
 
     // Question 1 (tapped): the first phone picks Mars, the second Venus.

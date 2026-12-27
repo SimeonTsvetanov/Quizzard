@@ -11,9 +11,10 @@ const SLACK = 1.5;
  * Returns what is wrong on the live stage, in words; empty when every painted thing stands free: two things that are not
  * one inside the other cover each other, something leaves the stage, a text is cut, or a question's text is not there.
  * Runs in the page, so it uses nothing from this module.
- * @param slack - what two painted things may share, in px
+ * @param limits - `slack`: what two painted things may share, in px; `list`: a selector of the one list that is meant to
+ *   scroll: what is scrolled out of it is not painted
  */
-function measureStage(slack: number): string[] {
+function measureStage({ slack, list }: { readonly slack: number; readonly list: string | null }): string[] {
   interface Painted { readonly element: Element; readonly name: string; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
   /** Drawn as one thing: what is inside belongs together (a dial and its number, a picture and its zoom mark). */
   const WHOLE = ".qp-dial, .quiz-pyramid, .quiz-vault, .quiz-slide-shot, .quiz-slide-zoom, .quiz-slide-bars, .quiz-slide-clip-track, .qh-figure, .qp-team-number, .qp-answered-tick, .qp-brand-mark, .qp-muted, svg, img, video";
@@ -40,6 +41,13 @@ function measureStage(slack: number): string[] {
 
   const faults: string[] = [];
   const painted: Painted[] = [];
+  /** What is seen of a thing in the list that scrolls: its part inside the list's box; `null` = scrolled out. */
+  const inList = <T extends Pick<Painted, "left" | "top" | "right" | "bottom">>(element: Element, one: T): T | null => {
+    const frame = list === null ? undefined : element.closest(list)?.getBoundingClientRect();
+    if (frame === undefined) return one;
+    const cut = { ...one, left: Math.max(one.left, frame.left), top: Math.max(one.top, frame.top), right: Math.min(one.right, frame.right), bottom: Math.min(one.bottom, frame.bottom) };
+    return cut.right - cut.left < 1 || cut.bottom - cut.top < 1 ? null : cut;
+  };
   const isOut = (one: Omit<Painted, "element" | "name">, frame: DOMRect): boolean => one.left < frame.left - slack || one.right > frame.right + slack || one.top < frame.top - slack || one.bottom > frame.bottom + slack;
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -50,7 +58,7 @@ function measureStage(slack: number): string[] {
     const range = document.createRange();
     range.selectNodeContents(node);
     const frames: Element[] = [];
-    for (let up: Element | null = element; up !== null && up !== box; up = up.parentElement) if (getComputedStyle(up).overflow !== "visible" || getComputedStyle(up).clipPath !== "none") frames.push(up);
+    for (let up: Element | null = element; up !== null && up !== box; up = up.parentElement) if ((list === null || !up.matches(list)) && (getComputedStyle(up).overflow !== "visible" || getComputedStyle(up).clipPath !== "none")) frames.push(up);
     // Words for a screen reader only: a clipped pixel, never painted.
     if (frames.some((frame) => getComputedStyle(frame).clipPath !== "none")) continue;
     const name = `“${text.length > 28 ? `${text.slice(0, 28)}…` : text}”`;
@@ -61,7 +69,8 @@ function measureStage(slack: number): string[] {
       const short = element.closest(SHORTENED)?.getBoundingClientRect();
       if (short !== undefined) { line.left = Math.max(line.left, short.left); line.right = Math.min(line.right, short.right); }
       else if (frames.some((frame) => isOut(line, frame.getBoundingClientRect()))) isCut = true;
-      painted.push({ element, name, ...line });
+      const shown = inList(element, line);
+      if (shown !== null) painted.push({ element, name, ...shown });
     }
     if (isCut) faults.push(`cut: ${name}`);
   }
@@ -72,7 +81,9 @@ function measureStage(slack: number): string[] {
     const style = getComputedStyle(element);
     const isFilled = style.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
     if (whole === null && !isFilled) continue;
-    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const shown = inList(element, element.getBoundingClientRect().toJSON() as DOMRect);
+    if (shown === null) continue;
+    const { left, top, right, bottom } = shown;
     if (right - left < 1 || bottom - top < 1) continue;
     painted.push({ element, name: `.${element.getAttribute("class")?.split(" ")[0] ?? element.tagName}`, left, top, right, bottom });
   }
@@ -95,9 +106,10 @@ function measureStage(slack: number): string[] {
 /**
  * Returns what covers, cuts or leaves out something on the page's live stage, in words; empty when all of it stands free.
  * @param page - a page with a stage on it, at rest
+ * @param list - a selector of the one list that is meant to scroll (the lobby's teams); left out = nothing may
  */
-export function stageFaults(page: Page): Promise<string[]> {
-  return page.evaluate(measureStage, SLACK);
+export function stageFaults(page: Page, list?: string): Promise<string[]> {
+  return page.evaluate(measureStage, { slack: SLACK, list: list ?? null });
 }
 
 /** One case of the stage probe (`StageCase` in the quiz mini-app's src/play/stage-probe). */

@@ -32,6 +32,8 @@ export const de: PhoneTexts = {
   "team.join": "Ins Spiel",
   "team.save": "Speichern",
   "team.cancel": "Abbrechen",
+  "host.note": "Sie leiten dieses Spiel auf diesem Gerät. Es ist gespeichert.",
+  "host.back": "Zurück zum Spiel",
   "lobby.title": "Sie sind im Spiel",
   "lobby.text": "Das Quiz beginnt jeden Moment. Die Fragen kommen hierher, auf dieses Handy.",
   "lobby.edit": "Namen oder Helden ändern",

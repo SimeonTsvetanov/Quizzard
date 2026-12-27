@@ -72,6 +72,8 @@ export interface ViewContext {
   readonly home: string;
   /** The language of the page's texts (numbers are written in it). */
   readonly lang: string;
+  /** This device runs the room itself (the quizmaster tapped the room's link): how to go back to the game, if there is a way; else `null`. */
+  readonly hosting: () => { readonly back: (() => void) | null } | null;
   /** The room's clock now, or `null` when it does not run. */
   readonly clock: () => ClockReading | null;
 }

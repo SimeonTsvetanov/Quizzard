@@ -1,0 +1,116 @@
+/* The two ways to send the room's invitation (views/invite.ts): under the way in on the lobby's plate (canvas px), in
+   the host panel and the menu (real px), and the window that shows the text when the clipboard refused it. */
+
+/* || Components: invite — two quiet buttons of one height, each as wide as its words ask */
+.qp-invite {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+
+  & > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* In the menu: side by side where their words fit, as in the lobby. */
+  & > .qp-menu-button {
+    gap: 6px;
+    width: auto;
+    padding-inline: 10px;
+    white-space: nowrap;
+
+    & svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    & .qp-invite-words > * {
+      gap: 6px;
+    }
+  }
+}
+
+/* "Copy invitation" and "Copied!" share one cell: the button does not change its width, so nothing beside it moves. */
+.qp-invite-words {
+  display: grid;
+  justify-items: center;
+
+  & > * {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .qp-invite-copy:not([data-copied]) & > :last-child,
+  .qp-invite-copy[data-copied] & > :first-child {
+    visibility: hidden;
+  }
+}
+
+/* || Components: the lobby's plate — under the PIN, across the whole plate */
+.qp-lobby-join .qp-invite {
+  justify-self: stretch;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin-block-start: 10px;
+
+  & .qp-button {
+    gap: 10px;
+    min-height: max(60px, var(--qp-touch, 0px));
+    padding: 8px 18px;
+    /* A tint of the plate, no lift: the bar's Start is the one filled button of the lobby. */
+    background: color-mix(in oklch, var(--qp-ink) 9%, transparent);
+    box-shadow: none;
+    font-size: max(24px, var(--qp-read));
+    white-space: nowrap;
+
+    &:active {
+      background: color-mix(in oklch, var(--qp-ink) 18%, transparent);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:active) {
+        background: color-mix(in oklch, var(--qp-ink) 13%, transparent);
+      }
+    }
+  }
+
+  [data-shape="tall"] & {
+    grid-column: 1 / -1;
+  }
+
+  [data-compact][data-shape="wide"] & {
+    grid-column: 1 / -1;
+  }
+}
+
+/* || Components: the host panel — each as wide as its words: across a wide window they would be two long bars */
+:is(.qp-lobby-panel, .qp-mark-panel) .qp-invite > button {
+  flex: 0 1 auto;
+}
+
+/* || Components: the way in as the menu says it */
+.qp-invite-where {
+  font-weight: 700;
+
+  & > span {
+    display: inline-block;
+  }
+}
+
+/* || Components: the invitation to copy by hand */
+.qp-invite-text {
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--qp-page-tint);
+  color: var(--qp-text);
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}

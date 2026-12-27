@@ -14,8 +14,9 @@ You need a quiz in **Quizzes** (a sample quiz works too), an internet connection
   <img src="../images/play-online/offer-light.png" alt="The Teams screen of the stage. Marked 1: the Play online (Beta) button, beside Add team and Play alone." width="640">
 </picture>
 
-3. Wait until the teams are in. Each team appears with its name and hero. You can rename or remove a team.
-4. Select **Start**.
+3. To invite teams that do not see the screen, select **Share** or **Copy invitation** under the PIN: both send a short text with a link that opens the room straight away. During the game the same two buttons are in the menu, under **A late team?**.
+4. Wait until the teams are in. Each team appears with its name and hero. You can rename or remove a team.
+5. Select **Start**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/lobby-dark.png">
@@ -31,7 +32,7 @@ On the picture:
 
 ## Join as a team
 
-1. Point your phone's camera at the QR code. Or open Quizmage, open **Quizzes**, select **Join a game (Beta)** under the first three buttons, and type the PIN.
+1. Point your phone's camera at the QR code, or tap the link the host sent you. Or open Quizmage, open **Quizzes**, select **Join a game (Beta)** under the first three buttons, and type the PIN.
 2. Type your team's name and pick a hero.
 3. Select **Join the game** and keep the page open.
 

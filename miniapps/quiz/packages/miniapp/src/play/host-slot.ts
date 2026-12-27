@@ -20,7 +20,7 @@ export interface HostSlot {
   /** Loads the host; a failed load can be tried again. */
   load(): Promise<OnlineExtension>;
   /** The player's hooks, each passed on to the host once it is there (before that: the player's own behaviour). */
-  readonly hooks: Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face">>;
+  readonly hooks: Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face" | "menu">>;
   /** The page's Back in the lobby (the host's `leave`); `null` = the player's own Back (no host yet, or not in the lobby). */
   leave(): Promise<boolean> | null;
 }
@@ -88,6 +88,7 @@ export function hostSlot(options: HostSource, rooms: string, loader: HostLoader 
     },
     views: (given) => viewsOf(given, () => loaded),
     face: (state) => loaded?.face(state) ?? null,
+    menu: (context) => loaded?.menu(context) ?? [],
   };
   return { load, hooks, leave: () => loaded?.leave() ?? null };
 }
