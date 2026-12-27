@@ -184,7 +184,8 @@ More detail: [ARCHITECTURE](docs/ARCHITECTURE.md) · [SPEC](docs/SPEC.md) · [DE
 ```bash
 pnpm install
 pnpm dev        # http://localhost:5173/
-pnpm verify     # generate + lint + typecheck + unit tests + mascot check + docs check + build + size budgets
+pnpm verify     # generate + lint + typecheck + unit tests of what changed + docs check + build + size budgets
+pnpm verify:all # the same with every unit test and the mascot check
 pnpm e2e        # browser tests against the production build
 ```
 

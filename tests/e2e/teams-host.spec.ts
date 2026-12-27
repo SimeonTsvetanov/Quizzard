@@ -130,7 +130,7 @@ test.describe("without a service worker", () => {
     await expect(screenRoot(page).locator("[data-teams-value]")).toHaveText("3");
   });
 
-  test("names typed in #/teams are saved where the standalone site reads them, never under quizzard:", async ({
+  test("names typed in #/teams are saved where the standalone site reads them, never under quizzard:", { tag: "@key" }, async ({
     page,
   }) => {
     await page.goto("./#/teams");

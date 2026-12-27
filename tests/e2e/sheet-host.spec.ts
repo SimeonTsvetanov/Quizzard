@@ -298,7 +298,7 @@ test("“+” starts the next round ready to write; the tabs show each round's p
   await expect(tab(page, 1)).toHaveAccessibleName("Round 1 1 points");
 });
 
-test("the game is saved and is there after a reload and after going Home and back", async ({
+test("the game is saved and is there after a reload and after going Home and back", { tag: "@key" }, async ({
   page,
 }) => {
   await open(page);

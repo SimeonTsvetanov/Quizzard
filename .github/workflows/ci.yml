@@ -25,32 +25,55 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # `pnpm test:changed` compares with the commit that was on main before this push
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      # A push tests what it changed (Moni, 2026-12-27); a manual run and a pull request test everything.
+      - if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          pnpm generate && pnpm lint && pnpm typecheck
+          node scripts/changed-tests.ts --base "$BEFORE"
+          pnpm docs:check && pnpm -r build && pnpm size
+      - if: github.event_name != 'push'
+        run: pnpm verify:all
       - run: pnpm audit --prod --audit-level high
       - run: pnpm -r licenses list --prod --json > licenses.json # -r: every workspace package (the root has only dev deps)
       - name: Licence allowlist (engineering → security §4)
         run: node -e "const l=require('./licenses.json');const ok=/^(MIT|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|ISC|0BSD|Unlicense|CC0-1\.0|OFL-1\.1|MPL-2\.0)$/;const bad=Object.keys(l).filter(k=>!ok.test(k));if(bad.length){console.error('Licences needing a decision:',bad);process.exit(1)}"
+  # The key tests (`@key`, 11 on a computer and a phone): the app opens, a quiz is made, kept, played and exported, the
+  # other tools keep their data, an update goes in. The only browser tests a push waits for before Deploy.
+  key:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+        timeout-minutes: 10
+      - run: pnpm build
+      - run: pnpm e2e:key
+  # Everything, on a manual run and on pull requests. From "production ready" on (Moni decides when) it is run before
+  # every release again: remove the `if` line.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: verify
-    # While the app is being designed (Moni, 2026-11-23): a push to main runs only `verify` (about a minute), so a
-    # change is live in minutes instead of waiting 15 for 800 browser tests. The browser suite still runs here on a
-    # manual run (Actions → CI → Run workflow) and on pull requests, and locally in Chromium before every push.
-    # Before 1.0.0: remove this line, so every push is again tested on all five browsers before Deploy.
     if: github.event_name != 'push'
-    # 15 Playwright projects (the shell on five browsers + the vendored Teams and Scores suites on five
-    # each) are about 1,950 tests: far more than one runner does in the time limit. Fourteen shards run side by
-    # side (four timed out at 15 minutes once the quiz creator's suites were added, six at 20 with its walk,
-    # 2026-11-24; eight until 2026-12-14, when shard 3 of the Chromium run took 16 to 20 minutes and hit the
-    # limit twice with no failed test; ten until 2026-12-15, when shard 4 took 19 of the 20 minutes). Playwright --shard splits by test file, and by test where a file runs in parallel mode
-    # (quiz-walk.spec.ts); every shard must be green for Deploy to start.
+    # Playwright --shard splits by test file, and by test where a file runs in parallel mode (quiz-walk.spec.ts).
     strategy:
       fail-fast: false
       matrix:

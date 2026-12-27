@@ -9,7 +9,7 @@ import { app } from "../../app.config.ts";
 const KNOWN_WEBKIT_VIEWPORT_ERROR =
   'Viewport argument key "interactive-widget" not recognized and ignored.';
 
-test("app loads with title, footer year and no CSP errors", async ({ page }) => {
+test("app loads with title, footer year and no CSP errors", { tag: "@key" }, async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" && m.text() !== KNOWN_WEBKIT_VIEWPORT_ERROR) errors.push(m.text());

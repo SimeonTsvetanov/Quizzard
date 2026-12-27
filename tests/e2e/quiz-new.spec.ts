@@ -56,7 +56,7 @@ test("step 1: the wizard asks the name — the default selected, the app's langu
   await axe(page, "new quiz, step 1, dark");
 });
 
-test("Create stores the quiz at once with its Round 1; step 2 asks the kind (focus on the question, ↓ to the kinds), Standard first and marked; a tap on Standard opens Round 1", async ({ page }) => {
+test("Create stores the quiz at once with its Round 1; step 2 asks the kind (focus on the question, ↓ to the kinds), Standard first and marked; a tap on Standard opens Round 1", { tag: "@key" }, async ({ page }) => {
   await page.goto("./#/quiz");
   await root(page).locator("[data-new-quiz]").click();
   await expect(name(page)).toBeFocused();

@@ -117,7 +117,7 @@ const toPointsEntry = async (page: Page): Promise<void> => {
   await expect(score.getByRole("button", { name: /^One point more for / }).first()).toBeVisible();
 };
 
-test("AC9: Play runs a whole game in the app — teams, timer with auto-advance, reveal, scores, leaderboard, tie, podium — and a reload in the middle continues", async ({ page }) => {
+test("AC9: Play runs a whole game in the app — teams, timer with auto-advance, reveal, scores, leaderboard, tie, podium — and a reload in the middle continues", { tag: "@key" }, async ({ page }) => {
   test.slow(); // one question runs its real 5 s timer and cue
   await play(page);
   await expect(view(page, "title")).toContainText("Pub night");
@@ -277,7 +277,7 @@ test("AC9: the menu jumps to a round, switches auto-advance off and starts the g
   await expect(scores.locator('[data-table-total="t2"]')).toHaveText("4");
 });
 
-test("AC6: Export to play saves one HTML file that opens from disk with the network off and plays, saves its game and loads nothing", async ({ page, browser }, testInfo) => {
+test("AC6: Export to play saves one HTML file that opens from disk with the network off and plays, saves its game and loads nothing", { tag: "@key" }, async ({ page, browser }, testInfo) => {
   const path = await exportFile(page, testInfo);
   await expect(root(page).locator("[data-exported]")).toContainText(/Exported: Pub night\.html · \d+(\.\d+)? kB/);
   await expect(page.getByRole("status").filter({ hasText: "Saved “Pub night.html”" })).toBeVisible();

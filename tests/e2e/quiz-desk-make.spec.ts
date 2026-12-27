@@ -14,7 +14,7 @@ const next = (page: Page): Locator => root(page).locator(".quiz-desk-next");
 const prompt = (page: Page): Locator => root(page).locator("[data-prompt]");
 const order = (page: Page, attribute: string): Promise<(string | null)[]> => root(page).locator(`[${attribute}]`).evaluateAll((items, name) => items.map((item) => item.getAttribute(name)), attribute);
 
-test("two rounds of five questions and Play: fewer than 28 presses, and the page never changes under them", async ({ page }) => {
+test("two rounds of five questions and Play: fewer than 28 presses, and the page never changes under them", { tag: "@key" }, async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("./#/quiz");
   let presses = 0;
@@ -89,7 +89,7 @@ test("the keyboard alone: the outline walks, moves and opens; the form goes on b
   await expect(row(page, "q3")).toHaveAttribute("aria-current", "true");
 });
 
-test("200 characters typed fast: none is lost, the caret stays where it is, and the row and the slide say them", async ({ page }) => {
+test("200 characters typed fast: none is lost, the caret stays where it is, and the row and the slide say them", { tag: "@key" }, async ({ page }) => {
   await openQuiz(page);
   await row(page, "q1").click();
   await prompt(page).fill("Start end");
