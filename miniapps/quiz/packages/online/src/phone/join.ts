@@ -7,8 +7,9 @@ import { phoneActions } from "./actions.ts";
 import { pinOfHash } from "./address.ts";
 import { loadHeroStills } from "./hero-art.ts";
 import { browserLang } from "./i18n/index.ts";
+import { createLateSeen } from "./late-seen.ts";
 import { loadWithRetry } from "./retry.ts";
-import { type JoinOptions, type Run, lookAgain, openRoom, render, setLanguage } from "./run.ts";
+import { type JoinOptions, type Run, lookAgain, openRoom, render, setLanguage, step } from "./run.ts";
 import { screenOf } from "./screen.ts";
 import { forgetKeptSeat, readKeptSeat } from "./storage.ts";
 import { watchWake } from "./wake.ts";
@@ -48,10 +49,11 @@ function begin(run: Run): void {
  */
 export function startJoinPage(options: JoinOptions): JoinPage {
   const run: Run = {
-    options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, transport: null, lang: browserLang(options.languages), texts: null, loading: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
+    options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, lateSeen: null, transport: null, lang: browserLang(options.languages), texts: null, loading: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
     page: { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false, viewed: null }, sleptMs: 0, roomVersion: null, reloads: 0,
   };
   run.actions = phoneActions(run);
+  run.lateSeen = createLateSeen(options.root.ownerDocument, (input) => { step(run, input); });
   let isRunning = true;
   setLanguage(run, run.lang);
   // Until the figures come, the picker and the bar show the heroes' names (render.ts fills the slots when they come).
@@ -74,6 +76,7 @@ export function startJoinPage(options: JoinOptions): JoinPage {
       run.loading = null;
       stopWatching();
       clearInterval(looking);
+      run.lateSeen?.stop();
       run.transport?.close();
       run.drawn?.view.dispose?.();
     },

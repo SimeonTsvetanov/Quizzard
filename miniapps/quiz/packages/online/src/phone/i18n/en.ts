@@ -134,6 +134,8 @@ export const en = {
   "handed.late": "Your change to question {no} did not arrive in time.",
   "handed.lateCounts": "The earlier answer counts.",
   "handed.lateAnswer": "Your answer to question {no} did not arrive in time.",
+  "handed.latePast": "Your change to question {no} of an earlier round did not arrive in time.",
+  "handed.lateAnswerPast": "Your answer to question {no} of an earlier round did not arrive in time.",
   "handed.list": "Your answers this round",
   "answer.where": "Answer to question {no} of {of}",
   "answer.notAsked": "Your team did not answer this question on this phone.",

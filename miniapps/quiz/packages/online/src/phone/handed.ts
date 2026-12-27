@@ -2,7 +2,7 @@
 // the quizmaster has them — said only once the quizmaster's own device named each (online-core `phoneHandedIn`). An
 // answer that is not there is said on every screen while the round's points can still be put right. Pure: read from the
 // phone's model; screen.ts picks the screen, views/handed.ts and the page's frame draw it.
-import { type Given, type PhoneModel, type PhoneQuestion, phoneHandedIn, phoneRound } from "@simeonts/quizzard-quiz-online-core";
+import { type Given, type PhoneModel, type PhoneQuestion, phoneHandedIn, phoneLateBefore, phoneRound } from "@simeonts/quizzard-quiz-online-core";
 
 /** One question of the round just left, with the team's answer to it. */
 export interface HandedRow {
@@ -21,7 +21,7 @@ export interface Handed {
   readonly round: string;
   /** `waiting`: the quizmaster's device has not said yet what it has. */
   readonly state: "waiting" | "held" | "missing";
-  /** Empty for a phone that came back after the round: it knows that the answers are there, not the round's questions. */
+  /** Empty where the room could not say the round's questions to a phone that came back after it (an older room). */
   readonly rows: readonly HandedRow[];
   /** How many of the rows have an answer. */
   readonly answered: number;
@@ -63,20 +63,25 @@ export interface LateNote {
   readonly no: number;
   /** An earlier answer counts in its place; without one the question has none. */
   readonly hasEarlier: boolean;
+  /** It is of a round before the one the room shows: the phone was away while that one ended. */
+  readonly isPast: boolean;
 }
 
-/** The shows a round ends on, and the ones the next round begins with: later the round's own answers are on the screen. */
-const LATE_SHOWS: readonly string[] = ["question", "wait", "answers", "round"];
+/** The changes to the round just left that came too late and that the team was not shown yet. */
+function lateNow({ sheet, seen }: PhoneModel): readonly LateNote[] {
+  if (sheet?.shut !== true) return [];
+  return sheet.late.flatMap(({ q, shown }): LateNote[] => {
+    const question = [...sheet.questions, ...seen].find((each) => each.id === q);
+    return question === undefined || shown === true ? [] : [{ no: question.no, hasEarlier: sheet.confirmed.some((answer) => answer.q === q && answer.given !== null), isPast: false }];
+  });
+}
 
 /**
- * Returns the changes of the round that is over which came too late, for a screen that does not list the round's answers.
+ * Returns the changes that came too late and that the team was not shown yet: those of earlier rounds, and of the round
+ * just left. None once the phone is out of the room.
  * @param model - the phone's model
  */
 export function lateNotes(model: PhoneModel): readonly LateNote[] {
-  const { sheet, picture } = model;
-  if (sheet?.shut !== true || picture === null || !LATE_SHOWS.includes(picture.show.at)) return [];
-  return sheet.late.flatMap(({ q }): LateNote[] => {
-    const question = [...sheet.questions, ...model.seen].find((each) => each.id === q);
-    return question === undefined ? [] : [{ no: question.no, hasEarlier: sheet.confirmed.some((answer) => answer.q === q && answer.given !== null) }];
-  });
+  if (model.picture === null || model.bye !== null) return [];
+  return [...phoneLateBefore(model).map(({ question, counts }): LateNote => ({ no: question.no, hasEarlier: counts !== null, isPast: true })), ...lateNow(model)];
 }

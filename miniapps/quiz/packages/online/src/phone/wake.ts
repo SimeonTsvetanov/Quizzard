@@ -38,6 +38,7 @@ export function watchWake(run: Run): () => void {
   const onVisibility = (): void => {
     if (document.visibilityState === "hidden") {
       hidden = clocksOf(run);
+      run.lateSeen?.stop();
       return;
     }
     woke(run, hidden);

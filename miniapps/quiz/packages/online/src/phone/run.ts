@@ -7,6 +7,7 @@ import { type SocketLike, type Transport, socketTransport } from "../link/index.
 import { reloadAddress } from "./address.ts";
 import type { HeroStills } from "./hero-art.ts";
 import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
+import type { LateSeen } from "./late-seen.ts";
 import { newerRoomSockets } from "./newer-room.ts";
 import { type Drawn, drawScreen, flushLeft, paintHeroes } from "./render.ts";
 import { loadWithRetry } from "./retry.ts";
@@ -57,6 +58,8 @@ export interface Run {
   readonly draft: Draft;
   /** Set once, right after the run is made (the actions need the run). */
   actions: PhoneActions | null;
+  /** Counts how long the changes that came too late have been visible; set with the actions. */
+  lateSeen: LateSeen | null;
   page: PageState;
   transport: Transport | null;
   /** The language the page wants; its texts may still be loading. */
@@ -280,4 +283,5 @@ export function render(run: Run): void {
   if (flushLeft(run.drawn, screenOf(run.page), context)) return;
   run.drawn = drawScreen(options.root, run.drawn, screenOf(run.page), context);
   if (run.heroes !== null) paintHeroes(options.root, run.heroes);
+  run.lateSeen?.follow(run.page);
 }

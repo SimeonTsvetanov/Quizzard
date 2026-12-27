@@ -52,7 +52,7 @@ The repro another agent wrote (`tests/online/pyramid-ten.spec.ts`, untracked) wa
 
 - **E1 · The round is the sheet.** While a round's questions are being asked, a team may answer or change any question of that round the host has already shown — never one not shown yet. This is the paper rule: the sheet is handed in at the end of the round.
 - **E2 · One acceptance rule.** The room accepts an answer when its question is in the show's declared list — the question(s) on the screen (`q`, `more`) and the round's earlier ones (`earlier`, new) — and the sheet is not shut. The pyramid's four and a standard round's earlier questions take the same code path.
-- **E3 · When it locks.** The sheet shuts for every team at once when the host leaves the round's questions (Next to "The round is over", a jump, Back out of the round). A round with one clock for the whole round (the pyramid, `P/game/kinds.ts:49`) also shuts when that clock ends, as today. A shut round never opens again, also when the host walks back into it.
+- **E3 · When it locks.** The sheet shuts for every team at once when the host leaves the round's questions (Next to "The round is over", a jump, Back out of the round). A round with one clock for the whole round (the pyramid, `P/game/kinds.ts:49`) also shuts when that clock ends, as today. A shut round never opens again, also when the host walks back into it. A round never ends by itself (the pyramid aside): the game's own step stays on its last question, also when that question is closed or not asked while others of the round are open (`round-wait.ts` `endsRound`), and the button then reads "Close the round".
   - **The end is the host's.** With "Questions follow by themselves" on, the game goes on by itself from question to question, but never out of a round whose sheet is open: the last question's time up leaves it on the screen (`timer.status: "done"`, no countdown) until the host's Next (`OH/game/round-wait.ts` `withRoundKept`, asked once in `move.ts`). The bar's button is then "Close the round" — also when every team has answered that question with time left; between questions it stays "Close the question" — and a line over the bar says that the teams can still change their answers (`OH/views/round-note.ts`; the host's window only). The pyramid, a game with the switch `"off"` and a game not played online end as before.
 - **E4 · A question's own clock is advisory.** In a round asked one question at a time, time-up no longer makes the answer final. The phone says the time is up and that the answer can still change until the round ends.
   - Fairness: every team has the same right. No code scores speed (grep of `core/src` for speed/fastest/first found nothing). "Who has answered" on the stage stays about the question on screen.
@@ -196,10 +196,14 @@ Tests: `online/test/round-answers.test.ts` (host, room and phone models together
   make those numbers contradict each other. The line is loud on every screen while the round's points can still be put right,
   and the answer's row is marked.
 - **Typed but not sent as the round ends:** the list shows it beside the answer that counts ("Did not arrive in time").
-- **A phone that came back after the round** knows no questions of it: the quizmaster's word stands without a list and without a
-  count. "Handing in your answers…" may last while the quizmaster's connection is down, so it has no turning sign.
+- **A phone that came back after the round** has the list and the count too (`SheetPicture.questions`, §9; long words cut). Only an
+  older room says no questions: the quizmaster's word then stands without a list and without a count. "Handing in your answers…" may last while the quizmaster's connection is down, so it has no turning sign.
 - **A change that came too late, on a screen without the list** (`handed.late`): one calm line over the screen with the question's
-  number, also on the next round's first screens once the model still has it there (`OP/handed.ts` `lateNotes` is the one reader).
+  number (`OP/handed.ts` `lateNotes` is the one reader). A change of a round before the one on show is said "of an earlier round"
+  (`handed.latePast`, `handed.lateAnswerPast`), over the round's list too, which says only its own.
+- **A late change is told once** (`OP/late-seen.ts`): the page sends `lateShown` after the line, or the list's row, stood on a visible
+  page for 4 seconds; a locked phone draws it too, so drawing does not count. The line stays on the screen it was read on and does
+  not come back on the next one. The list keeps its row: it is the round's record.
 - **With the keyboard up on an upright phone** the strip waits, so the question, its field, the save line and the way back fit.
 - **Texts:** `strip.live` wraps the chip's own name ("Question 4, answered, on the big screen now"); `pad.changeRound` became
   three keys, as the texts it replaces; `earlier.movedSaid` is `earlier.said`. The keys are in `OP/i18n/`.
@@ -391,7 +395,7 @@ protocol stays 1, no limit moved, and with the switch off the frames are still t
 - The set that ends a round in which every team's points are by hand opened its question again, when a team had joined meanwhile.
 
 **The random test** (`round-evening.property.test.ts`, `evening.ts`): 300 evenings that go on after a round is left, with jumps, Back,
-restarts of the game and of the room, typed points, lost links, reloads, late teams and teams that leave. Findings 1, 2, 3, 4, 6, 9
+restarts of the game and of the room, typed points, lost links, reloads, late teams and teams that leave; the time runs out too, and the questions follow by themselves but never out of a round. Findings 1, 2, 3, 4, 6, 9
 and the restart were put back one at a time: it fails for each. A run by hand over 14,000 more evenings with other seeds is clean; the last two mistakes above came from such runs.
 
 **For the phone's screens:** `phoneLateBefore(model)` gives `{ question, given, counts }` per change that came too late in a round

@@ -6,6 +6,8 @@
 import { type PhoneModel, type PhoneQuestion, type PhoneSheet, type Show, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lateNotes } from "../src/phone/handed.ts";
+import { LATE_SEEN_MS } from "../src/phone/late-seen.ts";
+import { WAKE_WAIT_MS } from "../src/link/transport.ts";
 import { closePages, openPage, press, settle, titleOf, typeInto } from "./phone-page.ts";
 import { PhoneRoom, ROOM_PIN } from "./phone-room.ts";
 
@@ -308,7 +310,7 @@ describe("the round is over (P9d)", () => {
 });
 
 describe("a phone that knows the round only from its picture", () => {
-  it("back after the round: the quizmaster's word without a list and without a count", async () => {
+  it("back after the round: the round's list is there again, with the quizmaster's word", async () => {
     const page = await playing(1);
     await save(page, "Danube");
     await goTo(page.room, 2);
@@ -320,22 +322,86 @@ describe("a phone that knows the round only from its picture", () => {
     expect(titleOf(again.root)).toBe("The round is over");
     expect(status(again.root)).toBe("Handing in your answers…");
     await sayHeld(page.room);
-    expect(status(again.root)).toBe("The quizmaster has your answers.");
-    expect(again.root.querySelector<HTMLElement>(".join-round-list")?.hidden).toBe(true);
+    expect(status(again.root)).toBe("The quizmaster has your answers. 1\u00A0of\u00A02 answered.");
+    expect(handedRows(again.root)).toEqual(["Danube", "No answer"]);
   });
 
-  it("changes that came too late have their questions' numbers and whether an earlier answer counts, on the next round's screen too", () => {
+  it("changes that came too late have their questions' numbers and whether an earlier answer counts, on every screen until the team was shown them", () => {
     const shut: PhoneSheet = {
       round: "s1", shut: true, questions: ROUND.slice(0, 3), receipt: null,
       confirmed: [{ q: "q1", n: 1, given: { type: "open", text: "Rhine" } }, { q: "q3", n: 2, given: null }],
       late: [{ q: "q1", given: { type: "open", text: "Danube" } }, { q: "q3", given: { type: "open", text: "Oslo" } }],
     };
     const at = (show: Show): PhoneModel => ({ ...phoneStart(), sheet: shut, picture: { v: 1, lang: "en", name: "Owls", hero: "owl", state: "idle", show, ends: null, now: 0, n: 2 } });
-    const notes = [{ no: 1, hasEarlier: true }, { no: 3, hasEarlier: false }];
+    const notes = [{ no: 1, hasEarlier: true, isPast: false }, { no: 3, hasEarlier: false, isPast: false }];
     expect(lateNotes(at({ at: "round", round: NEXT }))).toEqual(notes);
     expect(lateNotes(at({ at: "answers", round: THIS, next: NEXT }))).toEqual(notes);
-    expect(lateNotes(at({ at: "end" }))).toEqual([]);
+    expect(lateNotes(at({ at: "end" }))).toEqual(notes);
+    expect(lateNotes({ ...at({ at: "round", round: NEXT }), sheet: { ...shut, late: shut.late.map((change) => ({ ...change, shown: true as const })) } })).toEqual([]);
+    expect(lateNotes({ ...at({ at: "end" }), bye: "ended" })).toEqual([]);
     expect(lateNotes({ ...at({ at: "round", round: NEXT }), sheet: { ...shut, shut: false } })).toEqual([]);
+  });
+});
+
+describe("a change typed on a connection that died quietly, its round over since", () => {
+  const LINE = "Your change to question 1 of an earlier round did not arrive in time. The earlier answer counts.";
+  const late = (root: HTMLElement): string => root.querySelector(".join-late")?.textContent ?? "";
+  const showPage = (isShown: boolean): void => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (isShown ? "visible" : "hidden") });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  afterEach(() => { showPage(true); });
+
+  /** The phone comes back when the next round is on: question 1 of round 2. */
+  async function backInNextRound(): Promise<Opened> {
+    const page = await playing(1);
+    const { root, room } = page;
+    await save(page, "Rhine");
+    room.silence(0);
+    field(root).focus();
+    typeInto(field(root), "Danube");
+    press(root, "Save");
+    room.host({ t: "lock", q: "q1", last: true });
+    room.show({ at: "answers", round: THIS, next: NEXT });
+    showNext(room, 1);
+    // Locked and unlocked: the page finds its connection dead, and opens another.
+    showPage(false);
+    showPage(true);
+    await vi.advanceTimersByTimeAsync(WAKE_WAIT_MS + 100);
+    await settle(room);
+    return page;
+  }
+
+  /** The next round's question `no`. */
+  function showNext(room: PhoneRoom, no: number): void {
+    room.show({ at: "question", q: { ...question(no), id: `m${String(no)}`, of: 8, text: `Music ${String(no)}` }, round: "s2", soft: true, clock: null });
+  }
+
+  it("is said once: it stays on the screen it was seen on, and the next question comes without it", async () => {
+    const { root, room } = await backInNextRound();
+    expect(titleOf(root)).toBe("Music 1");
+    expect(late(root)).toBe(LINE);
+    await vi.advanceTimersByTimeAsync(LATE_SEEN_MS + 100);
+    expect(late(root)).toBe(LINE);
+    showNext(room, 2);
+    await settle(room);
+    expect(titleOf(root)).toBe("Music 2");
+    expect(late(root)).toBe("");
+  });
+
+  it("is still said on the next screen while nobody could have seen it: gone too soon, or on a locked phone", async () => {
+    const { root, room } = await backInNextRound();
+    await vi.advanceTimersByTimeAsync(LATE_SEEN_MS / 2);
+    showPage(false);
+    await vi.advanceTimersByTimeAsync(LATE_SEEN_MS * 3);
+    showNext(room, 2);
+    await settle(room);
+    expect(late(root)).toBe(LINE);
+    showPage(true);
+    await vi.advanceTimersByTimeAsync(LATE_SEEN_MS + 100);
+    showNext(room, 3);
+    await settle(room);
+    expect(late(root)).toBe("");
   });
 });
 

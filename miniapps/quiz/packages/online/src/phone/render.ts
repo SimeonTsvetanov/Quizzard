@@ -92,20 +92,26 @@ function missingLine(count: number, { say, lang }: ViewContext): readonly Node[]
 }
 
 /** The calm line: a change that came too late, and what counts in its place. */
-function lateLine({ no, hasEarlier }: LateNote, { say }: ViewContext): Node {
-  const words = hasEarlier ? [h("strong", {}, say("handed.late", { no })), " ", say("handed.lateCounts")] : [h("strong", {}, say("handed.lateAnswer", { no }))];
+function lateLine({ no, hasEarlier, isPast }: LateNote, { say }: ViewContext): Node {
+  const change = say(isPast ? "handed.latePast" : "handed.late", { no });
+  const answer = say(isPast ? "handed.lateAnswerPast" : "handed.lateAnswer", { no });
+  const words = hasEarlier ? [h("strong", {}, change), " ", say("handed.lateCounts")] : [h("strong", {}, answer)];
   return h("span", {}, icon("timeUp"), h("span", {}, ...words));
 }
 
-/** The lines over the screen: the connection lost, answers the quizmaster lacks, changes that came too late (the round's list says those itself). */
+/**
+ * The lines over the screen: the connection lost, answers the quizmaster lacks, changes that came too late (the round's
+ * list and the final answers say their own). A line about a late change stays on its screen once the team has seen it
+ * (late-seen.ts): the model no longer lists it, and the next screen does not say it again.
+ */
 function drawLines(frame: Frame, screen: Screen, context: ViewContext): void {
   const { model } = context.page();
   showLost(frame, isLost(screen), lostLine(context, model));
   const count = missingCount(model);
   sayOver(frame.missing, count === 0 ? "" : String(count), () => missingLine(count, context));
   const isListed = screen.kind === "final" || (screen.kind === "handed" && screen.handed.rows.length > 0);
-  const notes = isListed ? [] : lateNotes(model);
-  sayOver(frame.late, notes.length === 0 ? "" : JSON.stringify(notes), () => notes.map((each) => lateLine(each, context)));
+  const notes = lateNotes(model).filter((note) => note.isPast || !isListed);
+  if (notes.length > 0) sayOver(frame.late, JSON.stringify(notes), () => notes.map((each) => lateLine(each, context)));
 }
 
 /**

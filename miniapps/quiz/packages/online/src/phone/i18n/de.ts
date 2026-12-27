@@ -134,6 +134,8 @@ export const de: PhoneTexts = {
   "handed.late": "Ihre Änderung bei Frage {no} kam nicht rechtzeitig an.",
   "handed.lateCounts": "Es zählt die frühere Antwort.",
   "handed.lateAnswer": "Ihre Antwort auf Frage {no} kam nicht rechtzeitig an.",
+  "handed.latePast": "Ihre Änderung bei Frage {no} aus einer früheren Runde kam nicht rechtzeitig an.",
+  "handed.lateAnswerPast": "Ihre Antwort auf Frage {no} aus einer früheren Runde kam nicht rechtzeitig an.",
   "handed.list": "Ihre Antworten in dieser Runde",
   "answer.where": "Antwort auf Frage {no} von {of}",
   "answer.notAsked": "Ihr Team hat diese Frage nicht auf diesem Handy beantwortet.",

@@ -58,17 +58,18 @@ export const heroButton = (page: Page, id: string): Locator => page.locator(`.jo
 export const primaryButton = (page: Page): Locator => page.locator(".join-actions .join-button[data-primary]");
 
 /**
- * Joins the room from the team screen: types the name, picks the hero, presses "Join the game", waits for the lobby.
+ * Joins the room from the team screen: types the name, picks the hero, presses "Join the game", waits for the lobby, or for `title`.
  * @param page - a phone on the team screen
  * @param name - the team's name
  * @param hero - the hero's id
+ * @param title - the screen it lands on: the lobby, or what the game shows a team that joins late
  */
-export async function joinAs(page: Page, name: string, hero: string): Promise<void> {
+export async function joinAs(page: Page, name: string, hero: string, title = "You're in the game"): Promise<void> {
   await expect(joinTitle(page)).toHaveText("Your team");
   await nameField(page).fill(name);
   await heroButton(page, hero).click();
   await page.getByRole("button", { name: "Join the game" }).click();
-  await expect(joinTitle(page)).toHaveText("You're in the game");
+  await expect(joinTitle(page)).toHaveText(title);
 }
 
 /**
