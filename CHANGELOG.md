@@ -4,6 +4,17 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.83.0] - 2026-12-27
+### Added
+- **Play online: go back to the round's earlier questions.** While a round is on, the phone shows its questions as numbers. Tap one to write or change that answer, and one button takes you back to the question on the big screen, with its time left. When the round is over, the phone lists the team's answers and says whether the quizmaster has them.
+### Changed
+- **Play online:** a question's answer can change until its round ends, also after its time is up. The Golden pyramid still closes when its time is up.
+- **Play online:** the last question of a round waits for the quizmaster to press **Close the round**; it is no longer left automatically.
+- **Play online:** "Time is up" no longer covers the teams' names on the big screen.
+### Fixed
+- **Play online:** a new team that joined while the quizmaster's connection was down could be removed, with its answers.
+- **Play online:** a change made without a connection that comes too late is now said on the phone.
+
 ## [0.82.1] - 2026-12-27
 ### Fixed
 - **Play online: a Golden pyramid lost most of its answers when the time ran out.** The phones said "Saved", but the marking showed only the first question's answer and "No answer" for the other three. All ten answers now reach the marking, however the question ends. It was there since 0.66.
