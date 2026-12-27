@@ -1,7 +1,7 @@
 // What a question has besides its text and its answers, as rows under its slide: time, points and their note, explanation,
 // music, the file shown with the answer, the host's note. The fields are the editor's own (question-parts.ts,
 // editor-timing.ts); here they only get their line and the value that line says while it is closed.
-import { type MediaEntry, answerMediaOf, musicOf } from "@simeonts/quizzard-quiz-core";
+import { type MediaEntry, type Question, answerMediaOf, musicOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { questionTiming } from "../editor-timing.ts";
@@ -42,6 +42,28 @@ function fileName(entry: MediaEntry | undefined, isWaiting: boolean, app: App): 
   return entry?.name ?? (isWaiting ? app.t("desk.waiting") : "");
 }
 
+/** What {@link musicRow} needs: the part of the form with the music, and the question as it is now. */
+export interface MusicRowOptions {
+  readonly part: HTMLElement;
+  readonly question: () => Question | undefined;
+}
+
+/**
+ * The row of a question's own music. In the phone's steps the part is a fold; here the row is, so the fold stays open and one
+ * press is enough.
+ * @param app - the texts and the quiz's files
+ * @param options - the part and the question
+ */
+export function musicRow(app: App, { part, question }: MusicRowOptions): FoldRow {
+  const { t } = app;
+  if (part instanceof HTMLDetailsElement) part.open = true;
+  const value = (): string => {
+    const now = question();
+    return fileName(now && musicOf(now, app.current?.media ?? []), false, app);
+  };
+  return foldRow({ id: "music", mark: "audio", label: t("desk.song"), none: t("desk.none"), value, body: [part] });
+}
+
 /**
  * Draws the rows of a question.
  * @param desk - what the workspace's parts share
@@ -59,9 +81,9 @@ export function questionRows(desk: Desk, options: QuestionRowsOptions): Question
   const folds = [
     pointsNote,
     parts.explanation && foldRow({ id: "explanation", mark: "hint", label: t("desk.explanation"), none, value: () => texts("explanation"), body: [parts.explanation] }),
-    parts.music && foldRow({ id: "music", mark: "audio", label: t("desk.song"), none, value: () => { const now = place(); return fileName(now && musicOf(now.question, media()), false, app); }, body: [parts.music] }),
+    parts.music && musicRow(app, { part: parts.music, question: () => place()?.question }),
     parts.answerFile && foldRow({ id: "answer-file", mark: "picture", label: t("desk.withAnswer"), none, value: () => { const now = place(); return fileName(now && answerMediaOf(now.question, media()), parts.answerWanted !== null, app); }, body: [...(parts.answerWanted ? [parts.answerWanted] : []), parts.answerFile] }),
     foldRow({ id: "note", mark: "pencil", label: t("desk.note"), none, value: () => texts("note"), body: [parts.note] }),
   ].filter((row) => row !== null);
-  return { element: rowList(desk, lines, folds), update: () => { for (const row of folds) row.update(); } };
+  return { element: rowList(desk, lines, folds, parts.answerWanted ? "answer-file" : null), update: () => { for (const row of folds) row.update(); } };
 }

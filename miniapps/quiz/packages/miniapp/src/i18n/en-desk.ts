@@ -12,7 +12,6 @@ export const enDesk = {
     toFinish_one: "{{count}} to finish",
     toFinish_other: "{{count}} to finish",
     toFinishHint: "Go to the first question that is not finished",
-    totals: "{{rounds}} · {{questions}} · {{minutes}}",
     more: "More for this quiz",
     rename: "Rename the quiz",
     addRound: "Round",

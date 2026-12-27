@@ -299,10 +299,12 @@
 
   .quiz-round-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
 
+    /* The handle and "⋯" at the end of the card, as in a row of the list: no line of their own under the words. */
     & > .quiz-card-row {
-      padding: 0 var(--space-2) var(--space-2);
+      padding: 0 var(--space-2) 0 0;
     }
 
     /* The round on show in the right pane. */
@@ -321,7 +323,7 @@
     gap: var(--space-3);
     width: 100%;
     min-width: 0;
-    padding: var(--space-3) var(--space-3) var(--space-1);
+    padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3);
     border: 0;
     border-radius: var(--radius-xl);
     background: transparent;

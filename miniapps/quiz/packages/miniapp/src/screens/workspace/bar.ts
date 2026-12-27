@@ -70,7 +70,8 @@ function titleHalf(app: App): { readonly element: HTMLElement; update(quiz: Quiz
       const count = begunUnfinished(app, quiz).length;
       toFinish.hidden = count === 0;
       toFinish.dataset["quizUnfinished"] = String(count);
-      toFinish.textContent = t("desk.toFinish", { count });
+      const words = t("desk.toFinish", { count });
+      if (toFinish.textContent !== words) toFinish.textContent = words;
     },
   };
 }
@@ -121,19 +122,22 @@ export function deskBar(desk: Desk): Bar {
   const actions = h("div", { class: "quiz-bar-box" }, row);
   headerTitle?.append(title.element);
   headerActions.append(actions);
+  // The first letter of the first answer makes the quiz playable: said once that field is left, not over the typing.
+  const celebrate = (): void => {
+    const quiz = app.current?.quiz;
+    const isSaid = actions.querySelector("[data-ready-note]") !== null; // several updates can come before it is drawn
+    if (quiz && !isSaid && canPlay(quiz, app.env.registries) && !isTyping([document.body])) celebrateFirstPlayable(app, quiz.id, { row, play: play.element });
+  };
   const update = (): void => {
     const quiz = app.current?.quiz;
     if (!quiz) return;
     title.update(quiz);
     show.disabled = totals(quiz).questions === 0;
-    const isPlayable = canPlay(quiz, app.env.registries);
-    play.update(isPlayable);
-    // One line: several updates can come before it is drawn.
-    const isSaid = actions.querySelector("[data-ready-note]") !== null;
-    if (isPlayable && !isSaid && !isTyping([document.body])) celebrateFirstPlayable(app, quiz.id, { row, play: play.element });
+    play.update(canPlay(quiz, app.env.registries));
+    celebrate();
   };
   update();
-  // The first letter of the first answer makes the quiz playable: said once that field is left, not over the typing.
-  document.addEventListener("change", update, { signal });
+  // Nothing else is brought up to date here: the press that left the field is on its way to a button of this very bar.
+  document.addEventListener("change", celebrate, { signal });
   return { update, remove: () => { title.element.remove(); actions.remove(); } };
 }

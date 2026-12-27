@@ -14,6 +14,7 @@ import { taskParts } from "../round-task.ts";
 import { roundMore } from "../row-menu.ts";
 import type { Desk } from "./desk.ts";
 import { type Pane, createRefresh } from "./pane.ts";
+import { musicRow } from "./question-rows.ts";
 import { roundFoot } from "./round-foot.ts";
 import { type RoundSlide, openingSlide, questionSlide, taskSlide } from "./round-slides.ts";
 import { type FoldRow, foldRow, lineRow, rowList } from "./rows.ts";
@@ -45,8 +46,8 @@ function nameOf(app: App, round: Round, onEdit: () => void): HTMLElement {
   });
 }
 
-/** The time, the points with their note, and the rules, a line each. */
-function valueRows(desk: Desk, { time, points, rules }: RoundParts, live: () => Round | undefined): { readonly element: HTMLElement; update(): void } {
+/** The time, the points with their note, the rules and a task's own music, a line each. */
+function valueRows(desk: Desk, { time, points, rules, music }: RoundParts & { readonly music: HTMLElement | null }, live: () => Round | undefined): { readonly element: HTMLElement; update(): void } {
   const { t } = desk.app;
   const lines = [lineRow({ mark: "time", label: time.label }, [time.element], time.note)];
   const folds: FoldRow[] = [];
@@ -56,6 +57,7 @@ function valueRows(desk: Desk, { time, points, rules }: RoundParts, live: () => 
     folds.push(foldRow({ id: "points-note", mark: "note", label: t("points.note"), none, value: () => live()?.defaults.points.note ?? "", body: [points.fields.noteInput, h("p", { class: "quiz-hint" }, t("points.hint"))] }));
   }
   if (rules) folds.push(foldRow({ id: "rules", mark: "file", label: t("desk.rules"), none, value: () => (live()?.rules ?? "").split("\n")[0] ?? "", body: [rules] }));
+  if (music) folds.push(musicRow(desk.app, { part: music, question: () => live()?.questions[0] }));
   return { element: rowList(desk, lines, folds), update: () => { for (const row of folds) row.update(); } };
 }
 
@@ -102,9 +104,9 @@ export function roundPane(desk: Desk, round: Round): Pane {
     if (!now) return;
     const { round } = now;
     const parts = roundParts(app, round, edited);
-    rows = valueRows(desk, parts, () => liveRound(app, id)?.round);
     const task = own ? taskParts(app, round, own, edited) : null;
-    const body = [nameOf(app, round, edited), ...("blocks" in parts.points ? parts.points.blocks : []), rows.element, parts.applyAll, task?.extra ?? null, task?.music ?? null, ...parts.play, ...(shapeOf(round, app.env.registries) ? [] : parts.defaults), ...fixedNote(app, round)].filter((part) => part !== null);
+    rows = valueRows(desk, { ...parts, music: task?.music ?? null }, () => liveRound(app, id)?.round);
+    const body = [nameOf(app, round, edited), ...("blocks" in parts.points ? parts.points.blocks : []), rows.element, parts.applyAll, task?.extra ?? null, ...parts.play, ...(shapeOf(round, app.env.registries) ? [] : parts.defaults), ...fixedNote(app, round)].filter((part) => part !== null);
     middle.replaceChildren(roundHead(app, round), h("div", { class: "quiz-desk-form-body", "data-scroller": "" }, ...body), foot.element);
     foot.update();
     slides = task ? [taskSlide(app, task), opening] : [opening];

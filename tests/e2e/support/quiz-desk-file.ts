@@ -23,7 +23,7 @@ export function everyKind(): SeedFile {
   const pyramid = [1, 2, 3, 4].map((n) => ({ id: `y${String(n)}`, kind: "text", prompt: `Name ${String(n)} of the Beatles`, answer: { type: "list", items: ["John", "Paul", "George", "Ringo"].slice(0, n) } }));
   const safe = [1, 2, 3, 4, 5].map((n) => ({ id: `s${String(n)}`, kind: "text", prompt: `Which digit is number ${String(n)}?`, answer: { type: "digit", digit: n } }));
   const own = (id: string, prompt: string): object => ({ id, kind: "text", prompt, answer: { type: "none" } });
-  const rounds: SeedRound[] = [
+  const rounds: (SeedRound & { readonly data?: object })[] = [
     round("r1", "standard", "History", [
       { id: "q1", kind: "text", prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" }, explanation: "It splits around two islands.", note: "Accept “Sena”." },
       choice("q2", "Which planet is the largest in our solar system?", ["Saturn", "Jupiter", "Neptune", "Earth"], ["b"]),
@@ -40,8 +40,8 @@ export function everyKind(): SeedFile {
     round("re", "standard", "", []),
     round("rp", "pyramid", "Golden pyramid", pyramid, { answerType: "list" }),
     round("rs", "safe", "The Safe", safe, { answerType: "digit" }),
-    { ...round("rl", "laugh", "Make the quizmaster laugh", [own("l1", "")], { seconds: 300, answerType: "none" }), data: { first: 3, second: 1 } } as SeedRound,
-    { ...round("rk", "task", "Free game", [own("k1", "Build the tallest tower of cards")], { seconds: 180, answerType: "none" }), data: { points: 5 } } as SeedRound,
+    { ...round("rl", "laugh", "Make the quizmaster laugh", [own("l1", "")], { seconds: 300, answerType: "none" }), data: { first: 3, second: 1 } },
+    { ...round("rk", "task", "Free game", [own("k1", "Build the tallest tower of cards")], { seconds: 180, answerType: "none" }), data: { points: 5 } },
     round("rt", "tiebreak", "Tiebreak", [{ id: "t1", kind: "text", prompt: "How many keys has a piano?", answer: { type: "number", value: 88 } }]),
   ];
   return { ...base, quiz: { ...base.quiz, rounds } };

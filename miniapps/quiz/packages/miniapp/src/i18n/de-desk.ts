@@ -9,7 +9,6 @@ export const deDesk = {
     toFinish_one: "{{count}} noch offen",
     toFinish_other: "{{count}} noch offen",
     toFinishHint: "Zur ersten Frage, die nicht fertig ist",
-    totals: "{{rounds}} · {{questions}} · {{minutes}}",
     more: "Mehr für dieses Quiz",
     rename: "Quiz umbenennen",
     addRound: "Runde",

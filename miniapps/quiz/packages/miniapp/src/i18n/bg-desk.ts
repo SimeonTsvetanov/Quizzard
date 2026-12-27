@@ -9,7 +9,6 @@ export const bgDesk = {
     toFinish_one: "{{count}} за довършване",
     toFinish_other: "{{count}} за довършване",
     toFinishHint: "Към първия недовършен въпрос",
-    totals: "{{rounds}} · {{questions}} · {{minutes}}",
     more: "Още за куиза",
     rename: "Преименувай куиза",
     addRound: "Рунд",

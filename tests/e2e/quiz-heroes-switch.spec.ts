@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { castName, fixedCast, openQuiz, openQuizAgain, panel, play, pubNight, root, stage, switchHeroesOn } from "./support/quiz-ux.ts";
+import { castName, fixedCast, openQuiz, openQuizAgain, panel, play, pubNight, stage, switchHeroesOn } from "./support/quiz-ux.ts";
 import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // The heroes are optional (H-15, DECISIONS 2026-12-01; on from the start since 2026-12-16): where this device keeps them

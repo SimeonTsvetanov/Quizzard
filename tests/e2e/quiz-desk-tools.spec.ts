@@ -18,7 +18,7 @@ const side = (page: Page): Locator => root(page).locator(".quiz-desk-side");
 const slide = (page: Page): Locator => side(page).locator(".quiz-slide").first();
 const order = (page: Page, attribute: string): Promise<(string | null)[]> => root(page).locator(`[${attribute}]`).evaluateAll((items, name) => items.map((item) => item.getAttribute(name)), attribute);
 /** A question as it is stored, whatever is in it. */
-const question = async (page: Page, id: string): Promise<Record<string, unknown> | undefined> => (await stored(page))[0]?.quiz.rounds.flatMap((round) => round.questions as unknown as Record<string, unknown>[]).find((one) => one["id"] === id);
+const question = async (page: Page, id: string): Promise<Record<string, unknown> | undefined> => (await stored(page))[0]?.quiz.rounds.flatMap((round) => round.questions).find((one) => one.id === id);
 /** The path of a clip among the fixtures. */
 const CLIP = (name: string): string => fileURLToPath(new URL(`./fixtures/quiz-media/${name}`, import.meta.url));
 
@@ -87,6 +87,7 @@ test("a round and the tiebreak: added, named, moved, duplicated, deleted with Un
   await expect(tiebreak).toHaveCount(0);
 
   await fromMenu(history, "data-play-from");
+  await page.locator("[data-unfinished-go]").click(); // the safe added above has nothing in it yet: said before the game
   await expect(stage(page).locator('[data-view="rules-view"]')).toContainText("History");
 });
 
@@ -214,6 +215,8 @@ test("a question's “⋯”: preview, play from here, the ends, another round, 
   await roundRow(page, "rl").click();
   await form(page).locator("[data-round-task-text]").fill("About the birthday girl");
   await expect(slide(page)).toContainText("birthday girl");
+  await expect((await unfold(page, "music")).locator("[data-music-input]")).toBeAttached(); // one press, no second fold inside
+  await expect(root(page).locator('[data-row-box="music"] [data-music-choose]')).toBeVisible();
   await expect(form(page).locator('[data-round-value="first"]')).toHaveValue("3");
   await roundRow(page, "rk").click();
   await row(page, "k1").click(); // a free game's task is its one question

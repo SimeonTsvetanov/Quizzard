@@ -8,6 +8,7 @@ import type { Route } from "../src/app/routes.ts";
 import { isDeskMove } from "../src/app/room.ts";
 import type { App } from "../src/app/state.ts";
 import { focusHook } from "../src/screens/workspace/focus-hook.ts";
+import { h } from "../src/dom/h.ts";
 import { createRefresh } from "../src/screens/workspace/pane.ts";
 import { reconcile } from "../src/screens/workspace/reconcile.ts";
 import { settleSelection } from "../src/screens/workspace/selection.ts";
@@ -76,7 +77,7 @@ describe("a move inside the workspace", () => {
 });
 
 describe("the outline's rows", () => {
-  const item = (key: string, text: string): Parameters<typeof reconcile>[1][number] => ({ key, signature: text, build: () => { const li = document.createElement("li"); li.innerHTML = `<button data-row-of="${key}">${text}</button>`; return li; } });
+  const item = (key: string, text: string): Parameters<typeof reconcile>[1][number] => ({ key, signature: text, build: () => h("li", {}, h("button", { "data-row-of": key }, text)) });
 
   it("draws anew only what says something else, follows the order, and keeps the focus in a row that changed", () => {
     const list = document.createElement("ol");
@@ -95,12 +96,12 @@ describe("the outline's rows", () => {
 });
 
 describe("a pane", () => {
-  const paneOf = (): { readonly box: HTMLElement; readonly draws: () => number; change(): void; readonly refresh: ReturnType<typeof createRefresh> } => {
+  const paneOf = (): { readonly box: HTMLElement; readonly draws: () => number; readonly change: () => void; readonly refresh: ReturnType<typeof createRefresh> } => {
     const box = document.createElement("div");
     document.body.append(box);
     let [draws, shown] = [0, {}];
-    const refresh = createRefresh({ boxes: [box], signal: new AbortController().signal, snapshot: () => [shown], draw: () => { draws += 1; box.innerHTML = '<textarea data-prompt=""></textarea>'; } });
-    return { box, draws: () => draws, change() { shown = {}; }, refresh };
+    const refresh = createRefresh({ boxes: [box], signal: new AbortController().signal, snapshot: () => [shown], draw: () => { draws += 1; box.replaceChildren(h("textarea", { "data-prompt": "" })); } });
+    return { box, draws: () => draws, change: () => { shown = {}; }, refresh };
   };
 
   it("is drawn anew for a change from outside, not for its own edit", () => {
@@ -129,8 +130,8 @@ describe("a pane", () => {
 
 describe("the control with the focus", () => {
   it("is named by its own mark, a radio button by its value; one outside has no name", () => {
-    document.body.innerHTML = '<div id="box"><input type="radio" name="kind" value="audio" id="a"><button data-fit-label="" data-more="" id="b"></button></div><button data-x="" id="c"></button>';
-    const box = document.querySelector<HTMLElement>("#box") ?? document.body;
+    const box = h("div", {}, h("input", { type: "radio", name: "kind", value: "audio", id: "a" }), h("button", { "data-fit-label": "", "data-more": "", id: "b" }));
+    document.body.replaceChildren(box, h("button", { "data-x": "", id: "c" }));
     const named = (id: string): string | null => { document.querySelector<HTMLElement>(id)?.focus(); return focusHook(box); };
     vi.stubGlobal("CSS", { escape: (text: string) => text });
     expect(named("#a")).toBe('input[name="kind"][value="audio"]');

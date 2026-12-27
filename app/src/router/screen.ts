@@ -86,12 +86,7 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
     event.preventDefault();
     router.navigation.home();
   });
-  // Settings → clear or import: the open mini-app is unmounted first (it saves what is on screen
-  // when it goes) and mounted again afterwards, so it shows the new saved state, not the old one.
-  document.addEventListener("app:data-clearing", () => { if (active !== null) outlet.clear(); });
-  document.addEventListener("app:data-cleared", () => {
-    if (active !== null) void outlet.show(active.entry, launchQuery(active.entry, active.query));
-  });
+  remountOnNewData(outlet, () => active);
   document.addEventListener("i18n:change", () => {
     home.render();
     labelScreen(elements, active?.entry);
@@ -101,6 +96,18 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
   // cards exist (home.css), so a deep link must not leave the list busy.
   home.render();
   router.start();
+}
+
+/**
+ * Settings → clear or import: the open mini-app is unmounted first (it saves what is on screen when it goes) and mounted
+ * again afterwards, so it shows the new saved state, not the old one.
+ */
+function remountOnNewData(outlet: ReturnType<typeof createOutlet>, current: () => { readonly entry: MiniAppEntry; readonly query: URLSearchParams } | null): void {
+  document.addEventListener("app:data-clearing", () => { if (current() !== null) outlet.clear(); });
+  document.addEventListener("app:data-cleared", () => {
+    const active = current();
+    if (active !== null) void outlet.show(active.entry, launchQuery(active.entry, active.query));
+  });
 }
 
 /** Shows a screen; `isFirst` is true for the screen of the page load. */

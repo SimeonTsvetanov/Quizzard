@@ -300,7 +300,7 @@ Music plays while a question's time runs, so the teams can talk without the next
 
 To give one question a song:
 
-1. Open the question and select **Music while the time runs (optional)**.
+1. Open the question and select **Music while the time runs (optional)**; on a computer, the row **Music** under the slide.
 2. Select **Song for this question** and choose an MP3 or M4A file. A longer song opens the cut window, as any audio clip.
 
 To add music to the whole quiz:

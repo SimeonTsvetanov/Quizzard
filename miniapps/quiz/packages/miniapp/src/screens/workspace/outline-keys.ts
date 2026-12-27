@@ -37,7 +37,7 @@ function visibleRows(rows: HTMLElement): HTMLElement[] {
 /** The row that Tab reaches: the one with the focus, else the selected one, else its round, else the first. */
 function tabStop(rows: HTMLElement): HTMLElement | null {
   const at = document.activeElement;
-  const isShown = (row: Element | null | undefined): boolean => row != null && row.closest("[hidden]") === null;
+  const isShown = (row: Element | null | undefined): boolean => row?.closest("[hidden]") === null;
   const focused = rows.contains(at) ? at?.closest(".quiz-desk-row")?.querySelector<HTMLElement>("[data-focus]") : null;
   if (focused) return focused;
   const current = rows.querySelector<HTMLElement>('[data-focus][aria-current="true"]');

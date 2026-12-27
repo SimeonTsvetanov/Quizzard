@@ -74,14 +74,19 @@ const TEXT = 'textarea, input[type="text"]';
  * @param desk - remembers which row is open
  * @param lines - the rows that hold their control
  * @param folds - the rows that open, under them
+ * @param due - the row that waits for something and is open until the person opens another one
  */
-export function rowList(desk: Desk, lines: readonly HTMLElement[], folds: readonly FoldRow[]): HTMLElement {
-  const show = (): void => { for (const row of folds) row.show(row.id === desk.openRow); };
+export function rowList(desk: Desk, lines: readonly HTMLElement[], folds: readonly FoldRow[], due: string | null = null): HTMLElement {
+  let open = desk.openRow ?? due;
+  const show = (): void => { for (const row of folds) row.show(row.id === open); };
   for (const row of folds) {
     row.button.addEventListener("click", () => {
-      desk.openRow = desk.openRow === row.id ? null : row.id;
+      open = open === row.id ? null : row.id;
+      desk.openRow = open;
       show();
-      if (desk.openRow === row.id) row.element.querySelector<HTMLElement>(TEXT)?.focus();
+      if (open !== row.id) return;
+      row.element.querySelector<HTMLElement>(TEXT)?.focus({ preventScroll: true });
+      row.element.scrollIntoView({ block: "nearest" }); // the last rows open below the edge of the column
     });
   }
   show();

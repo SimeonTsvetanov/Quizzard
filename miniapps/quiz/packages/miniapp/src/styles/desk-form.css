@@ -54,6 +54,7 @@
 
   .quiz-desk-form-body {
     display: grid;
+    grid-auto-rows: max-content;
     align-content: start;
     gap: var(--space-5);
     min-height: 0;
@@ -156,6 +157,7 @@
         padding-inline: var(--space-1);
         background: transparent;
         outline: none;
+        text-overflow: ellipsis;
       }
     }
 

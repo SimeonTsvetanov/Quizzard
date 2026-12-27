@@ -1,9 +1,10 @@
 /* Quiz creator: the workspace on a computer (screens/workspace/, WORKSPACE.md §3) — its frame and its bar. The outline is
-   outline.css, the form desk-form.css, the right column desk-side.css. Loaded with the workspace, never with the first open.
+   outline.css, the form desk-form.css, the right column desk-side.css, its rows desk-rows.css. Loaded with the workspace, never with the first open.
    The page keeps its header and gives the rest of the window to this screen (shell layout.css `[data-workspace]`). */
 @import "./outline.css";
 @import "./desk-form.css";
 @import "./desk-side.css";
+@import "./desk-rows.css";
 
 @layer components {
   /* || Components: workspace frame */

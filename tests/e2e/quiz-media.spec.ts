@@ -5,7 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { axeInView } from "./support/axe-in-view.ts";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { chooseCards, createNewQuiz, stored } from "./support/quiz-ux.ts";
-import { addQuestion, closeQuestion, fromMenu, isDesk, openQuizTool, pressExport, tool, useSteps } from "./support/quiz-desk.ts";
+import { addQuestion, closeQuestion, fromMenu, openQuizTool, pressExport, tool, useSteps } from "./support/quiz-desk.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -643,6 +643,7 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
   const context = await browser.newContext();
   await chooseCards(context);
   const other = await context.newPage();
+  await useSteps(other);
   await other.goto("./#/quiz");
   await expect(root(other).locator("[data-open-file]")).toBeVisible();
   await axe(other, "library, empty, with Open a quiz file");

@@ -84,7 +84,7 @@ test("the window made narrower and wider: the same question, its typed text and 
   await page.setViewportSize(WIDE);
   await expect(desk(page)).toBeVisible();
   await expect(root(page).locator('[data-focus="question:q2"]')).toHaveAttribute("aria-current", "true"); // what was open last
-  await root(page).locator('[data-focus="question:q4"]').click();
+  await root(page).locator('[data-focus="question:q1"]').click();
   await page.goBack();
   await expect(screen(page, "library")).toBeVisible();
   // Opened narrow, by hand, then made wide: one Back is the library again.

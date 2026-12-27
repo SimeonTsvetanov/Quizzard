@@ -1,5 +1,5 @@
-/* Quiz creator: the right column of the workspace — the slide and the rows under it (screens/workspace/rows.ts,
-   round-slides.ts); a round's form has the same rows. Loaded by workspace.css. */
+/* Quiz creator: the right column of the workspace — the slide with its caption (screens/workspace/round-slides.ts); the rows
+   under it are desk-rows.css. Loaded by workspace.css. */
 @layer components {
   /* || Components: workspace slide column */
   .quiz-desk-side {
@@ -10,9 +10,9 @@
     gap: var(--space-3);
     min-width: 0;
     min-height: 0;
-    /* Room for the cards' shadows and focus rings. */
-    margin: calc(-1 * var(--space-1));
-    padding: var(--space-1);
+    /* Room for the cards' shadows and focus rings; below, the column ends with the two beside it. */
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0;
+    padding: var(--space-1) var(--space-1) 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -72,208 +72,6 @@
 
     &[hidden] {
       display: none;
-    }
-  }
-
-  /* || Components: rows under the slide */
-  .quiz-rows {
-    flex: none;
-    padding: var(--space-1) var(--space-4);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-1);
-  }
-
-  /* In a form that is a card itself the rows are lines of it. */
-  .quiz-desk-form .quiz-rows {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .quiz-row {
-    & + & {
-      box-shadow: 0 -1px 0 var(--color-separator);
-    }
-
-    & > .quiz-hint {
-      margin: 0;
-      padding: 0 0 var(--space-2) calc(18px + var(--space-3));
-
-      &:empty {
-        display: none;
-      }
-    }
-
-    /* Between the name and the control: a value of the round's, or the way back to it. */
-    & .quiz-origin {
-      flex: 1;
-      justify-content: flex-end;
-      min-height: 0;
-    }
-
-    /* A narrow column: the way back to the round's value goes under its line, and that a value is the round's needs no words. */
-    @container quiz-desk-side (width < 27rem) {
-      & .quiz-origin {
-        flex-basis: 100%;
-        order: 1;
-
-        &:not(:has(> .quiz-reset:not([hidden]))) {
-          display: none;
-        }
-      }
-    }
-
-    /* The value of the round: small words, no pill around a second-rank fact. */
-    & .quiz-from-round {
-      padding: 0;
-      background: transparent;
-      color: var(--color-text-secondary);
-      font-weight: var(--weight-regular);
-    }
-
-    & .quiz-reset {
-      min-height: var(--space-6);
-      padding-inline: var(--space-1);
-    }
-  }
-
-  /* One stepper everywhere in the workspace: small to a mouse, whole to a finger. */
-  :is(.quiz-row, .quiz-desk-form-body) {
-    & .quiz-stepper {
-      flex: none;
-      gap: var(--space-1);
-      margin-inline-start: auto;
-    }
-
-    & .quiz-step {
-      width: 2.125rem;
-      height: 2.125rem;
-      min-width: 0;
-      min-height: 0;
-
-      @media (any-pointer: coarse) {
-        width: var(--tap-target);
-        height: var(--tap-target);
-      }
-    }
-
-    & .quiz-stepper > .quiz-number {
-      width: 2.5rem;
-      min-height: 2.125rem;
-      padding: 0 2px;
-      background: transparent;
-      font-family: inherit;
-      font-size: var(--text-md);
-      font-weight: var(--weight-bold);
-      line-height: 2.125rem;
-      text-align: end;
-    }
-
-    /* The number and its unit stand together in the middle, and the buttons never move. */
-    & .quiz-stepper > .quiz-unit {
-      min-width: 2rem;
-      font-size: var(--text-md);
-      font-weight: var(--weight-regular);
-    }
-  }
-
-  .quiz-row-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: 2.875rem;
-
-    @media (any-pointer: coarse) {
-      min-height: calc(var(--tap-target) + var(--space-2));
-    }
-
-    & > svg {
-      flex: none;
-      color: var(--color-text-secondary);
-    }
-  }
-
-  .quiz-row-name {
-    flex: none;
-    font-size: var(--text-md);
-  }
-
-  .quiz-row-button {
-    flex-wrap: nowrap;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-
-    & > svg:last-child {
-      transition: transform var(--duration-fast) var(--ease-standard);
-
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
-    }
-
-    &[aria-expanded="true"] {
-      & > svg:last-child {
-        transform: rotate(90deg);
-      }
-
-      & > .quiz-row-value {
-        visibility: hidden;
-      }
-    }
-
-    @media (hover: hover) {
-      &:hover > .quiz-row-name {
-        color: var(--color-accent-text);
-      }
-    }
-
-    &:focus-visible {
-      outline: var(--focus-ring-width) solid var(--color-focus);
-      outline-offset: 1px;
-    }
-  }
-
-  .quiz-row-value {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    font-size: var(--text-md);
-    text-align: end;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &[data-empty] {
-      color: var(--color-text-secondary);
-    }
-  }
-
-  .quiz-row-body {
-    display: grid;
-    gap: var(--space-3);
-    padding-block: 0 var(--space-3);
-
-    &[hidden] {
-      display: none;
-    }
-
-    /* The row's own name stands right over its field: the field's label is for a screen reader. */
-    & .quiz-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   }
 }
