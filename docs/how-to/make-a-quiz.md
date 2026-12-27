@@ -15,7 +15,7 @@ In a window at least 1100 pixels wide, a quiz opens with everything side by side
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/computer-dark.png">
-  <img src="../images/make-a-quiz/computer-light.png" alt="A quiz on a computer: at the left its rounds and questions, in the middle question 2 with its kind, text and four options, at the right its slide with time, points and the rarely set parts under it." width="720">
+  <img src="../images/make-a-quiz/computer-light.png" alt="A quiz on a computer: its rounds and questions at the left, question 2 in the middle, its slide with time, points and more at the right." width="720">
 </picture>
 
 - **At the top**: the name of the quiz (select it to change it), its rounds, questions and minutes, **Preview**, **Play**, and the three dots (**More for this quiz**) with **Export to play**, the quiz file, **Print answers**, **Music for the quiz**, **Check the answers with AI** and, when the quiz has free files, **Credits**. **2 to finish** opens the first question that is not finished.

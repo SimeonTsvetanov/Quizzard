@@ -68,9 +68,16 @@
   /* One stepper everywhere in the workspace: small to a mouse, whole to a finger. */
   :is(.quiz-row, .quiz-desk-form-body) {
     & .quiz-stepper {
+      --quiz-unit-width: 2rem;
+
       flex: none;
       gap: var(--space-1);
       margin-inline-start: auto;
+
+      /* "Punkte" is written out, and "Sek." above it has the same room. */
+      &:lang(de) {
+        --quiz-unit-width: 3.125rem;
+      }
     }
 
     & .quiz-step {
@@ -98,14 +105,14 @@
 
       /* A number without a unit has the room of both, so every "−" and "+" stand in one column. */
       &:has(+ .quiz-step) {
-        width: calc(4.5rem + var(--space-1));
+        width: calc(2.5rem + var(--space-1) + var(--quiz-unit-width));
         text-align: center;
       }
     }
 
     /* The number and its unit stand together in the middle, and the buttons never move. */
     & .quiz-stepper > .quiz-unit {
-      min-width: 2rem;
+      min-width: var(--quiz-unit-width);
       font-size: var(--text-md);
       font-weight: var(--weight-regular);
     }

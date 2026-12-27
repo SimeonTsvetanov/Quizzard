@@ -226,6 +226,7 @@ test("a question's “⋯”: preview, play from here, the ends, another round, 
 
 test("a quiz without a round asks for the first one in the middle; a round without a question for its first", async ({ page }) => {
   await openQuiz(page, pubNight({ rounds: [] }));
+  await expect(root(page).locator("[data-hide-texts]")).toBeHidden(); // no texts yet, nothing to hide
   await form(page).locator("[data-pick-standard]").click();
   await expect(root(page).locator("[data-round-card]")).toHaveCount(1);
   await expect(side(page)).toContainText("This round has no questions yet.");

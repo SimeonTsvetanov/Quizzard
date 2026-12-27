@@ -62,6 +62,10 @@
     /* An empty quiz has no slide yet: the choice of its first round takes both columns. */
     &[data-start] {
       grid-template-columns: minmax(0, 1fr);
+
+      & > :empty {
+        display: none;
+      }
     }
   }
 
@@ -96,7 +100,6 @@
         font-size: var(--text-md);
       }
     }
-
   }
 
   .quiz-desk-notes {
@@ -234,6 +237,10 @@
       &:hover {
         background: var(--color-fill);
       }
+    }
+
+    &:disabled {
+      background: transparent;
     }
   }
 
