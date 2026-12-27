@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { firstTeams } from "../../miniapps/quiz/packages/player/src/game/create.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { switchHeroesOn } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Score entry on every layout (hotfix 0.43.1, DECISIONS 2026-12-01): Moni played the free game (a round without answers)
 // with 8 teams and their heroes' default names on a laptop and saw no team names at all — the table stood in the answers'
@@ -73,7 +74,7 @@ async function playSaved(page: Page, count: number, { name, language = "en", her
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, name)) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");

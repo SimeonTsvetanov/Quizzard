@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, control, root, stage, view } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Playing alone (docs/quiz-creator/SOLO-PLAN.md SO-03, SO-04; SOLO-SPEC S1–S8): a quiz whose settings name one team
 // starts as a solo game, and "Play alone" on the teams screen makes one of any other; the person answers on the slide
@@ -56,7 +57,7 @@ async function openPlayer(page: Page, file: object): Promise<void> {
   await putInLibrary(page, [file]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
 }
 
@@ -489,8 +490,8 @@ test("a whole game alone: Play alone from four teams, every answer on the slide,
   // Left for the creator and opened again: the game goes on where it was, every answer kept.
   await control(page, "exit").click();
   await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
-  await root(page).locator("[data-play-quiz]").click();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(prompt(page)).toHaveText("How many moons has Jupiter?");
   await expect(page.locator("[data-undo-strip]")).toContainText("Continuing your last game");
   await expect(answerField(page)).toHaveValue("94");

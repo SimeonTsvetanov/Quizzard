@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { castName, fixedCast, openQuiz, openQuizAgain, panel, play, pubNight, root, stage, switchHeroesOn } from "./support/quiz-ux.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // The heroes are optional (H-15, DECISIONS 2026-12-01; on from the start since 2026-12-16): where this device keeps them
 // off a new game has "Team 1" … "Team 4", no hero, no picker, no head — and the host's switch "Heroes" over the teams (the menu's "Heroes on stage", one setting)
@@ -103,7 +104,7 @@ test("the choice is kept over a reload, and this device's next new game starts w
   // Another quiz on this device: a new game, the heroes on from the start.
   const other = pubNight({ id: "ux-other", name: "Other night" });
   await openQuizAgain(page, other);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
   await page.keyboard.press("Space");
@@ -115,7 +116,7 @@ test("the choice is kept over a reload, and this device's next new game starts w
   await page.keyboard.press("Escape");
   await expect.poll(() => fieldValues(shown(page))).toEqual(TEAMS);
   await openQuizAgain(page, pubNight({ id: "ux-third", name: "Third night" }));
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
@@ -160,7 +161,7 @@ test("in Bulgarian: „Отбор 1“ … with the heroes off, „Герои“
 test("the exported file starts with the heroes on, and its own Teams screen switches them off", async ({ page, browser }, testInfo) => {
   await openQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("Pub night.html");
   await (await download).saveAs(path);
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { tool } from "./support/quiz-desk.ts";
 
 // Sample quizzes (DESIGN-2026-12-05 §5 #2, Quizmage 0.51.0): an empty library leads with "Play a sample quiz", its one
 // main button; a sample plays on the stage at once and leaves nothing in the library; "Make my own copy" adds one
@@ -85,7 +86,7 @@ test("Make my own copy adds one editable quiz; a full library still offers the s
   await openEmpty(page);
   await pickSample(page, "Around the world");
   await sheet(page).getByRole("button", { name: "Make my own copy" }).click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
   await expect(page.getByRole("status").filter({ hasText: "“Around the world” is now in your quizzes" })).toBeVisible();
   expect(await storedCount(page)).toBe(1);
 
@@ -99,7 +100,7 @@ test("Make my own copy adds one editable quiz; a full library still offers the s
   await root(page).getByRole("button", { name: "Sample quizzes" }).click();
   await sheet(page).locator("[data-sample]").first().click();
   await sheet(page).getByRole("button", { name: "Make my own copy" }).click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
   await page.goBack();
   // A second copy gets a name no quiz has.
   await expect(cards).toHaveCount(2);
@@ -152,7 +153,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(sheet(page).getByRole("button", { name: "Play", exact: true })).toBeVisible();
     await check("one sample");
     await sheet(page).getByRole("button", { name: "Make my own copy" }).click();
-    await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
     await page.goBack();
     await expect(root(page).locator(".quiz-card")).toHaveCount(1);
     await check("library with the quiet samples button");

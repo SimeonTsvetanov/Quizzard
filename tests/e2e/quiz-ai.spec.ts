@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DRAFT_EXAMPLE } from "../../miniapps/quiz/packages/core/src/draft/example.ts";
 import { dialog, fence, field, make, moreOptions, noPictures, onlyCopy, status } from "./support/ai.ts";
 import { PICTURES, type SeedFile, type SeedRound, axe, openQuiz, openQuizAgain, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
+import { isDesk, offersAi, openAi, quizPage, tool } from "./support/quiz-desk.ts";
 
 // The AI windows (DECISIONS 2026-11-28): the person's own assistant writes, the creator reads what is
 // pasted — with the sentences and the fence an assistant puts around it — and makes a quiz, adds a round
@@ -117,13 +118,13 @@ test.describe("AI windows", () => {
     await openNew(page);
     await page.evaluate((text) => navigator.clipboard.writeText(text), fence(DRAFT));
     await dialog(page).locator("[data-ai-paste]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const quiz = (await files(page)).find((one) => one.quiz.name === "Friday quiz")?.quiz;
     expect(quiz?.language).toBe("bg");
     expect(quiz?.rounds.map((round) => `${round.kind}:${String(round.questions.length)}`)).toEqual(["standard:3", "safe:5", "laugh:1"]);
     expect(quiz?.rounds[1]?.rules).toContain("още 3 бонус точки");
     expect(quiz?.rounds[2]?.rules).toContain("4 точки за първо място, 2 за второ");
-    await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
   });
 
   test("pictures are ticked at first, and the language the instructions asked for wins over the one the answer names", async ({ page }) => {
@@ -137,7 +138,7 @@ test.describe("AI windows", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Language of the questions: Bulgarian ("bg")');
     await field(page).fill(fence({ ...ASKED_DRAFT, name: "Asked in Bulgarian", language: "en" }));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await files(page)).find((one) => one.quiz.name === "Asked in Bulgarian")?.quiz.language).toBe("bg");
   });
 
@@ -156,7 +157,7 @@ test.describe("AI windows", () => {
     await page.evaluate((text) => navigator.clipboard.writeText(text), fence(draft));
     await field(page).focus();
     await page.keyboard.press("ControlOrMeta+V");
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const [made] = await files(page);
     expect(made?.quiz.rounds[0]?.questions[0]).toMatchObject({ kind: "picture", media: { id: made?.media[0]?.id } });
     expect(made?.media[0]?.credit).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
@@ -184,7 +185,7 @@ test.describe("AI windows", () => {
     draft.rounds[0]?.questions.splice(1, 1);
     await field(page).fill(fence(draft));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const made = (await files(page)).find((one) => one.quiz.name === "Singers");
     expect(made?.media[0]?.credit).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
   });
@@ -220,7 +221,7 @@ test.describe("AI windows", () => {
     draft.rounds[0]?.questions.pop();
     await field(page).fill(fence(draft));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const credits = (await files(page)).find((one) => one.quiz.name === "Sources")?.media.map((entry) => entry.credit);
     expect(credits).toEqual(["Flag · public domain · FlagCDN (flagpedia.net)", "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons", "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons", "Georges Seurat · A Sunday on La Grande Jatte — 1884 · Art Institute of Chicago · CC0", "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"]);
   });
@@ -235,7 +236,7 @@ test.describe("AI windows", () => {
     const problems = dialog(page).locator("[data-ai-problems]");
     await expect(problems.locator("li")).toHaveText([/^The person asked for pictures and the quiz has 0\. At least \d+ questions need one/]);
     await problems.locator("[data-ai-as-is]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await files(page)).some((one) => one.quiz.name === "No pictures")).toBe(true);
   });
 
@@ -263,7 +264,7 @@ test.describe("AI windows", () => {
     // After a refused answer, Paste puts the corrected one in its place (not after it) and takes it at once.
     await page.evaluate((text) => navigator.clipboard.writeText(text), JSON.stringify({ name: "Q", rounds: [{ name: "R", questions: [{ q: "Answer?", a: "Yes" }] }] }));
     await dialog(page).locator("[data-ai-paste]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Q"]);
   });
 
@@ -283,7 +284,7 @@ test.describe("AI windows", () => {
     // The field keeps the first part; the next one, pasted after it, joins on.
     await field(page).fill(`${cut}\n\nre?", "a": "yes" }] }] }`);
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Q"]);
   });
 
@@ -305,7 +306,7 @@ test.describe("AI windows", () => {
 
   test("a round added with AI comes after the quiz's own, the prompt names what it has, and Undo takes it away", async ({ page }) => {
     await openQuiz(page, pubNight());
-    await root(page).locator("[data-ai-open-round]").click();
+    await openAi(page, "round");
     await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
@@ -326,7 +327,7 @@ test.describe("AI windows", () => {
   test("questions added with AI go to the end of the round, with the round's time and points", async ({ page }) => {
     await openQuiz(page, pubNight());
     await root(page).locator('[data-focus="round:r1"]').click();
-    await root(page).locator("[data-ai-open-questions]").click();
+    await openAi(page, "questions");
     await expect(dialog(page).locator("[data-ai-rounds]")).toHaveCount(0);
     await field(page).fill(fence({ questions: [{ q: "Added one?", a: "yes" }, { q: "Added two?", options: ["a", "b"], correct: 2 }] }));
     await make(page).click();
@@ -336,7 +337,7 @@ test.describe("AI windows", () => {
 
   test("the check lists what the assistant doubts, and opens the question", async ({ page }) => {
     await openQuiz(page, pubNight());
-    await root(page).locator("[data-ai-open-check]").click();
+    await openAi(page, "check");
     await expect(dialog(page).locator("[data-ai-topic]")).toHaveCount(0);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
@@ -357,7 +358,7 @@ test.describe("AI windows", () => {
     // What the service worker does with the system's share (scripts/share-target.ts): the text in one cache entry.
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence(DRAFT));
     await page.goto("#/quiz?shared=1");
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await files(page)).map((one) => one.quiz.name)).toEqual(["Friday quiz"]);
     expect(await page.evaluate(async () => (await (await caches.open("quizzard-shared")).match("shared-text")) === undefined)).toBe(true);
     // A text that is no answer is shown, and the job's button says what reads it.
@@ -371,12 +372,12 @@ test.describe("AI windows", () => {
 
   test("a shared answer goes to the window its instructions came from: Add a round in its quiz", async ({ page }) => {
     await openQuiz(page, pubNight());
-    await root(page).locator("[data-ai-open-round]").click();
+    await openAi(page, "round");
     await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     await page.keyboard.press("Escape");
-    await screen(page, "quiz").waitFor();
+    await quizPage(page).waitFor();
     // The instructions asked for 3 tiebreak questions too (DECISIONS 2026-12-13): the answer brings them as the list's last item.
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK.slice(0, 3) }]));
     await page.goto("#/quiz?shared=1");
@@ -414,7 +415,7 @@ test.describe("AI windows", () => {
     const question = { q: "В коя година британската певица, позната с албумите „19“, „21“, „25“ и „30“, спечели първата си награда „Грами“ за най-добър нов изпълнител?", options: ["Дуа Липа", "Адел", "Сия", "Лейди Гага"], correct: 2, picture: "File:Adele.png" };
     await field(page).fill(fence({ name: "Portrait", language: "bg", rounds: [{ name: "Познай по снимката", seconds: 45, questions: [question] }] }));
     await make(page).click();
-    await root(page).locator("[data-play-quiz]").click();
+    await tool(page).locator("[data-play-quiz]").click();
     const live = page.locator('.qp-stage[data-stage="live"]');
     await live.locator('[data-view="title"]').waitFor();
     for (let step = 0; step < 6 && (await live.locator(".quiz-slide-prompt").count()) === 0; step += 1) await page.keyboard.press("Space");
@@ -440,7 +441,7 @@ test.describe("AI windows", () => {
     await page.keyboard.press("Escape");
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...ASKED_DRAFT, name: "Shared in Bulgarian", language: "en" }));
     await page.goto("#/quiz?shared=1");
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await files(page)).find((one) => one.quiz.name === "Shared in Bulgarian")?.quiz.language).toBe("bg");
   });
 
@@ -471,12 +472,12 @@ test.describe("AI windows", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("exactly 5 tiebreak questions");
     await field(page).fill(fence(DRAFT_EXAMPLE));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const quiz = (await files(page)).find((one) => one.quiz.name === "Friday quiz")?.quiz;
     expect(quiz?.rounds.map((round) => `${round.kind}:${String(round.questions.length)}`)).toEqual(["standard:5", "pyramid:4", "safe:5", "laugh:1", "tiebreak:5"]);
     expect(quiz?.rounds.at(-1)?.name).toBe("Tiebreak");
     await expect(root(page).locator("[data-tiebreak-card]")).toContainText("5 questions");
-    await expect(root(page).locator(".quiz-rounds .quiz-round-tile")).toHaveText(["1", "2", "3", "4"]);
+    await expect(root(page).locator(".quiz-rounds .quiz-round-tile, .quiz-desk-rounds:not([data-tiebreak]) .quiz-desk-tile")).toHaveText(["1", "2", "3", "4"]);
   });
 
   test("TB5-2: too few tiebreak questions go back to the assistant, or the quiz is made as it is with empty ones that Play anyway lists", async ({ page }) => {
@@ -489,12 +490,13 @@ test.describe("AI windows", () => {
     const problems = dialog(page).locator("[data-ai-problems]");
     await expect(problems.locator("li")).toHaveText(['The quiz needs exactly 5 tiebreak questions in "tiebreak", each with "q" and "number"; it has 3. (tiebreak)']);
     await problems.locator("[data-ai-as-is]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const tiebreak = (await files(page)).find((one) => one.quiz.name === "Three")?.quiz.rounds.at(-1);
     expect(tiebreak?.kind).toBe("tiebreak");
     expect(tiebreak?.questions.map((question) => question.prompt !== "")).toEqual([true, true, true, false, false]);
-    await expect(root(page).locator("[data-tiebreak-card]")).toContainText("2 not finished");
-    await root(page).locator("[data-play-quiz]").click();
+    // The workspace marks only what was begun; a question nobody touched has no mark there, and Play lists it all the same.
+    await expect(root(page).locator("[data-tiebreak-card]")).toContainText(isDesk(page) ? "5 questions" : "2 not finished");
+    await tool(page).locator("[data-play-quiz]").click();
     await expect(page.locator("[data-unfinished-item]")).toHaveText([/Tiebreak · question 4/, /Tiebreak · question 5/]);
   });
 
@@ -502,9 +504,11 @@ test.describe("AI windows", () => {
     await openNew(page);
     await field(page).fill(fence({ ...DRAFT, name: "Old answer" }));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     expect((await files(page)).find((one) => one.quiz.name === "Old answer")?.quiz.rounds.map((round) => round.kind)).toEqual(["standard", "safe", "laugh"]);
-    await expect(root(page).locator("[data-tiebreak] [data-add-tiebreak]")).toBeVisible();
+    // No tiebreak was made: the phone's steps offer one in its place, the workspace in "+ Round".
+    await expect(root(page).locator("[data-tiebreak-card]")).toHaveCount(0);
+    if (!isDesk(page)) await expect(root(page).locator("[data-tiebreak] [data-add-tiebreak]")).toBeVisible();
   });
 
   test("TB5-4: a Bulgarian quiz asked from the English creator names its tiebreak in Bulgarian", async ({ page }) => {
@@ -516,7 +520,7 @@ test.describe("AI windows", () => {
     await dialog(page).locator("[data-ai-copy]").click();
     await field(page).fill(fence({ ...DRAFT_EXAMPLE, name: "Петък", language: "en" }));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const quiz = (await files(page)).find((one) => one.quiz.name === "Петък")?.quiz;
     expect(quiz?.language).toBe("bg");
     expect(quiz?.rounds.at(-1)?.name).toBe("Дузпи");
@@ -525,7 +529,7 @@ test.describe("AI windows", () => {
 
   test("TB5-5: a round added with AI goes above the tiebreak, and the room counts the played rounds only", async ({ page }) => {
     await openQuiz(page, withTiebreak());
-    await root(page).locator("[data-ai-open-round]").click();
+    await openAi(page, "round");
     await noPictures(page);
     await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }]));
     await make(page).click();
@@ -537,14 +541,14 @@ test.describe("AI windows", () => {
     // 19 played rounds and the tiebreak: one more fits (the tiebreak is not one of the 20), and it goes above the tiebreak.
     await page.keyboard.press("Escape");
     await openQuizAgain(page, withTiebreak(17));
-    await root(page).locator("[data-ai-open-round]").click();
+    await openAi(page, "round");
     await expect(dialog(page).locator("[data-ai-kinds]")).toBeVisible();
     await noPictures(page);
     await field(page).fill(fence([{ name: "Twentieth", questions: [{ q: "Last?", a: "yes" }] }]));
     await make(page).click();
     await expect(dialog(page)).toBeHidden();
     await expect.poll(async () => (await names()).slice(-2)).toEqual(["Twentieth", "Tiebreak"]);
-    await expect(root(page).locator("[data-ai-open-round]")).toHaveCount(0);
+    expect(await offersAi(page, "round")).toBe(false);
   });
 
   test("TB5-6: a shared answer short of tiebreak questions gets the same check, and as it is tops them up to five", async ({ page }) => {
@@ -558,7 +562,7 @@ test.describe("AI windows", () => {
     await expect(field(page)).toHaveValue(/Shared short/);
     await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText([/it has 1\./]);
     await dialog(page).locator("[data-ai-as-is]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const tiebreak = (await files(page)).find((one) => one.quiz.name === "Shared short")?.quiz.rounds.at(-1);
     expect([tiebreak?.kind, tiebreak?.name, tiebreak?.questions.length]).toEqual(["tiebreak", "Tiebreak", 5]);
   });

@@ -40,8 +40,11 @@ export interface Refresh {
 
 const isSame = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
 
-/** Whether the person is in a text field of one of the boxes. */
-function isTyping(boxes: readonly HTMLElement[]): boolean {
+/**
+ * Tells whether the person is in a text field.
+ * @param boxes - where the field would be
+ */
+export function isTyping(boxes: readonly HTMLElement[]): boolean {
   const at = document.activeElement;
   const isText = at instanceof HTMLTextAreaElement || (at instanceof HTMLInputElement && !["checkbox", "radio", "file"].includes(at.type));
   return isText && boxes.some((box) => box.contains(at));

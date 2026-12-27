@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Playing alone as the audit of 2026-12-11 found it (package P3; docs/research/ux-audit-2026-12-11/E-…md): the Golden
 // pyramid, once on paper (E-04), has a field per question since SOLO-SPEC §8 and its score screen one row per answer
@@ -41,7 +42,7 @@ async function play(page: Page): Promise<void> {
   await putInLibrary(page, [QUIZ]);
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
-  await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+  await tool(page).locator("[data-play-quiz]").click();
   await nextTo(page, "slide-view");
 }
 
@@ -172,7 +173,7 @@ test("E-14: on a phone the options under a wide video take the slide's width, as
   ]);
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
-  await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+  await tool(page).locator("[data-play-quiz]").click();
   await nextTo(page, "slide-view");
   const widths = (): Promise<number[]> => stage(page).locator(".qp-solo-option").evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().width)));
   const wide = await widths();

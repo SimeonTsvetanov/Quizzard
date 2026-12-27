@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // A list's team names on the stage (views/name-fit.ts; the audit of 0.58.4, C-01, checked again on 3e7410d): every name
 // whole; the whole list set one way (one size, all wrapped or none); a word broken only where it cannot fit a line, and
@@ -42,7 +43,7 @@ async function play(page: Page, names: readonly string[], { heroes = false, leve
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
 }
 

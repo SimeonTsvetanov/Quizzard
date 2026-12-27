@@ -101,7 +101,7 @@ test("a phone shows a round as a list, a wide screen as cards, until the person 
   await openRound(page);
   await expect(root(page).locator('[data-question-list="list"]')).toBeVisible();
   await expect(root(page).locator('[data-view-mode="list"]')).toHaveAttribute("aria-pressed", "true");
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1000, height: 800 }); // wider windows have the workspace, whose list is one kind
   await page.reload();
   await expect(root(page).locator('[data-question-list="cards"]')).toBeVisible();
   // A choice wins on every screen.

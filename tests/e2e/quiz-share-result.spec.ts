@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 import { app as config, type AppConfig } from "../../app.config.ts";
 import { languagePath } from "../../scripts/seo.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // Moni's two reports of 2026-12-14 from his phone (DECISIONS 2026-12-14). (1) "Share result" hands over one text —
 // "🏆 „Тест“ — крайно класиране", the medals, "🧙 Изиграно с Quizmage" and the link alone on the last line — with no
@@ -64,13 +65,13 @@ async function openQuiz(page: Page, lang: Lang, game: object | null): Promise<vo
   if (game !== null) await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.share-${lang}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 /** {@link openQuiz}, then plays it: the game's title screen. */
 async function playSaved(page: Page, lang: Lang, game: object | null): Promise<void> {
   await openQuiz(page, lang, game);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
 }
 
@@ -128,7 +129,7 @@ test.describe("Share result", () => {
   test("the exported one-file quiz hands over the same kind of text", async ({ page, browser, isMobile }, testInfo) => {
     await openQuiz(page, "bg", null);
     const download = page.waitForEvent("download");
-    await root(page).locator("[data-export]").click();
+    await pressExport(page);
     const path = testInfo.outputPath("share.html");
     await (await download).saveAs(path);
     const context = await browser.newContext({ offline: true, ...(isMobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) });

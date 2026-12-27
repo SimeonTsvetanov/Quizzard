@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { control, panel, root, stage, view } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Playing alone, the game around the slide (docs/quiz-creator/SOLO-PLAN.md SO-05; SOLO-SPEC S1, S10, S12): a quiz
 // with a tiebreak goes from the last board straight to the final (one team has no tie); a team added in the middle
@@ -70,7 +71,7 @@ async function openPlayer(page: Page): Promise<void> {
   await putInLibrary(page, [QUIZ]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
 }
 

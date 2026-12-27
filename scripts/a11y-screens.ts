@@ -46,9 +46,8 @@ export function quizzardScreens(id: string, screens: readonly Screen[]): Screen[
 
 /**
  * Makes a one-question quiz in the creator (the check keeps IndexedDB between scenarios, so each makes its
- * own) and opens it again from the library. The round's screen is a pane of the quiz on a wide screen and a
- * screen of its own on a phone, so the way back to the quiz goes through Home and the library, the same at
- * every width.
+ * own) and opens it again from the library: the way back to the quiz through Home is the same at every width,
+ * in the phone's steps and in the workspace of a computer.
  */
 const MAKE_QUIZ: readonly ScreenAction[] = [
   { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS },
@@ -56,7 +55,7 @@ const MAKE_QUIZ: readonly ScreenAction[] = [
   // question 1 in the editor's simple form (DECISIONS 2026-12-13).
   { click: "[data-new-quiz]" }, { wait: OPEN_WAIT_MS }, { click: "[data-new-quiz-create]" }, { wait: OPEN_WAIT_MS },
   { click: "[data-pick-standard]" }, { wait: OPEN_WAIT_MS },
-  { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" }, { click: "[data-done]" },
+  { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
 ];
 /**
@@ -106,6 +105,19 @@ export const QUIZ_HEROES_SCREENS: readonly Screen[] = [
 /** How long the tiebreak's opening runs (ms): the heroes' march to the line ends at about 3.6 s (TIEBREAK-PLAN §6). */
 const SHOOT_WAIT_MS = 4500;
 
+/** The phone's steps, not the workspace, whose element carries the name of the screen it stands for as well. */
+const STEP = ":not([data-workspace])";
+
+/**
+ * Adds the tiebreak and opens its first question: from the quiz's page in the phone's steps, from "+ Round" in the workspace.
+ * Each step names both places; the last one is already done in the phone's steps and only presses the open field.
+ */
+const ADD_TIEBREAK: readonly ScreenAction[] = [
+  { click: "[data-tiebreak] [data-add-tiebreak], [data-workspace] [data-add-round]" }, { wait: OPEN_WAIT_MS },
+  { click: `[data-sheet] [data-add-tiebreak], [data-screen="round"]${STEP} [data-focus^="question:"]` }, { wait: OPEN_WAIT_MS },
+  { click: `[data-tiebreak-card] [data-focus^="question:"], [data-screen="editor"]${STEP} [data-prompt]` },
+];
+
 /**
  * The quiz of {@link TO_TEAMS} with tiebreak questions added on its quiz screen (TIEBREAK-PLAN TB-09): the first of the
  * three gets a year, the two left empty are left out of the game ("Play anyway"); played on to the teams screen, where
@@ -113,8 +125,8 @@ const SHOOT_WAIT_MS = 4500;
  */
 const TO_TIEBREAK_TEAMS: readonly ScreenAction[] = [
   ...MAKE_QUIZ,
-  { click: "[data-add-tiebreak]" }, { click: '[data-focus^="question:"]' },
-  { fill: "[data-prompt]", text: "In what year did the Berlin Wall fall?" }, { fill: "[data-number-answer]", text: "1989" }, { click: "[data-done]" },
+  ...ADD_TIEBREAK,
+  { fill: "[data-prompt]", text: "In what year did the Berlin Wall fall?" }, { fill: "[data-number-answer]", text: "1989" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
   { click: "[data-play-quiz]" }, { click: "[data-unfinished-go]" }, { wait: OPEN_WAIT_MS }, { press: "Space" },
   { wait: HEROES_WAIT_MS },

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { type SeedFile, control, openQuizAgain, panel, playWithHeroes as play, pubNight, root, screen, stage, fixedCast, castName, heroesOnFromTitle } from "./support/quiz-ux.ts";
+import { openQuizTool, tool } from "./support/quiz-desk.ts";
 
 // The walk (owner, 2026-11-24: "check everything on all screens"): on a small phone, a large phone,
 // a tablet, a laptop and a projector every screen of the creator and of the player is visited, every
@@ -119,15 +120,53 @@ const CREATOR: readonly Place[] = [
   { name: "round", scope: ".quiz-pane--round", open: async (page) => { await fresh(page, QUIZ); await root(page).locator('[data-focus="round:r1"]').click(); await root(page).locator("[data-round-settings] summary").click(); await expect(root(page).locator("[data-duplicate-round]")).toBeVisible(); } },
   { name: "editor", scope: '[data-screen="editor"]', open: async (page) => { await fresh(page, QUIZ); await root(page).locator('[data-focus="round:r1"]').click(); await root(page).locator('[data-focus="question:q3"]').click(); await expect(screen(page, "editor")).toBeVisible(); } },
   { name: "editor, multiple choice", scope: ".quiz-options, [data-add-option]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator('[data-focus="round:r1"]').click(); await root(page).locator('[data-focus="question:q1"]').click(); await root(page).locator(".quiz-form .quiz-chip", { hasText: "Multiple choice" }).click(); await expect(root(page).locator("[data-add-option]")).toBeVisible(); } },
-  { name: "preview", scope: '[data-screen="preview"]', open: async (page) => { await fresh(page, QUIZ); await root(page).locator("[data-preview-quiz]").click(); await expect(screen(page, "preview")).toBeVisible(); await root(page).locator("[data-next]").click(); } },
+  { name: "preview", scope: '[data-screen="preview"]', open: async (page) => { await fresh(page, QUIZ); await tool(page).locator("[data-preview-quiz]").click(); await expect(screen(page, "preview")).toBeVisible(); await root(page).locator("[data-next]").click(); } },
   { name: "a question's More list", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator('[data-focus="round:r1"]').click(); await root(page).locator('[data-question="q2"] [data-more]').click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
   { name: "a round's More list", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator('[data-round-card="r1"] [data-more]').click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
 ];
 
+const DESK_FORM = ".quiz-desk-form";
+const DESK_SIDE = ".quiz-desk-side";
+const DESK_BAR = '[data-header-slot="quiz"]';
+
+/** Opens a quiz in the workspace with one of its rows selected. */
+async function deskAt(page: Page, file: SeedFile, focus: string): Promise<void> {
+  await fresh(page, file);
+  await root(page).locator(`[data-focus="${focus}"]`).click();
+  await expect(root(page).locator(`[data-focus="${focus}"]`)).toHaveAttribute("aria-current", "true");
+}
+
+/** The creator on a window at least 1100 px wide: the workspace, part by part, and each list it opens. */
+const DESK: readonly Place[] = [
+  { name: "library", scope: '[data-screen="library"]', open: async (page) => { await fresh(page, QUIZ); await page.goBack(); await expect(screen(page, "library")).toBeVisible(); } },
+  { name: "the bar", scope: DESK_BAR, open: (page) => deskAt(page, QUIZ, "question:q1") },
+  { name: "the outline", scope: ".quiz-desk-outline", open: (page) => deskAt(page, QUIZ, "question:q2") },
+  { name: "a question with a picture", scope: DESK_FORM, open: (page) => deskAt(page, QUIZ, "question:q3") },
+  { name: "the slide and its rows", scope: DESK_SIDE, open: (page) => deskAt(page, QUIZ, "question:q1") },
+  { name: "multiple choice", scope: ".quiz-options, [data-add-option]", open: async (page) => { await deskAt(page, QUIZ, "question:q1"); await root(page).locator('.quiz-chip:has(input[value="choice"])').click(); await expect(root(page).locator("[data-add-option]")).toBeVisible(); } },
+  { name: "a round", scope: `${DESK_FORM}, ${DESK_SIDE}`, open: (page) => deskAt(page, QUIZ, "round:r1") },
+  { name: "a question's list", scope: "[data-sheet]", open: async (page) => { await deskAt(page, QUIZ, "question:q2"); await root(page).locator('[data-question="q2"] [data-more]').click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
+  { name: "a round's list", scope: "[data-sheet]", open: async (page) => { await deskAt(page, QUIZ, "round:r1"); await root(page).locator('[data-round-card="r1"] .quiz-desk-row--round [data-more]').click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
+  { name: "the quiz's list", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await openBarMenu(page); } },
+  ...(["export", "file", "music"] as const).map((name): Place => ({ name: `the window of ${name}`, scope: "dialog:has([data-quiz-window])", open: async (page) => { await fresh(page, QUIZ); await openQuizTool(page, name); } })),
+  { name: "“+ Round”", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator("[data-add-round]").click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
+  { name: "“With AI”", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator("[data-ai-menu]").click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
+  { name: "a quiz without a round", scope: DESK_FORM, open: async (page) => { await fresh(page, pubNight({ rounds: [] })); await expect(root(page).locator("[data-start-kinds]")).toBeVisible(); } },
+  { name: "the tiebreak", scope: `${DESK_FORM}, ${DESK_SIDE}`, open: (page) => deskAt(page, TIEBREAK_QUIZ, "round:tb") },
+  { name: "a number question", scope: DESK_FORM, open: (page) => deskAt(page, TIEBREAK_QUIZ, "question:tq2") },
+  { name: "preview", scope: '[data-screen="preview"]', open: async (page) => { await fresh(page, QUIZ); await tool(page).locator("[data-preview-quiz]").click(); await expect(screen(page, "preview")).toBeVisible(); await root(page).locator("[data-next]").click(); } },
+];
+
+/** Opens the bar's "⋯". */
+async function openBarMenu(page: Page): Promise<void> {
+  await tool(page).locator("[data-quiz-more]").click();
+  await expect(root(page).locator("[data-sheet]")).toBeVisible();
+}
+
 /** Opens Play on a screen of the game by the menu's tile for it. */
 async function playAt(page: Page, tile: string | null): Promise<void> {
   await fresh(page, QUIZ);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page)).toBeVisible();
   await heroesOnFromTitle(page);
   if (tile === null) return;
@@ -179,7 +218,7 @@ const TIEBREAK_QUIZ = pubNight({ rounds: [...QUIZ.quiz.rounds, {
  */
 async function shootoutAt(page: Page, presses: number, view: string): Promise<void> {
   await fresh(page, TIEBREAK_QUIZ);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page)).toBeVisible();
   await heroesOnFromTitle(page);
   await page.keyboard.press("KeyS");
@@ -194,10 +233,12 @@ async function shootoutAt(page: Page, presses: number, view: string): Promise<vo
 }
 
 /** The tiebreak, in the creator and on the stage (TB-09): its section and pane, a Number question, every shootout screen. */
-const TIEBREAK: readonly Place[] = [
+const TIEBREAK_CREATOR: readonly Place[] = [
   { name: "quiz, tiebreak section", scope: "[data-tiebreak]", open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await expect(root(page).locator("[data-tiebreak-card]")).toBeVisible(); } },
   { name: "tiebreak round", scope: ".quiz-pane--round", open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await root(page).locator('[data-focus="round:tb"]').click(); await expect(root(page).locator('[data-focus="question:tq1"]')).toBeVisible(); } },
   { name: "editor, number", scope: '[data-screen="editor"]', open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await root(page).locator('[data-focus="round:tb"]').click(); await root(page).locator('[data-focus="question:tq2"]').click(); await expect(root(page).locator("[data-number-answer]")).toBeVisible(); } },
+];
+const TIEBREAK: readonly Place[] = [
   { name: "stage: tiebreak opening", scope: STAGE, open: (page) => shootoutAt(page, 1, "shootout") },
   { name: "stage: tiebreak question", scope: STAGE, open: (page) => shootoutAt(page, 2, "slide-view") },
   { name: "stage: tiebreak answer, numbers", scope: STAGE, open: (page) => shootoutAt(page, 3, "shootout-answer") },
@@ -219,7 +260,9 @@ for (const [width, height] of SIZES) {
       });
     });
 
-    for (const [group, places] of [["creator", CREATOR], ["player", PLAYER], ["tiebreak", TIEBREAK]] as const) {
+    // A window at least 1100 px wide has the workspace, a narrower one the steps (WORKSPACE.md §3, §5).
+    const creator = width >= 1100 ? DESK : [...CREATOR, ...TIEBREAK_CREATOR];
+    for (const [group, places] of [["creator", creator], ["player", PLAYER], ["tiebreak", TIEBREAK]] as const) {
       for (const place of places) {
         test(`${group} · ${place.name}: every control does something, nothing is outside the window, no error`, async ({ page }) => {
           test.setTimeout(240_000);

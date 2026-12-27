@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The shootout on stage with the heroes off (TIEBREAK-PLAN §5, TB-07): when two or more teams are level on first
 // place after the last round, "Tiebreak!" opens, then the tiebreak questions one at a time — the host types each
@@ -52,7 +53,7 @@ async function toBoard(page: Page, game: object, file: object = quizFile()): Pro
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   // The unfinished tiebreak question is listed first; it is left out of the game.
   if (withTiebreakOf(file)) await page.locator("[data-unfinished-go]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axe, newQuizFirstQuestion, root, screen, view } from "./support/quiz-ux.ts";
+import { isDesk, tool } from "./support/quiz-desk.ts";
 
 // The celebration of a first playable quiz (design research 2026-12-05, Top 10 #10; Quizmage 0.53.0): when Play is
 // first on show after the edit that gave the first question its answer, a line says the quiz is ready and a burst
@@ -9,8 +10,8 @@ import { axe, newQuizFirstQuestion, root, screen, view } from "./support/quiz-ux
 // nothing is added there.
 
 const KEPT = "quizzard-quiz:v1:celebrated.firstPlayable";
-const note = (page: Page) => root(page).locator("[data-ready-note]");
-const burst = (page: Page) => root(page).locator("[data-burst]");
+const note = (page: Page) => tool(page).locator("[data-ready-note]");
+const burst = (page: Page) => tool(page).locator("[data-burst]");
 
 /** What the page saw of the burst (recorded by {@link watchBurst}). */
 interface BurstLog {
@@ -18,7 +19,7 @@ interface BurstLog {
   readonly added: number;
   /** Play was rising when the burst came. */
   readonly lifted: boolean;
-  /** The latest end of an animation running when the burst came, in ms after it. */
+  /** The latest end of an animation running when the burst came, in ms after it — but for the line's own quiet end in the workspace. */
   readonly longestMs: number;
   /** How long the burst stayed, in ms; -1 while it is there. */
   readonly stayedMs: number;
@@ -44,7 +45,7 @@ async function watchBurst(page: Page, skipWith: "key" | "tap" | null = null): Pr
         const play = document.querySelector("[data-play-quiz]");
         log.lifted = play?.hasAttribute("data-celebrate") ?? false;
         const now = document.timeline.currentTime;
-        log.longestMs = Math.max(0, ...document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => Number(one.effect?.getComputedTiming().endTime ?? 0) - (Number(now) - Number(one.startTime ?? now))));
+        log.longestMs = Math.max(0, ...document.getAnimations().filter((one) => (one.effect as KeyframeEffect | null)?.target?.matches("[data-ready-note]") === false && one.effect?.getComputedTiming().iterations !== Infinity).map((one) => Number(one.effect?.getComputedTiming().endTime ?? 0) - (Number(now) - Number(one.startTime ?? now))));
         if (skip === "key") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
         if (skip === "tap") document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         if (skip !== null) log.endedAtOnce = !found.isConnected && play?.hasAttribute("data-celebrate") === false;
@@ -64,10 +65,15 @@ async function makeFirstQuestion(page: Page, prompt: string): Promise<void> {
 }
 
 async function toPlay(page: Page): Promise<void> {
+  if (isDesk(page)) {
+    await page.keyboard.press("Tab"); // Play is beside the form: the moment is the answer's field being left
+    await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
+    return;
+  }
   await root(page).locator("[data-done]").click();
   await expect(screen(page, "round")).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) < 700) await root(page).locator("[data-up]:visible").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 test("the first playable quiz is celebrated once: a line, a burst of stars from Play that ends by itself within 600 ms", async ({ page }) => {
@@ -84,7 +90,7 @@ test("the first playable quiz is celebrated once: a line, a burst of stars from 
   expect(log.lifted).toBe(true);
   expect(log.longestMs).toBeLessThanOrEqual(600);
   expect(log.stayedMs).toBeLessThanOrEqual(700); // 600 ms and a frame or two of the test's own clock
-  await expect(root(page).locator("[data-play-quiz][data-celebrate]")).toHaveCount(0);
+  await expect(tool(page).locator("[data-play-quiz][data-celebrate]")).toHaveCount(0);
   expect(await page.evaluate((key) => localStorage.getItem(key), KEPT)).toBe("true");
   await axe(page, "quiz with the ready line");
 
@@ -107,7 +113,7 @@ for (const skipWith of ["key", "tap"] as const) {
     await expect.poll(async () => (await burstLog(page)).endedAtOnce).toBe(true);
     await expect(burst(page)).toHaveCount(0);
     await expect(note(page)).toHaveText("Your quiz is ready to play."); // the line stays: it is not motion
-    await root(page).locator("[data-play-quiz]").click();
+    await tool(page).locator("[data-play-quiz]").click();
     await expect(view(page, "title")).toBeVisible();
   });
 }
@@ -118,7 +124,7 @@ test("Play can be pressed during the burst: the stars take no press", async ({ p
   await watchBurst(page);
   await toPlay(page);
   expect(await burst(page).evaluate((element) => getComputedStyle(element).pointerEvents).catch(() => "none")).toBe("none");
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
 });
 
@@ -132,7 +138,7 @@ test("with reduced motion only the line is shown — in Bulgarian too", async ({
   await page.waitForTimeout(700);
   const log = await burstLog(page);
   expect(log.added).toBe(0);
-  expect(await root(page).locator("[data-play-quiz]").getAttribute("data-celebrate")).toBeNull();
+  expect(await tool(page).locator("[data-play-quiz]").getAttribute("data-celebrate")).toBeNull();
   expect(await page.evaluate((key) => localStorage.getItem(key), KEPT)).toBe("true");
 });
 

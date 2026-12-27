@@ -5,6 +5,7 @@ import { putInLibrary } from "./support/quiz-db.ts";
 import { newQuizWindow } from "./support/quiz-ux.ts";
 import { showTips, tip } from "./support/tips.ts";
 import { DOWNLOADING, TOOL_QUIET_MS, deployNext, hasReloaded, heldNote, isNothingWaiting, markPage, oldPageLog, openControlled, recordOldPage, soonNote, waitForWaiting } from "./support/update.ts";
+import { fromMenu, isDesk, tool, useSteps } from "./support/quiz-desk.ts";
 
 // What a tool's quiet reload must not cut (code review 2026-12-15 of DECISIONS "A waiting version also goes in inside a
 // tool"): a task that held the update ends — its quiet time starts then, not at the last tap; a clip that plays outside a
@@ -113,8 +114,7 @@ test("a held task longer than a tool's quiet time ends (a file picker open for l
 test("a clip playing in the Preview past a tool's quiet time holds it; once it ends, a quiet time later it goes in", async ({ page }) => {
   test.setTimeout(120_000);
   await openRound(page);
-  await quizRoot(page).locator('[data-question="q2"] [data-more]').click();
-  await quizRoot(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(quizRoot(page).locator('[data-question="q2"]'), "data-preview");
   const slide = quizRoot(page).locator("[data-preview-slide]");
   await expect(slide.locator("audio")).toHaveCount(1);
   await deployWhileInUse(page);
@@ -135,8 +135,7 @@ test("a clip playing in the Preview past a tool's quiet time holds it; once it e
 test("a clip paused from outside the page (a headset or lock-screen control) lets it go: a quiet time later it goes in", async ({ page }) => {
   test.setTimeout(120_000);
   await openRound(page);
-  await quizRoot(page).locator('[data-question="q2"] [data-more]').click();
-  await quizRoot(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(quizRoot(page).locator('[data-question="q2"]'), "data-preview");
   const slide = quizRoot(page).locator("[data-preview-slide]");
   await expect(slide.locator("audio")).toHaveCount(1);
   await deployWhileInUse(page);
@@ -157,15 +156,16 @@ test("answers kept under another answer type hold it in the editor, and the note
   test.setTimeout(120_000);
   await openRound(page);
   await quizRoot(page).locator('[data-focus="question:q1"]').click();
-  const editor = quizRoot(page).locator(".quiz-editor");
+  const editor = quizRoot(page).locator('.quiz-editor, .quiz-desk-form[aria-labelledby="quiz-editor-title"]');
   await editor.locator('input[name="quiz-answer-type"][value="number"]').check({ force: true });
   await expect(editor.locator('input[name="quiz-answer-type"][value="number"]')).toBeChecked(); // a chip holds no typing
   await deployWhileInUse(page);
   await expect(heldNote(page)).toBeVisible();
   await expectHeldPastQuietTime(page);
   // Back to the round: the kept answers go. (Back, not the editor's own back link: on a phone the pinned note stands
-  // over the top of the screen, where that link is.)
-  await page.goBack();
+  // over the top of the screen, where that link is.) In the workspace the round is selected beside the question.
+  if (isDesk(page)) await quizRoot(page).locator('[data-focus="round:r1"]').click();
+  else await page.goBack();
   const leftAt = Date.now();
   await expect(quizRoot(page).locator("#quiz-round-title")).toBeVisible();
   await expect(soonNote(page)).toBeVisible();
@@ -193,7 +193,11 @@ test("Scores: a name typed in Add player and not added holds it; cleared, a quie
 });
 
 test.describe("the guided start (the tips on, as in the production build)", () => {
-  test.beforeEach(async ({ context }) => { await showTips(context); });
+  // The simple form and the hand-over are the phone's steps'; in the workspace the first question has the whole form.
+  test.beforeEach(async ({ context, page }) => {
+    await useSteps(page);
+    await showTips(context);
+  });
 
   test("the first question's simple form holds it, then the 'ready to play' tip on the quiz's page; the tip closed, a quiet time later it goes in", async ({ page }) => {
     test.setTimeout(150_000);
@@ -218,7 +222,7 @@ test.describe("the guided start (the tips on, as in the production build)", () =
     const closedAt = Date.now();
     await expect(soonNote(page)).toBeVisible();
     await expectQuietReload(page, closedAt);
-    await expect(quizRoot(page).locator("[data-play-quiz]")).toBeEnabled();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeEnabled();
   });
 });
 
@@ -256,7 +260,7 @@ test.describe("the download note on a 390 × 844 phone", () => {
     await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing != null)).toBe(true);
     await page.waitForTimeout(800); // the other tabs are asked (300 ms): the note then waits behind the Undo
     await quizRoot(page).locator(`[data-focus="quiz:${QUIZ.quiz.id}"]`).press("Enter");
-    await quizRoot(page).locator("[data-play-quiz]").press("Enter");
+    await tool(page).locator("[data-play-quiz]").press("Enter");
     await expect(page.locator('.qp-stage[data-stage="live"] .qp-view')).toHaveAttribute("data-view", "title");
     await expect(undo).toBeVisible(); // the game started while the Undo still showed
     await expect(undo).toBeHidden({ timeout: 10_000 }); // its time is over: the note that waited would come now

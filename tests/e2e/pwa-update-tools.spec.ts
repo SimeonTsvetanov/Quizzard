@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { tool } from "./support/quiz-desk.ts";
 import {
   DOWNLOADING, MOVE_RELOAD_MS, TOOL_QUIET_MS, UPDATING, deployNext, hasReloaded, isNothingWaiting, markPage, oldPageLog, openControlled, recordOldPage,
   soonNote, updateNote, waitForWaiting,
@@ -15,7 +16,7 @@ test.skip(({ browserName }) => browserName !== "chromium", "Service workers are 
 
 const quizRoot = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const library = (page: Page) => quizRoot(page).getByRole("heading", { name: "Your quizzes" });
-const playButton = (page: Page) => quizRoot(page).locator("[data-play-quiz]");
+const playButton = (page: Page) => tool(page).locator("[data-play-quiz]");
 const stageView = (page: Page) => page.locator('.qp-stage[data-stage="live"] .qp-view');
 const notesWith = (page: Page, text: string) => page.locator(".toast").filter({ hasText: text });
 

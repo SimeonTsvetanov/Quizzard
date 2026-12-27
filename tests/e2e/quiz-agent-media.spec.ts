@@ -3,6 +3,7 @@ import { TEN_SECONDS, fakeSounds } from "./support/commons.ts";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, chooseCards, root, screen, stored, toastWith, undoToast, view } from "./support/quiz-ux.ts";
+import { backToLibrary, openQuizTool, quizPage, tool } from "./support/quiz-desk.ts";
 
 // Audio and video through an assistant (docs/agents/media SPEC §5–7, PLAN MD-08 and MD-09): `set_media` cuts the clip on
 // the screen and Undo restores it; free clips named in a quiz come in one after another by themselves — with the
@@ -60,7 +61,7 @@ async function library(page: Page, isOn: boolean, ...wanted: readonly object[]):
 
 const openIt = async (page: Page): Promise<void> => {
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 };
 
 test("set_media cuts the clip on the screen, the toast says so and Undo restores it; the list names what was done", async ({ page }) => {
@@ -80,13 +81,7 @@ test("set_media cuts the clip on the screen, the toast says so and Undo restores
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions[0]?.media?.id).toBe("song");
 
   // Back to the library in the same visit: a reload ends the session, and its list with it.
-  // A phone shows the question on a screen of its own, so the library is one more step back there.
-  await page.goBack();
-  await expect(screen(page, "round")).toBeVisible();
-  await page.goBack();
-  await expect(screen(page, "quiz").or(screen(page, "library"))).toBeVisible();
-  if (!(await screen(page, "library").isVisible())) await page.goBack();
-  await expect(screen(page, "library")).toBeVisible();
+  await backToLibrary(page);
   await root(page).locator("[data-agent-open]").click();
   await expect(root(page).locator("[data-agent-log] > li")).toContainText(["Cut a clip · Sounds"]);
   expect(violations).toEqual([]);
@@ -198,7 +193,7 @@ test("a quiz that came from a file downloads nothing until the person says so on
   await library(page, false, sound("File:A.ogg"));
   await openIt(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-quiz-more] summary").click();
+  await openQuizTool(page, "file");
   await root(page).locator("[data-save-file]").click();
   const path = testInfo.outputPath("Sounds.quizzard");
   await (await download).saveAs(path);
@@ -210,7 +205,7 @@ test("a quiz that came from a file downloads nothing until the person says so on
   const other = await context.newPage();
   await other.goto("./#/quiz?agent=off");
   await root(other).locator("[data-open-file-input]").setInputFiles(path);
-  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Sounds");
+  await expect(tool(other).locator("[data-quiz-name]")).toHaveValue("Sounds");
   const fetch = line(other).locator("[data-wanted-fetch]");
   await expect(work(other)).toHaveText("This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so.");
   await expect(fetch).toHaveText("Fetch the free clip");
@@ -232,7 +227,7 @@ test("nothing is fetched and nothing changes while the quiz is played; after the
   await openIt(page);
   await expect.poll(() => commons.asked).toEqual(["File:A.ogg"]);
   // The first clip is on its way when the game starts: it lands after the game, and the second is not asked for before.
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await page.locator("[data-unfinished-go]").click(); // "play it as it is": two sounds are missing
   await expect(view(page, "title")).toBeVisible();
   const answered = page.waitForResponse((response) => response.url().endsWith(".mp3"));
@@ -241,6 +236,6 @@ test("nothing is fetched and nothing changes while the quiz is played; after the
   expect(commons.asked).toEqual(["File:A.ogg"]);
   expect((await stored(page))[0]?.quiz.rounds[0]?.questions[1]).not.toHaveProperty("media");
   await page.goBack();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions[1]?.media !== undefined).toBe(true);
 });

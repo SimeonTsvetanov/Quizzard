@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { copyPrompt, dialog, fence, field, make, moreOptions, noPictures } from "./support/ai.ts";
 import { watchCsp } from "./support/csp.ts";
 import { PICTURES, root, screen } from "./support/quiz-ux.ts";
+import { quizPage } from "./support/quiz-desk.ts";
 
 // German as a quiz language (languages PLAN G-03): chosen in "Make a quiz with AI" while the app shows English, it goes
 // into the instructions; a German answer makes a German quiz (German round rules, "Stechen"), and a German Wikipedia
@@ -79,7 +80,7 @@ test.describe("German quizzes made with AI", () => {
     expect(prompt).toContain('(or „продължи“, „weiter“)');
     await field(page).fill(fence(DRAFT));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const made = (await files(page)).find((one) => one.quiz.name === "Kneipenquiz");
     expect(made?.quiz.language).toBe("de");
     expect(made?.quiz.rounds.map((round) => `${round.kind}:${round.name}`)).toEqual(["standard:Allgemeinwissen", "safe:Der Tresor", "tiebreak:Stechen"]);

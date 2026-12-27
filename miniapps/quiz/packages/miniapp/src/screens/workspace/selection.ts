@@ -15,6 +15,19 @@ interface Stand {
 /** What was selected last in each quiz, for as long as the page lives. */
 const lastSelected = new Map<string, { readonly route: DeskRoute; readonly stand: Stand | null }>();
 
+/** The rounds unfolded in each quiz's outline, for as long as the page lives: back from Preview or Play it looks as it was left. */
+const unfolded = new Map<string, Set<string>>();
+
+/**
+ * The rounds whose questions the outline of a quiz shows; the caller adds and removes.
+ * @param quizId - the quiz
+ */
+export function unfoldedRounds(quizId: string): Set<string> {
+  const kept = unfolded.get(quizId) ?? new Set<string>();
+  unfolded.set(quizId, kept);
+  return kept;
+}
+
 /** The round a selected thing belongs to: the question's, or the round itself. */
 function roundIdOf(quiz: Quiz, route: DeskRoute): string | null {
   if (route.screen === "round") return route.round;
@@ -39,7 +52,7 @@ function afterGone(quiz: Quiz, stand: Stand | null): DeskRoute | null {
 function opening(app: App, quiz: Quiz): DeskRoute {
   const last = lastSelected.get(quiz.id);
   const again = last ? existing(quiz, last.route) : null;
-  if (again) return again;
+  if (again) return { ...again }; // a new object is another visit (app/mount.ts `show`)
   const shown = app.view.lastRound === null ? undefined : findRound(quiz, app.view.lastRound);
   if (shown) return { screen: "round", quiz: quiz.id, round: shown.id };
   const first = playedRounds(quiz, app.env.registries.rounds).flatMap((round) => round.questions)[0];

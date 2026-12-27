@@ -201,10 +201,23 @@ export function questionName(app: App, question: Question, number: number): stri
 }
 
 /**
- * A primary button with a plus: "New quiz", "Add round", "Add question".
+ * Puts the focus on Play when it is on show: on the quiz's page, or in the workspace's bar in the shell's header.
+ * @param app - the mounted creator, a quiz open
+ * @returns whether Play has the focus now
+ */
+export function focusPlay(app: App): boolean {
+  const at = '[data-focus="play"]';
+  const play = app.host.querySelector<HTMLElement>(at) ?? app.context.slots.headerActions.querySelector<HTMLElement>(at);
+  play?.focus();
+  return play !== null && document.activeElement === play;
+}
+
+/**
+ * A button with a plus: "New quiz", "Add round", "Add question".
  * @param label - the words
  * @param hook - its `data-*` hook, e.g. `data-new-quiz`
+ * @param isMain - whether it is the screen's one filled button (WORKSPACE.md §5)
  */
-export function addButton(label: string, hook: string): HTMLButtonElement {
-  return labelButton("plus", label, { class: "button button--primary", [hook]: "" });
+export function addButton(label: string, hook: string, isMain = true): HTMLButtonElement {
+  return labelButton("plus", label, { class: isMain ? "button button--primary" : "button", [hook]: "" });
 }

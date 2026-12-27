@@ -187,6 +187,10 @@
     width: 100%;
     min-height: 2.875rem;
 
+    @media (any-pointer: coarse) {
+      min-height: calc(var(--tap-target) + var(--space-2));
+    }
+
     & > svg {
       flex: none;
       color: var(--color-text-secondary);

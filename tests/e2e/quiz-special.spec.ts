@@ -3,6 +3,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { type SeedFile, chooseCards, openQuiz, playWithHeroes as play, pubNight, root, stage, stored, view, unfinishedNight, fixedCast, castName } from "./support/quiz-ux.ts";
+import { useSteps } from "./support/quiz-desk.ts";
+
+// The phone's steps, which a computer's window narrower than 1100 px shows too; the workspace has quiz-desk*.spec.ts.
+test.beforeEach(async ({ page }) => { await useSteps(page); });
 
 // A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
 // (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizmage", "B1", "Resident" … — read
@@ -32,7 +36,11 @@ test("SR1–SR3: Add round offers the kinds; a Golden pyramid and a Safe arrive 
   await expect(pane.locator(".quiz-qcard")).toHaveCount(4);
   await expect(pane.locator("[data-add-question]")).toHaveCount(0);
   await expect(pane.locator("[data-round-fixed]")).toContainText("exactly 4 questions");
-  await expect(pane.locator(".quiz-qcard [data-delete], .quiz-qcard [data-duplicate], .quiz-qcard [data-drag]")).toHaveCount(0);
+  await expect(pane.locator(".quiz-qcard [data-drag]")).toHaveCount(0);
+  await pane.locator(".quiz-qcard [data-more]").first().click();
+  await expect(page.locator("[data-sheet] [data-preview]")).toBeVisible();
+  await expect(page.locator("[data-sheet] [data-delete], [data-sheet] [data-duplicate], [data-sheet] [data-move-down]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(pane.locator("[data-unfinished-count]").first()).toHaveText("4 not finished");
 
   // Question 3 asks for 3: two accepted answers are not enough, a pasted list is.
@@ -58,7 +66,9 @@ test("SR1–SR3: Add round offers the kinds; a Golden pyramid and a Safe arrive 
   await addKind(page, "safe");
   const safe = root(page).locator(".quiz-pane--round");
   await expect(safe.locator(".quiz-qcard")).toHaveCount(5);
-  await expect(safe.locator(".quiz-qcard [data-move='down']").first()).toBeVisible();
+  await safe.locator(".quiz-qcard [data-more]").first().click();
+  await expect(page.locator("[data-sheet] [data-move-down]")).toBeEnabled();
+  await page.keyboard.press("Escape");
   await safe.locator("[data-round-settings] summary").click();
   await expect(safe.locator("[data-bonus]")).toHaveValue("3");
   await safe.locator("[data-bonus-more]").click();

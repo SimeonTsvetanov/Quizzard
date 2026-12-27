@@ -9,6 +9,24 @@ This guide shows you how to make a quiz with **Quizzes**: name it, add rounds an
 
 A quiz is a deck of cards: its rounds are the stacks and its questions are the cards. Every change is saved on your device a moment after you make it, and **Saved** shows at the top. There is no Save button.
 
+## On a computer and on a phone
+
+In a window at least 1100 pixels wide, a quiz opens with everything side by side, as tall as the window:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/computer-dark.png">
+  <img src="../images/make-a-quiz/computer-light.png" alt="A quiz on a computer: at the left its rounds and questions, in the middle question 2 with its kind, text and four options, at the right its slide with time, points and the rarely set parts under it." width="720">
+</picture>
+
+- **At the top**: the name of the quiz (select it to change it), its rounds, questions and minutes, **Preview**, **Play**, and the three dots (**More for this quiz**) with **Export to play**, the quiz file, **Print answers**, **Music for the quiz**, **Check the answers with AI** and, when the quiz has free files, **Credits**. **2 to finish** opens the first question that is not finished.
+- **At the left**: the rounds with their questions. Select a round for its settings, or a question to write it. The arrow at the end of a round opens and closes its questions. An orange dot marks what was begun and is not finished. Under the list are **Round**, which adds one, and **With AI**.
+- **In the middle**: the question or the round you selected. **Next question** at its foot goes on; on the last question of a round it is **Add question**.
+- **At the right**: the slide as the teams will see it, **Show answer**, and under it what is rarely set: time, points and a note to them, explanation, music, a picture, sound or video with the answer, and your own note. A row says its value; select it to change it.
+
+Back leaves the quiz for **Your quizzes** at once, whatever you selected.
+
+On a phone and in a smaller window the quiz, the round and the question are three pages, one after the other. The parts and their names are the same; the steps below name both where they differ.
+
 ## Start a quiz
 
 1. On the home screen, select **Quizzes**. **Your quizzes** opens.
@@ -24,7 +42,7 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/first-round-dark.png">
      <img src="../images/make-a-quiz/first-round-light.png" alt="Step 2 of the New quiz window: What kind is the first round?, a hint, Standard marked, the four other kinds, and Back." width="390">
    </picture>
-6. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
+6. Enter the question, then its answer under **How it is answered**. The quiz can be played: on a computer **Play** at the top is ready; on a phone select **Done**, and **Play** is on the quiz's page.
 
 **Back** in the window goes back to the name, with what you typed; select **Next** to go on.
 
@@ -32,9 +50,9 @@ To close the window without making a quiz, select **Cancel** or **✕**, press E
 
 ### Your first quiz
 
-The first time you make a quiz on this device and choose **Standard**, its first question opens at once in a simpler form: the wizard asks for a question and its answer, and only the kind, the question and the answer are shown. Time, points, music, the explanation, a file for the answer and the note for the host are under **More settings**. Select **Done**: the quiz's page opens, and the wizard points at **Round 1** for more questions (on a wide screen, where the round is already open beside the list, at **Add question**). **Skip for now** opens the quiz's page with the round still empty; so does leaving the question with nothing typed in it. After that, every question opens with all its settings. To get this help again, select **Show the tips again** in Help.
+The first time you make a quiz on this device and choose **Standard**, its first question opens at once in a simpler form: the wizard asks for a question and its answer, and only the kind, the question and the answer are shown. On a computer, that question opens in the workspace with the wizard's line over it, and everything else is where it always is. On a phone, time, points, music, the explanation, a file for the answer and the note for the host are under **More settings**. Select **Done**: the quiz's page opens, and the wizard points at **Round 1** for more questions (on a wide screen, where the round is already open beside the list, at **Add question**). **Skip for now** opens the quiz's page with the round still empty; so does leaving the question with nothing typed in it. After that, every question opens with all its settings. To get this help again, select **Show the tips again** in Help.
 
-Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
+Until a question has its text and its answer, **Play** on a computer is quiet and leads to what is missing, and on a phone the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 
 To start from a ready-made quiz instead, select **Sample quizzes** (**Play a sample quiz** while you have none), pick one and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
 
@@ -212,21 +230,21 @@ To take them out, select **Remove tiebreak questions** (the bin) on the card. A 
 2. Under **Kind of question**, select **Text**, **Picture**, **Audio** or **Video**.
 3. Enter the question in **Question**.
 4. For a picture, audio or video question, select **Choose a picture**, **Choose an audio file** or **Choose a video**. On a computer you can also drop a file on the area or paste one. If an audio or video file is too big, or in a format a quiz doesn't take, the cut window opens and says which; see [Cut and shrink a clip](#cut-and-shrink-a-clip).
-5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and tick every correct one in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
+5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and mark every correct one: on a computer select its letter, on a phone tick it in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
 6. Optional: change **Time** and **Points** for this question.
 7. Optional: enter an **Explanation shown with the answer (optional)**. It can be up to 700 characters, and the stage shows all of it with the answer.
 8. Optional: under **Picture, audio or video with the answer (optional)**, select **File for the answer** and choose a picture, an audio clip or a video. It is shown or played when the answer is revealed, in place of the question's own picture or clip. A clip that is too long or too big opens the cut window, as in a question.
 9. Optional: enter a **Host note (optional)**. The host note is for you alone: it shows in the editor and on the host panel, never on the stage.
-10. Select **Add another** to go straight to the next question, or **Done** to go back to the round. The two stay at the bottom of the screen while you scroll, also on a phone turned on its side. On a narrow screen a button whose words don't fit shows only its mark; its name stays the same for a screen reader.
+10. On a computer, select **Next question** or **Add question** at the foot of the question. On a phone, select **Add another** to go straight to the next question, or **Done** to go back to the round. The two stay at the bottom of the screen while you scroll, also on a phone turned on its side. On a narrow screen a button whose words don't fit shows only its mark; its name stays the same for a screen reader.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/editor-dark.png">
   <img src="../images/make-a-quiz/editor-light.png" alt="The editor of question 1 of 3: arrows to its neighbours, its round, the kinds Text, Picture, Audio and Video, and the question text." width="390">
 </picture>
 
-A question you add starts as the kind and answer type you used last in that round. When that is not **Text** with an **Open answer**, a line under **Kind of question** says so, for example *Starts as Picture · Number, like the last question you changed in this round.* When you change the kind or the answer type, a line under it says what the questions you add to the round start as afterwards. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back.
+A question you add starts as the kind and answer type you used last in that round. When that is not **Text** with an **Open answer**, a line under **Kind of question** says so, for example *Starts as Picture · Number, like the last question you changed in this round.* When you change the kind or the answer type, a line under it says what the questions you add to the round start as afterwards. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back. On a computer all three are under the three dots beside the arrows.
 
-With a keyboard, Ctrl + Enter (⌘ + Enter on a Mac) is **Add another**, Alt + ↑ and Alt + ↓ go to the previous and next question, and in **Multiple choice** the Enter key goes to the next option and adds one after the last.
+With a keyboard, Ctrl + Enter (⌘ + Enter on a Mac) is **Add another** (on a computer the button at the foot of the question), Alt + ↑ and Alt + ↓ go to the previous and next question, and in **Multiple choice** the Enter key goes to the next option and adds one after the last.
 
 A picture wider or taller than 1,920 pixels is scaled down when you add it, so a photo of up to 60 MB can be picked. When you remove or replace a picture, audio or video file, or change the kind of the question so that the file no longer fits, a message with **Undo** shows for a few seconds.
 
@@ -246,23 +264,20 @@ The cut happens on your device; nothing is uploaded. It needs a browser that can
 
 ## Put rounds and questions in order
 
-A round's card and a question's card have the same row of buttons:
+A round and a question have the same two controls:
 
-| Button | What it does |
+| Control | What it does |
 |---|---|
-| Handle (six dots) | Drag the card to another place. With a keyboard, the up and down arrow keys on the handle move the card one place. |
-| Arrow up, arrow down | Move the card one place. |
-| Two squares | Duplicate the card. |
-| Bin | Delete the card. A round with questions asks first. **Undo** brings a deleted card back. |
-| Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move to the top** and **Move to the bottom**. For a question: **Preview**, **Play from here**, **Move to the top**, **Move to the bottom** and **Move to round…**. |
+| Handle (six dots) | Drag the card to another place. On a computer you can drag the whole row; the handle shows in place of its number. |
+| Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move up**, **Move down**, **Move to the top**, **Move to the bottom**, **Duplicate** and **Delete**. For a question: the same with **Preview** and **Play from here**, and **Move to round…**. |
 
-With a keyboard, a card's row of buttons is one stop of the Tab key: the left and right arrow keys move along the row, Home and End go to its first and last button, and Tab goes on to the next card. On a computer, the first Tab after the quiz's title shows **Skip to the questions**; Enter takes you to the first question of the open round, past the list of rounds. Enter in the name of the quiz or of a round keeps you in the field.
+A round with questions asks before it is deleted. **Undo** brings a deleted card back.
+
+With a keyboard on a computer, the list of rounds and questions is one stop of the Tab key. The up and down arrow keys walk it and open what they reach, the left and right arrow keys close and open a round, Alt + ↑ and Alt + ↓ move the row, Enter goes into the question's text, and Tab goes to the row's three dots. In a smaller window, the up and down arrow keys on a card's handle move the card, and the first Tab after the quiz's title shows **Skip to the questions**. Enter in the name of the quiz or of a round keeps you in the field.
 
 On a phone a round shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. On a larger screen it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device.
 
-In a window 1280 pixels wide or more, Quizzes uses more of the width, up to 1,680 pixels: more cards fit in a row, and the live slide beside the editor is larger.
-
-A round with 13 questions or more has **Find a question** over them. Type a question's number to go to it, or words from its text to keep only the questions that have them; Enter opens the first one. While the list is filtered, the handles to drag questions are hidden.
+A round with 13 questions or more has **Find a question** over them; on a computer it searches the whole quiz, from 13 questions on. Type a question's number to go to it, or words from its text to keep only the questions that have them; Enter opens the first one. While the list is filtered, the handles to drag questions are hidden.
 
 ## Check the quiz
 
@@ -275,7 +290,9 @@ A round with 13 questions or more has **Find a question** over them. Type a ques
 
 ## Keep the questions out of sight
 
-The questions of a round are blurred when you open the quiz, in case the players can see your screen. A line over them says *Questions are hidden — tap the eye to show*. To read them, select the eye button (**Show the questions**) in the round's header, beside copy and delete; the line goes away. Select it again to blur them. A question you open is always readable in its editor.
+On a computer, the eye over the list of rounds and questions hides its texts while other people look at your screen, and shows them again. The question you have open stays readable.
+
+On a phone and in a smaller window the questions of a round are blurred when you open the quiz, in case the players can see your screen. A line over them says *Questions are hidden — tap the eye to show*. To read them, select the eye button (**Show the questions**) in the round's header, beside the three dots; the line goes away. Select it again to blur them. A question you open is always readable in its editor.
 
 ## Add music
 
@@ -288,7 +305,7 @@ To give one question a song:
 
 To add music to the whole quiz:
 
-1. On the quiz, select **Quiz file, printing and music**.
+1. On the quiz, select **Quiz file, printing and music**; on a computer, the three dots at the top and **Music for the quiz**.
 2. Select **Choose a folder of songs** (on a computer) or **Choose single songs** and choose your songs.
 
 Every question without music gets one of the songs, in the order of their names. With fewer songs than questions, the songs start again from the first. A question that already has a song keeps it. Where the browser can cut a clip, each song is cut to the time of its question.
@@ -312,7 +329,7 @@ When you add questions later, the quiz shows how many have no music, for example
 
 ## Save, share and print
 
-Select **Quiz file, printing and music** on the quiz to open these tools:
+Select **Quiz file, printing and music** on the quiz to open these tools. On a computer they are under the three dots at the top, where **Save or share the quiz file** also shows how much room the pictures, sounds and videos take:
 
 - **Choose a folder of songs**, **Choose single songs** and **Use Quizmage's music** add music to the whole quiz, see [Add music](#add-music).
 

@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeInView } from "./support/axe-in-view.ts";
 import { LONG_NOTE, PICTURES, axe, chooseCards, createNewQuiz, focused, hiddenLines, longRound, newQuizPage, newQuizWindow, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+import { fromMenu, openQuizTool, pressExport, tool, useSteps } from "./support/quiz-desk.ts";
+
+// The phone's steps, which a computer's window narrower than 1100 px shows too; the workspace has quiz-desk*.spec.ts.
+test.beforeEach(async ({ page }) => { await useSteps(page); });
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -86,11 +90,11 @@ test("M4: removing or replacing a media file, or changing the kind away from it,
 test("M5: a quiz file over an existing quiz — Cancel and Escape change nothing; Replace can be undone", async ({ page }, testInfo) => {
   await openQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-quiz-more] summary").click();
+  await openQuizTool(page, "file");
   await root(page).locator("[data-save-file]").click();
   const path = testInfo.outputPath("Pub night.quizzard");
   await (await download).saveAs(path);
-  await root(page).locator("[data-quiz-name]").fill("Pub night, my newer work");
+  await tool(page).locator("[data-quiz-name]").fill("Pub night, my newer work");
   await expect(page.locator(".quiz-saved[data-saved='saved']")).toBeVisible();
   await page.goto("./#/quiz");
 
@@ -114,10 +118,10 @@ test("M5: a quiz file over an existing quiz — Cancel and Escape change nothing
 
   await root(page).locator("[data-open-file-input]").setInputFiles(path);
   await ask.getByRole("button", { name: "Replace" }).click();
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("Pub night");
+  await expect(tool(page).locator("[data-quiz-name]")).toHaveValue("Pub night");
   await expect(toastWith(page, "was replaced with the file's version")).toBeVisible();
   await undoToast(page).click();
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("Pub night, my newer work");
+  await expect(tool(page).locator("[data-quiz-name]")).toHaveValue("Pub night, my newer work");
   await expect.poll(async () => (await stored(page)).map((one) => one.quiz.name)).toEqual(["Pub night, my newer work"]);
 });
 
@@ -155,7 +159,7 @@ test("M10: a chip radio shows its ring on the chip, in a colour that is not the 
 });
 
 test("M8 (creator): the longest points note is whole on the slide of the preview", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 1000, height: 720 });
   await openQuiz(page);
   await root(page).locator('[data-focus="round:r2"]').click();
   await root(page).locator('[data-question="q4"] [data-more]').click();
@@ -174,10 +178,10 @@ test("“New quiz” → Create, its window closed at the round's kind: the quiz
   await page.goto("./#/quiz");
   await newQuizPage(page);
   // The quiz's page, not a question: its one round, empty, and the line in place of Play.
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("New quiz");
-  await expect(root(page).locator("[data-total-rounds]")).toHaveText("1");
-  await expect(root(page).locator("[data-total-questions]")).toHaveText("0");
-  await expect(root(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone.");
+  await expect(tool(page).locator("[data-quiz-name]")).toHaveValue("New quiz");
+  await expect(tool(page).locator("[data-total-rounds]")).toHaveText("1");
+  await expect(tool(page).locator("[data-total-questions]")).toHaveText("0");
+  await expect(tool(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone.");
   const roundCard = root(page).locator(".quiz-round-open");
   await expect(roundCard).toHaveCount(1);
   await expect(roundCard).toContainText("Round 1");
@@ -199,11 +203,11 @@ test("“New quiz” → Create, its window closed at the round's kind: the quiz
   // Done → the round (a pane of the quiz on a wide screen) → the quiz, where Play is.
   await expect(screen(page, "round")).toBeVisible();
   if (!wide) await root(page).locator("[data-up]:visible").first().click();
-  const play = root(page).locator("[data-play-quiz]");
+  const play = tool(page).locator("[data-play-quiz]");
   await expect(play).toBeEnabled();
-  await expect(root(page).locator("[data-play-hint]")).toHaveCount(0);
-  await expect(root(page).locator("[data-total-rounds]")).toHaveText("1");
-  await expect(root(page).locator("[data-total-questions]")).toHaveText("1");
+  await expect(tool(page).locator("[data-play-hint]")).toHaveCount(0);
+  await expect(tool(page).locator("[data-total-rounds]")).toHaveText("1");
+  await expect(tool(page).locator("[data-total-questions]")).toHaveText("1");
   // Stored a moment after the typing (the editor saves as you type).
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds.map((round) => [round.name, round.questions.map((question) => question.prompt)])).toEqual([["Round 1", ["Which river flows through Paris?"]]]);
   await play.click();
@@ -271,7 +275,7 @@ test("S3–S5: rounds and questions have the same row of actions, and both are r
   await openQuiz(page, longRound(5));
   if (narrow) await root(page).locator('[data-focus="round:r1"]').click();
   const hooks = (scope: string): Promise<string[]> => root(page).locator(`${scope} [data-card-actions] button`).evaluateAll((buttons) => buttons.map((button) => ["data-drag", "data-move", "data-duplicate", "data-delete", "data-more"].find((name) => button.hasAttribute(name)) ?? "?"));
-  const row = ["data-drag", "data-move", "data-move", "data-duplicate", "data-delete", "data-more"];
+  const row = ["data-drag", "data-more"]; // everything else is in the "⋯" (WORKSPACE.md §5)
   expect(await hooks('[data-question="lq1"]')).toEqual(row);
   // Every button of the row is a 44 px target and they share one line.
   const boxes = await root(page).locator('[data-question="lq1"] [data-card-actions] button').evaluateAll((buttons) => buttons.map((button) => [(button as HTMLElement).offsetWidth, (button as HTMLElement).offsetHeight, (button as HTMLElement).offsetTop]));
@@ -302,7 +306,7 @@ test("S3–S5: rounds and questions have the same row of actions, and both are r
   expect(await hooks('[data-round-card="r1"]')).toEqual(row);
   await drag(page, '[data-round-card="r1"]', '[data-round-card="r2"]');
   expect(await order(page, "data-round-card")).toEqual(["r2", "r1"]);
-  await root(page).locator('[data-round-card="r1"] [data-move="up"]').click();
+  await fromMenu(root(page).locator('[data-round-card="r1"]'), "data-move-up");
   expect(await order(page, "data-round-card")).toEqual(["r1", "r2"]);
 });
 
@@ -311,7 +315,7 @@ test("S4: “Move to round…” from a card's More list and from the top of the
   await root(page).locator('[data-focus="round:r1"]').click();
   await root(page).locator('[data-question="q2"] [data-more]').click();
   const sheet = root(page).locator("[data-sheet]");
-  await expect(sheet.getByRole("button")).toContainText(["Preview", "Play from here", "Move to the top", "Move to the bottom", "Move to round…"]);
+  await expect(sheet.getByRole("button")).toContainText(["Preview", "Play from here", "Move up", "Move down", "Move to the top", "Move to the bottom", "Move to round…", "Duplicate", "Delete"]);
   await sheet.locator("[data-move-round-menu]").click();
   await expect(sheet.locator("[data-pick-round]")).toHaveText(["1. History", "2. Music"]);
   await expect(sheet.locator("[data-pick-round]").first()).toHaveAttribute("aria-disabled", "true");
@@ -370,7 +374,7 @@ test("S9: Play and Export ask first while questions are unfinished — with the 
   await openQuiz(page, unfinishedNight());
   await expect(root(page).locator("[data-quiz-unfinished]")).toHaveText("2 questions are not finished");
   await expect(root(page).locator('[data-round-card="r1"] [data-unfinished-count]')).toHaveText("1 not finished");
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   const sheet = root(page).locator("[data-sheet]");
   await expect(sheet).toContainText("2 questions are not finished");
   await expect(sheet.locator("[data-unfinished-item]")).toContainText(["History · question 2", "Music · question 1"]);
@@ -378,18 +382,18 @@ test("S9: Play and Export ask first while questions are unfinished — with the 
   await axe(page, "unfinished questions sheet");
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
-  await root(page).locator("[data-play-quiz]").click();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
+  await tool(page).locator("[data-play-quiz]").click();
   await sheet.locator("[data-unfinished-item]").nth(1).click();
   await expect(screen(page, "editor")).toBeVisible();
   await expect(root(page).locator("#quiz-editor-title")).toHaveText("Question 1");
   await page.goBack();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await sheet.locator("[data-unfinished-go]").click();
   await expect(page.locator('.qp-stage[data-stage="live"] [data-view="title"]')).toBeVisible();
   await page.locator('.qp-bar [data-control="exit"]').click();
   // Export asks the same question.
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   await expect(sheet.locator("[data-unfinished-go]")).toHaveText("Export anyway");
   const download = page.waitForEvent("download");
   await sheet.locator("[data-unfinished-go]").click();
@@ -475,7 +479,7 @@ test("T7: the library has a search field from six quizzes; it filters as it is t
 test("T14: “Print answers” gives the printer a host sheet — rounds, questions, answers, explanations, host notes, points — and nothing else", async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { document.documentElement.setAttribute("data-printed", String(Number(document.documentElement.getAttribute("data-printed") ?? "0") + 1)); }; });
   await openQuiz(page);
-  await root(page).locator("[data-quiz-more] summary").click();
+  await openQuizTool(page, "file");
   await root(page).locator("[data-print-answers]").click();
   await expect(page.locator("html")).toHaveAttribute("data-printed", "1");
   const sheet = root(page).locator("[data-print-sheet]");

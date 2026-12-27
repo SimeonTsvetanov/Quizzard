@@ -42,7 +42,7 @@ If the file can't be used, Quizmage doesn't ask to replace anything: it changes 
 Until December 2026 Quizmage was called Quizzard and lived at `simeontsvetanov.github.io/Quizzard/`. Your browser keeps saved data for each address, so Quizmage at `quizmage.com` starts empty. A copy of the old app that your browser or phone still has keeps its data. To move that data, follow these steps:
 
 1. In the old copy, go to **Menu** > **Settings**. Under **Storage**, select **Export my data**.
-2. For each quiz, open **Quizzes**, open the quiz, select **Quiz file, printing and music** and then **Save quiz file**.
+2. For each quiz, open **Quizzes**, open the quiz, select **Quiz file, printing and music** and then **Save quiz file**. On a computer both are under the three dots at the top: **Save or share the quiz file**, then **Save quiz file**.
 3. Open Quizmage at [quizmage.com](https://quizmage.com/). Go to **Menu** > **Settings**. Under **Storage**, select **Import data**, choose the export file and select **Replace**.
 4. In **Quizzes**, select **Open a quiz file** and choose each quiz file.
 5. Optional: remove the old copy from your device, and install Quizmage from `quizmage.com`. See [Install the app](install-the-app.md).

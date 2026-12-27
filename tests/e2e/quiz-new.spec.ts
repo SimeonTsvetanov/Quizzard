@@ -3,6 +3,7 @@ import { cutTexts, settled } from "./support/fit.ts";
 import { sideways } from "./support/lines.ts";
 import { axe, createNewQuiz, focused, kindQuestion, newQuizWindow, openQuiz, root, screen, stored } from "./support/quiz-ux.ts";
 import { seenTips, showTips, tip } from "./support/tips.ts";
+import { addQuestion, quizPage, roundCards, tool, useSteps } from "./support/quiz-desk.ts";
 
 // The guided start of a quiz made by hand (DECISIONS 2026-12-13; forge design → guided-start). The "New quiz" window
 // asks one question per step, the wizard's bubble being the step's heading: 1 "What is your quiz called?" (name +
@@ -83,7 +84,7 @@ test("Create stores the quiz at once with its Round 1; step 2 asks the kind (foc
   await kinds(page).first().click();
   await expect(newQuizWindow(page)).toHaveCount(0);
   await expect(screen(page, "round")).toBeVisible();
-  await expect(root(page).locator("[data-add-question]")).toBeFocused();
+  await expect(addQuestion(page)).toBeFocused();
   await expect(root(page).locator("[data-guide-heading]")).toHaveCount(0); // the e2e build: no guided question
   await expect.poll(() => shapes(page)).toEqual([["Friday quiz", "de", [["standard", "Round 1", 0]]]]);
 });
@@ -136,7 +137,7 @@ test("Forward from step 1 to step 2 keeps an edited name and language, as Next d
   await expect(kindQuestion(page)).toBeFocused();
   await expect.poll(() => shapes(page)).toEqual([["Forward night", "de", [["standard", "Round 1", 0]]]]);
   await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("Forward night");
+  await expect(tool(page).locator("[data-quiz-name]")).toHaveValue("Forward night");
 });
 
 test("closed at step 2 — ✕, Escape, a tap outside — the quiz keeps a standard Round 1 and its page opens; Back is the library", async ({ page }) => {
@@ -150,8 +151,8 @@ test("closed at step 2 — ✕, Escape, a tap outside — the quiz keeps a stand
     await toKinds(page);
     await close();
     await expect(newQuizWindow(page)).toHaveCount(0);
-    await expect(screen(page, "quiz")).toBeVisible();
-    await expect(root(page).locator(".quiz-round-open")).toContainText("Round 1");
+    await expect(quizPage(page)).toBeVisible();
+    await expect(roundCards(page)).toContainText("Round 1");
     await expect.poll(async () => (await stored(page)).length).toBe(index + 1);
     expect(await toolDepth(page)).toBe(1);
     await page.goBack();
@@ -167,8 +168,8 @@ test("closed at step 1 after Back: the quiz keeps what was typed and its Round 1
     await newQuizWindow(page).getByRole("button", { name: "Back" }).click();
     await name(page).fill(typed);
     await close();
-    await expect(screen(page, "quiz")).toBeVisible();
-    await expect(root(page).locator("[data-quiz-name]")).toHaveValue(typed);
+    await expect(quizPage(page)).toBeVisible();
+    await expect(tool(page).locator("[data-quiz-name]")).toHaveValue(typed);
     expect(await toolDepth(page)).toBe(1);
     await page.goBack();
     await expect(screen(page, "library")).toBeVisible();
@@ -216,7 +217,7 @@ test("Back from the new quiz's round walks up to the library, then leaves the to
   // A phone: round → quiz → library; a wide screen shows the round beside the quiz, one entry.
   if ((page.viewportSize()?.width ?? 0) < 700) {
     await page.goBack();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
   }
   await page.goBack();
   await expect(screen(page, "library")).toBeVisible();
@@ -266,8 +267,8 @@ test("closed while Create is written — Escape, ✕, a tap outside, Back — th
     await close();
     await expect(newQuizWindow(page)).toHaveCount(0);
     await release();
-    await expect(screen(page, "quiz")).toBeVisible();
-    await expect(root(page).locator(".quiz-round-open")).toContainText("Round 1");
+    await expect(quizPage(page)).toBeVisible();
+    await expect(roundCards(page)).toContainText("Round 1");
     await expect.poll(async () => (await stored(page)).length).toBe(index + 1);
     expect(await toolDepth(page)).toBe(1);
     await page.goBack();
@@ -292,7 +293,7 @@ test("step 2 waits for the quiz's words; closed or Back while they load, the qui
     // Stored, but step 2 is not shown before the Bulgarian words are there: a choice never waits on them.
     await expect(heading(page)).toHaveText("What is your quiz called?");
     await leave();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await page.goBack();
     await expect(screen(page, "library")).toBeVisible();
   }
@@ -468,7 +469,11 @@ for (const size of [{ width: 320, height: 568, keys: 280 }, { width: 360, height
 }
 
 test.describe("the guided start of the first quiz made by hand (step 3)", () => {
-  test.beforeEach(async ({ context }) => { await showTips(context); });
+  // The simple form is the phone's steps'; the guided start in the workspace: quiz-desk-guide.spec.ts.
+  test.beforeEach(async ({ context, page }) => {
+    await useSteps(page);
+    await showTips(context);
+  });
 
   const editor = (page: Page): Locator => screen(page, "editor");
   const more = (page: Page): Locator => editor(page).locator("[data-more-settings]");
@@ -507,8 +512,8 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await editor(page).getByLabel("Question", { exact: true }).fill("Which river flows through Paris?");
     await editor(page).locator("[data-open-answer]").fill("The Seine");
     await editor(page).locator("[data-done]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
-    await expect(root(page).locator("[data-play-quiz]")).toBeEnabled();
+    await expect(quizPage(page)).toBeVisible();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeEnabled();
     // The words follow what the page shows: the round open beside the rounds (two panes) or the rounds alone (a phone).
     const roundPane = root(page).locator('[data-screen="quiz"] .quiz-pane--round');
     const isTwoPane = await roundPane.isVisible();
@@ -525,7 +530,7 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await expect(screen(page, "library")).toBeVisible();
     // The next quiz: no step 3 — its round opens, and every question opens the full editor.
     await createNewQuiz(page);
-    await root(page).locator("[data-add-question]").click();
+    await addQuestion(page).click();
     await expect(editor(page).locator("[data-guide-heading]")).toHaveCount(0);
     await expect(editor(page).locator("[data-add-another]")).toBeVisible();
   });
@@ -534,11 +539,11 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await page.goto("./#/quiz");
     await createGuided(page);
     await editor(page).locator("[data-guide-skip]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await expect(tip(page, "ready")).toHaveCount(0);
     await expect.poll(() => shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
-    await root(page).locator("[data-play-hint]").click();
-    await expect(root(page).locator("[data-add-question]")).toBeFocused();
+    await tool(page).locator("[data-play-hint]").click();
+    await expect(addQuestion(page)).toBeFocused();
     await page.goto("./#/quiz");
     await createNewQuiz(page);
     await expect(editor(page)).toHaveCount(0);
@@ -549,7 +554,7 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await createGuided(page);
     await editor(page).getByLabel("Question", { exact: true }).fill("Half a question");
     await page.goBack();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await page.goForward();
     await expect(editor(page)).toBeVisible();
     await expect(editor(page).getByLabel("Question", { exact: true })).toHaveValue("Half a question");
@@ -601,9 +606,9 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
       await page.goto("./#/quiz");
       await createGuided(page);
       await leave(page);
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       await expect.poll(() => shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
-      await expect(root(page).locator("[data-play-hint]")).toBeVisible();
+      await expect(tool(page).locator("[data-play-hint]")).toBeVisible();
     });
   }
 
@@ -618,7 +623,7 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await page.goBack();
     await expect(screen(page, "library")).toBeVisible();
     await root(page).locator(".quiz-card-open").first().click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await expect(tip(page, "tv")).toBeVisible();
   });
 

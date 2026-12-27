@@ -197,7 +197,7 @@ for (const size of [{ width: 740, height: 360 }, { width: 900, height: 420 }, { 
 
 test("a tall, wide screen keeps the side column: the live slide with the bar right under it, in view while the form scrolls", async ({ page, isMobile }) => {
   test.skip(isMobile, "a desktop window");
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: 1090, height: 900 }); // the widest window that has the steps
   await openQuizIn(page, "en", phoneQuiz());
   await root(page).locator(".quiz-round-open").first().click();
   await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();

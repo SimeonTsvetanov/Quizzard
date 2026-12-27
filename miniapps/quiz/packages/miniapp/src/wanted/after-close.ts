@@ -2,6 +2,7 @@
 // done a toast says so and the screen is drawn again (redraw.ts).
 import type { App } from "../app/state.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
+import { focusPlay } from "../screens/common.ts";
 import type { Checklist } from "./checklist.ts";
 import { keeperOf } from "./redraw.ts";
 import { type WantedRow, isOnItsWay } from "./rows.ts";
@@ -33,7 +34,7 @@ export function followAfterClose(app: App, list: Checklist): () => void {
     if (!keeper.isPlaying()) report(app, rows.filter((row) => pending.has(row.key)));
     // The line's button goes with the last file: the focus moves on to Play first, which the drawing keeps.
     const isAllIn = rows.every(({ state }) => state.kind === "filled");
-    if (isAllIn && document.activeElement?.matches("[data-wanted-add]") === true) app.host.querySelector<HTMLElement>('[data-focus="play"]')?.focus();
+    if (isAllIn && document.activeElement?.matches("[data-wanted-add]") === true) focusPlay(app);
     keeper.redraw();
   });
   return stop;

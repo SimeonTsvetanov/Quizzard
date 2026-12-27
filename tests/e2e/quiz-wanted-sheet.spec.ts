@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cutTexts, openQuizIn, settled, type Lang } from "./support/fit.ts";
 import { sideways } from "./support/lines.ts";
 import { axe, root, screen, toastWith, undoToast, type SeedFile } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Agents, step 2 (docs/agents/media SPEC §7, PLAN MD-06): a quiz that waits for files says so in one line on its screen;
 // "Files to add" takes them all in one pick, puts them where their names say and asks about the rest. How a part is cut
@@ -116,11 +117,11 @@ test("six files: one pick fills four by name, two are assigned with a tap; the l
   await sheet(page).getByRole("button", { name: "Done" }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(line(page)).toHaveCount(0);
-  await expect(root(page).locator('[data-focus="play"]')).toBeFocused();
+  await expect(tool(page).locator('[data-focus="play"]')).toBeFocused();
 
   await expect.poll(async () => Object.values(await storedQuestions(page)).filter((one) => one["wanted"] !== undefined || one["answerWanted"] !== undefined)).toEqual([]);
   await page.reload();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
   await expect(line(page)).toHaveCount(0);
   const stored = await storedQuestions(page);
   expect(Object.values(stored).map((one) => (one["media"] ?? one["answerMedia"]) !== undefined)).toEqual([true, true, true, true, true, true]);

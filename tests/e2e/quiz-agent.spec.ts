@@ -6,6 +6,7 @@ import { precacheUrls } from "../../scripts/precache.ts";
 import { precachedAgentFiles } from "../../scripts/precache-agent.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { PICTURES, pubNight, root, screen, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
+import { backToLibrary, isDesk, roundCards, tool } from "./support/quiz-desk.ts";
 
 // "Connect an assistant" in the Quiz creator (docs/agents/PLAN.md AG-02, AG-03): behind its beta switch
 // (`#/quiz?agent=on`), an assistant's tool calls change the person's quizzes through the app itself. There is no door
@@ -107,8 +108,8 @@ test.describe("the switch off", () => {
     await page.goto("./#/quiz");
     await expect(root(page).locator(".quiz-card")).toHaveCount(1);
     await root(page).locator(".quiz-card-open").first().click();
-    await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
-    await root(page).locator("[data-play-quiz]").click();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
+    await tool(page).locator("[data-play-quiz]").click();
     await expect(stage(page)).toBeVisible();
     await expect(entry(page)).toHaveCount(0);
     // And in the library again, where the line would be.
@@ -145,7 +146,7 @@ test.describe("the switch on", () => {
     await expect(root(page).locator("[data-agent-offline]")).toHaveText("Connect an assistant (Beta) needs an internet connection.");
     await expect(entry(page)).toHaveCount(0);
     await root(page).locator(".quiz-card-open").first().click();
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
+    await expect(roundCards(page)).toHaveCount(2);
     await page.goBack();
     await expect(root(page).locator("[data-agent-offline]")).toBeVisible();
     await page.unroute("**/assets/miniapp-quiz-agent-*.js");
@@ -218,12 +219,12 @@ test.describe("the switch on", () => {
 
     const opened = await run(page, "open_in_app", { quizId });
     expect(opened.ok, opened.text).toBe(true);
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(1);
+    await expect(roundCards(page)).toHaveCount(1);
 
     const added = await run(page, "add_round", { quizId, round: { name: "Asia", questions: [{ q: "The capital of Japan?", a: "Tokyo" }] } });
     expect(added.ok, added.text).toBe(true);
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
-    await expect(root(page).locator(".quiz-round-card").nth(1)).toContainText("Asia");
+    await expect(roundCards(page)).toHaveCount(2);
+    await expect(roundCards(page).nth(1)).toContainText("Asia");
 
     const outline = await run(page, "get_round", { quizId, roundId: (await stored(page)).find((file) => file.quiz.id === quizId)?.quiz.rounds[0]?.id });
     expect(outline.ok, outline.text).toBe(true);
@@ -236,8 +237,7 @@ test.describe("the switch on", () => {
     await expect(screen(page, "editor").locator("img").first()).toBeVisible();
 
     // The list of what the assistant did, newest first; nothing of the quiz but its name.
-    await page.goBack();
-    await page.goBack();
+    await backToLibrary(page);
     await expect(entry(page)).toBeVisible();
     await entry(page).click();
     await expect(logLines(page)).toHaveCount(6);
@@ -259,13 +259,13 @@ test.describe("the switch on", () => {
     await openWithAgent(page);
     await start(page);
     await root(page).locator(".quiz-card-open").first().click();
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
+    await expect(roundCards(page)).toHaveCount(2);
 
     const refused = run(page, "remove_item", { quizId: "ux-quiz", what: "round", id: "r2" });
     await expect(confirmSheet(page)).toContainText("The assistant wants to delete the round “Music”");
     await confirmSheet(page).locator("button[value=cancel]").click();
     expect((await refused).ok).toBe(false);
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
+    await expect(roundCards(page)).toHaveCount(2);
     expect((await pub(page)).rounds).toHaveLength(2);
 
     // The person said no: the same round is not asked about a second time while this assistant is connected (SPEC R1).
@@ -280,12 +280,12 @@ test.describe("the switch on", () => {
     await confirmSheet(page).locator("button[value=ok]").click();
     const result = await agreed;
     expect(result.ok, result.text).toBe(true);
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(1);
+    await expect(roundCards(page)).toHaveCount(1);
     await expect(undoToast(page)).toBeVisible();
     await expect.poll(async () => (await pub(page)).rounds.map((round) => round.id)).toEqual(["r2"]);
 
     await page.reload();
-    await expect(root(page).locator(".quiz-round-card")).toHaveCount(1);
+    await expect(roundCards(page)).toHaveCount(1);
     await page.goBack();
     await entry(page).click();
     await expect(sheet(page).locator("[data-agent-log-empty]")).toBeVisible(); // a reload ends the session and its list
@@ -367,7 +367,9 @@ test.describe("the switch on", () => {
     expect(renamed.ok, renamed.text).toBe(true);
     // The same element, still focused, the text as typed; the banner says the screen waits.
     await expect(screen(page, "editor").locator("[data-prompt][data-same-field]")).toBeFocused();
-    await expect(banner(page).locator("[data-agent-waiting]")).toBeVisible();
+    // The phone's steps draw the whole screen, so they wait and say so; the workspace shows the other question's change at once.
+    if (isDesk(page)) await expect(root(page).locator('[data-focus="question:q2"]')).toContainText("Who designed the first pyramid?");
+    else await expect(banner(page).locator("[data-agent-waiting]")).toBeVisible();
     await page.keyboard.type("d");
     await expect(prompt).toHaveValue("Which river flows through Paris? Half a word");
     // The assistant may not take the person to another screen while they type.
@@ -412,7 +414,7 @@ test.describe("the switch on", () => {
     await openWithAgent(page);
     await start(page);
     await root(page).locator(".quiz-card-open").first().click();
-    await root(page).locator("[data-play-quiz]").click();
+    await tool(page).locator("[data-play-quiz]").click();
     await expect(stage(page)).toBeVisible();
     await page.evaluate(() => { document.querySelector('.qp-stage[data-stage="live"]')?.setAttribute("data-same-stage", ""); });
 

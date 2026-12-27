@@ -111,7 +111,7 @@ A credit line longer than 140 characters is shortened in the author's name (for 
 
 **Credits** lists the files of a quiz that came from a free source: these pictures, the free sounds and videos from Wikimedia Commons and the songs of **Use Quizmage's music**. A quiz without such files has no **Credits**. You find it in three places:
 
-- On the quiz, under **Quiz file, printing and music**.
+- On the quiz, under **Quiz file, printing and music**; on a computer, under the three dots at the top.
 - In the game's menu.
 - In the menu of an exported quiz. The list is inside the file, so it opens without internet; only its links need a connection.
 

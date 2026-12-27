@@ -1,7 +1,6 @@
-// A card's "More" list (lazy: loaded with the first press, with the sheet it is shown in): what can
-// be done with a question or a round besides the buttons on its card — preview, play from here, to
-// the top or the bottom, to another round. A compact row has no buttons of its own, so its list also
-// carries move up/down, duplicate and delete.
+// The list behind the "⋯" of a question or a round (lazy: loaded with the first press, with the sheet it is shown in):
+// everything that can be done with it — preview, play from here, move, to another round, duplicate, delete. What the kind of
+// round does not allow is left out.
 import { type Question, type Quiz, type Round, canRemoveQuestion, canReorder, isApart, shapeOf } from "@simeonts/quizzard-quiz-core";
 import { roundKindName } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
@@ -15,8 +14,6 @@ export interface QuestionMenuOptions {
   readonly round: Round;
   readonly question: Question;
   readonly index: number;
-  /** The row has no buttons of its own: the list carries them. */
-  readonly isCompact: boolean;
   readonly move: (to: number) => void;
   readonly moveToRound: (roundId: string) => void;
   readonly duplicate: () => void;
@@ -32,8 +29,6 @@ export interface RoundMenuOptions {
   readonly quiz: Quiz;
   readonly round: Round;
   readonly index: number;
-  /** The row has no buttons of its own: the list carries them. */
-  readonly isCompact: boolean;
   readonly move: (to: number) => void;
   readonly duplicate: () => void;
   readonly remove: () => void;
@@ -55,7 +50,7 @@ const run = (action: () => void) => (): undefined => {
   return undefined;
 };
 
-/** "Move up" and "Move down", for a row without those buttons. */
+/** "Move up" and "Move down". */
 function steps(app: App, index: number, last: number, move: (to: number) => void): SheetItem[] {
   const { t } = app;
   return [
@@ -109,8 +104,7 @@ export function openQuestionMenu(app: App, options: QuestionMenuOptions): void {
   const isFixed = shapeOf(round, app.env.registries) !== undefined;
   const canRemove = canRemoveQuestion(round, app.env.registries);
   const canMove = canReorder(round, app.env.registries);
-  if (options.isCompact && canMove) items.push(...steps(app, index, last, options.move));
-  if (canMove) items.push(...ends(app, index, last, options.move));
+  if (canMove) items.push(...steps(app, index, last, options.move), ...ends(app, index, last, options.move));
   const sheet = openSheet({ host: app.host, title: questionName(app, options.question, n), items: [], closeLabel: t("menu.close"), ...beside(options) });
   if (quiz.rounds.length > 1 && canRemove) {
     items.push({
@@ -121,7 +115,7 @@ export function openQuestionMenu(app: App, options: QuestionMenuOptions): void {
       },
     });
   }
-  if (options.isCompact && !isFixed) {
+  if (!isFixed) {
     items.push(
       { label: t("menu.duplicate"), icon: "copy", hook: "data-duplicate", run: run(options.duplicate) },
       { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, isOff: !canRemove, run: run(options.remove) });
@@ -140,22 +134,19 @@ export function openRoundMenu(app: App, options: RoundMenuOptions): void {
   const previewItem: SheetItem = { label: t("menu.previewRound"), icon: "eye", hook: "data-preview", isOff: preview === null, run: run(() => { preview?.(); }) };
   // The tiebreak is only previewed: it is never played from, and it stays last.
   if (isApart(round, app.env.registries.rounds)) {
-    const remove: SheetItem[] = options.isCompact ? [{ label: t("tiebreak.remove"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) }] : [];
-    openSheet({ host: app.host, title: t("tiebreak.section"), items: [previewItem, ...remove], closeLabel: t("menu.close"), ...beside(options) });
+    const removal: SheetItem = { label: t("tiebreak.remove"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) };
+    openSheet({ host: app.host, title: t("tiebreak.section"), items: [previewItem, removal], closeLabel: t("menu.close"), ...beside(options) });
     return;
   }
   // The last played round is the bottom: the tiebreak stays after it.
   const last = quiz.rounds.filter((one) => !isApart(one, app.env.registries.rounds)).length - 1;
-  const edits: SheetItem[] = options.isCompact ? [
-    { label: t("menu.duplicate"), icon: "copy", hook: "data-duplicate", run: run(options.duplicate) },
-    { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) },
-  ] : [];
   const items: SheetItem[] = [
     previewItem,
     { label: t("menu.playRound"), icon: "play", hook: "data-play-from", isOff: playFrom === null, run: run(() => { playFrom?.(); }) },
-    ...(options.isCompact ? steps(app, index, last, options.move) : []),
+    ...steps(app, index, last, options.move),
     ...ends(app, index, last, options.move),
-    ...edits,
+    { label: t("menu.duplicate"), icon: "copy", hook: "data-duplicate", run: run(options.duplicate) },
+    { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) },
   ];
   openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: shownRoundName(app, quiz, round) }), items, closeLabel: t("menu.close"), ...beside(options) });
 }

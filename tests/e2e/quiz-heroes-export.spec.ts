@@ -4,6 +4,7 @@ import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { switchHeroesOn } from "./support/quiz-ux.ts";
 import { HERO_IDS } from "../../miniapps/quiz/packages/player/src/mascots.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md H-04, §1.3, §1.5): the heroes' code reaches a page apart
 // from the player's — in the exported file as a second inline bundle allowed by its own hashes, in the app as a
@@ -79,7 +80,7 @@ test("in the app, a game whose heroes are switched on loads their own chunk with
   await putInLibrary(page, [QUIZ]);
   await page.reload();
   await root.locator(".quiz-card button").first().click();
-  await root.locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(page.locator('.qp-stage[data-stage="live"] [data-view="title"]')).toBeVisible();
   await page.keyboard.press("Space");
   await expect(page.locator('.qp-stage[data-stage="live"] [data-view="teams-view"]')).toBeVisible();
@@ -102,7 +103,7 @@ async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("Heroes night.html");
   await (await download).saveAs(path);
   return path;

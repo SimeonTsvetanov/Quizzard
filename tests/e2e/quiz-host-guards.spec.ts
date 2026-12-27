@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { control, play, root, stage, view } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The host's guards against one wrong tap and the score entry's rule (audit of 2026-12-11, package P2: D-10, C-06 = D-11,
 // D-09, D-13): ✕ asks in the middle of a game and says whether Play continues it; a double tap on Start is one press; a
@@ -13,8 +14,8 @@ const menu = (page: Page) => page.locator('[data-dialog="menu"]');
 test("D-10: ✕ in the middle of a game asks first with Cancel focused; on the title it leaves at once", async ({ page }) => {
   await play(page);
   await control(page, "exit").click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused(); // the title: nothing in progress
-  await root(page).locator("[data-play-quiz]").click();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused(); // the title: nothing in progress
+  await tool(page).locator("[data-play-quiz]").click();
   // The keys go to the game once its first screen is drawn: pressed before, they would be lost.
   await expect(view(page, "title")).toBeVisible();
   await next(page, 3);
@@ -26,7 +27,7 @@ test("D-10: ✕ in the middle of a game asks first with Cancel focused; on the t
   await expect(stage(page)).toBeVisible();
   await control(page, "exit").click();
   await confirm(page).locator('[data-confirm="ok"]').click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
 });
 
 test("D-10: a sample's ✕ says its game is not kept", async ({ page }) => {

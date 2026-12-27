@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { fence, field, make, status } from "./support/ai.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { chooseCards, root, screen } from "./support/quiz-ux.ts";
+import { chooseCards, root } from "./support/quiz-ux.ts";
+import { closeQuestion, fromMenu, quizPage } from "./support/quiz-desk.ts";
 
 // Agents, step 2 (docs/agents/media SPEC §6, PLAN MD-07): a wanted file that names a free clip gets it from Wikimedia
 // Commons — fetched, cut to the part asked for, credited — and one that cannot be had waits for the person, who is told.
@@ -81,7 +82,7 @@ async function tryFree(page: Page): Promise<Locator> {
 async function openQuiz(page: Page): Promise<void> {
   await page.goto("./#/quiz");
   await root(page).locator(".quiz-card button").first().click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 }
 
 test("a free clip named by an article is fetched, cut to its part, credited in the editor — and plays", async ({ page }) => {
@@ -98,9 +99,8 @@ test("a free clip named by an article is fetched, cut to its part, credited in t
   await expect(root(page).locator("[data-media-credit]")).toHaveText("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
   await expect(root(page).locator("[data-media-facts]")).toContainText("0:03");
 
-  await page.goBack();
-  await root(page).locator('[data-question="q1"] [data-more]').click();
-  await root(page).locator("[data-sheet] [data-preview]").click();
+  await closeQuestion(page);
+  await fromMenu(root(page).locator('[data-question="q1"]'), "data-preview");
   const slide = root(page).locator("[data-preview-slide]");
   await slide.locator("[data-clip-toggle]").click();
   await expect.poll(() => slide.locator("audio").evaluate((media) => (media as HTMLMediaElement).currentTime)).toBeGreaterThan(0.2);

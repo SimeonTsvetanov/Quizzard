@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { closeQuizTool, openQuizTool, pressExport, tool } from "./support/quiz-desk.ts";
 import {
   MOVE_RELOAD_MS, TOOL_QUIET_MS, UPDATING, deployNext, hasReloaded, markPage, oldPageLog, openControlled, otherTabsNote, recordOldPage, seenOlderVersion,
   setHidden, soonNote, tapNote, updateNote, updateNow, updatedNote, waitForWaiting,
@@ -94,7 +95,7 @@ async function useQuizEditor(page: Page): Promise<void> {
   await putInLibrary(page, [QUIZ]);
   await page.reload();
   await root.locator(".quiz-card button").first().click();
-  await expect(root.locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 const teamNames = (page: Page) => page.locator('[data-miniapp="teams"] #names');
@@ -143,7 +144,7 @@ test("found in a tool the person uses: the note says it goes in in a moment, not
   await expect(updateNow(page)).toBeVisible();
   await page.waitForTimeout(6_500); // longer than Home's quiet time: a tool in use waits longer (TOOL_QUIET_MS)
   expect(await hasReloaded(page)).toBe(false);
-  await tapMoveThatTakesIt(page, { focused: '[data-miniapp="quiz"] [data-play-quiz]', target: "[data-home-link]", notShown: "home" });
+  await tapMoveThatTakesIt(page, { focused: "[data-play-quiz]", target: "[data-home-link]", notShown: "home" });
   await expect(page.locator("[data-view=home]")).toBeVisible();
   await expect(updatedNote(page)).toBeVisible();
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting == null)).toBe(true);
@@ -260,7 +261,7 @@ test("a version downloaded in an earlier visit goes in at the start, in a tool, 
   await expect.poll(loads, { timeout: 20_000 }).toBe(2);
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting == null)).toBe(true);
   expect(new URL(page.url()).hash).toBe("#/quiz");
-  await expect(page.locator('[data-miniapp="quiz"] [data-play-quiz]')).toBeVisible(); // the same quiz, open in the editor
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible(); // the same quiz, open in the editor
   await expect(updateNote(page)).toHaveCount(0);
 });
 
@@ -289,7 +290,7 @@ const QUIZ = {
 test("found while a quiz is played: nothing at all, not even out of sight or after a tool's quiet time, until the game ends; then the note, and the quiz's page left alone takes it", async ({ page }) => {
   test.setTimeout(90_000);
   await useQuizEditor(page);
-  await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(page.locator('.qp-stage[data-stage="live"] .qp-view')).toHaveAttribute("data-view", "title");
   await markPage(page);
   await deployNext(page);
@@ -313,7 +314,7 @@ test("found while a quiz is played: nothing at all, not even out of sight or aft
   await expect.poll(() => hasReloaded(page), { timeout: 45_000 }).toBe(true);
   expect(Date.now() - touchedAt).toBeGreaterThan(TOOL_QUIET_MS - 1_000);
   expect(new URL(page.url()).hash).toBe("#/quiz");
-  await expect(page.locator('[data-miniapp="quiz"] [data-play-quiz]')).toBeVisible(); // the same quiz's page
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible(); // the same quiz's page
   await expect(page.locator(".qp-stage")).toHaveCount(0);
 });
 
@@ -538,7 +539,7 @@ test("an export in progress holds the version off, also out of sight; a minute a
   await putInLibrary(page, [withPicture], [{ quizId: QUIZ.quiz.id, id: "m-land", mime: "image/jpeg", base64: picture.toString("base64") }]);
   await page.reload();
   await root.locator(".quiz-card button").first().click();
-  await expect(root.locator("[data-export]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
@@ -553,16 +554,18 @@ test("an export in progress holds the version off, also out of sight; a minute a
     });
   });
   const download = page.waitForEvent("download");
-  await root.locator("[data-export]").click();
+  await pressExport(page);
   await setHidden(page, true); // the person switches apps while it runs
   await page.waitForTimeout(2_000);
   expect(await hasReloaded(page)).toBe(false);
   expect((await download).suggestedFilename()).toBe("Update night.html");
   const downloadedAt = Date.now();
+  await closeQuizTool(page); // in the workspace Export has a window, and an open window holds the version by itself
   await page.waitForTimeout(50_000);
   expect(await hasReloaded(page)).toBe(false); // the file's address still lives
   await expect.poll(() => hasReloaded(page), { timeout: 30_000 }).toBe(true);
   expect(Date.now() - downloadedAt).toBeGreaterThan(55_000);
   expect(new URL(page.url()).hash).toMatch(/^#\/quiz/);
+  await openQuizTool(page, "export");
   await expect(root.locator("[data-exported]")).toContainText("Update night.html");
 });

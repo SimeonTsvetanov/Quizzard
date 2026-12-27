@@ -8,6 +8,7 @@ import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { openFilePicker, updateHold } from "../dom/update-hold.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
+import { focusPlay } from "../screens/common.ts";
 import { followAfterClose } from "./after-close.ts";
 import { type AskView, createAsk } from "./ask.ts";
 import { type Checklist, checklistOf } from "./checklist.ts";
@@ -125,8 +126,7 @@ function createDrawing(app: App, list: Checklist, parts: Parts, actions: RowActi
 function drawScreen(app: App): void {
   app.draw('[data-focus="wanted-add"]');
   if (app.host.contains(document.activeElement)) return;
-  app.host.querySelector<HTMLElement>('[data-focus="play"]')?.focus();
-  if (!app.host.contains(document.activeElement)) app.host.querySelector<HTMLElement>("[data-screen-title]")?.focus();
+  if (!focusPlay(app)) app.host.querySelector<HTMLElement>("[data-screen-title]")?.focus();
 }
 
 /**

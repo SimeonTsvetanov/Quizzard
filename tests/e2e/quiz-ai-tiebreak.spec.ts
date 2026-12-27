@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { copyPrompt, dialog, fence, field, make, noPictures } from "./support/ai.ts";
 import { type SeedFile, axe, openQuiz, pubNight, root, screen, undoToast } from "./support/quiz-ux.ts";
+import { isDesk, offersAi, openAi } from "./support/quiz-desk.ts";
 
 // The tiebreak questions an AI writes after a quiz is made: "Add a round with AI" brings 3 more every time
 // (DECISIONS 2026-12-13); an answer without them still adds its round, and "Write tiebreak questions with AI" writes
@@ -46,7 +47,7 @@ async function tiebreakLines(page: Page): Promise<string[]> {
 /** Opens "Add a round with AI" in a quiz (the empty one by default) and copies its instructions. */
 async function addRound(page: Page, file: SeedFile = EMPTY): Promise<string> {
   await openQuiz(page, file);
-  await root(page).locator("[data-ai-open-round]").click();
+  await openAi(page, "round");
   await noPictures(page);
   return copyPrompt(page);
 }
@@ -82,7 +83,7 @@ test.describe("AI: the tiebreak questions after the quiz is made", () => {
     await expect(page.locator("[data-toasts]")).toContainText("“Зеленчуци” added · +3 tiebreak questions.");
     // Fewer than 5 it can play: the quiz offers "Write tiebreak questions with AI" too.
     await expect(root(page).locator("[data-tiebreak-card]")).toContainText("3 questions");
-    await expect(root(page).locator('[data-screen="quiz"] .quiz-pane--rounds [data-ai-open-tiebreak]')).toHaveCount(1);
+    if (!isDesk(page)) expect(await offersAi(page, "tiebreak")).toBe(true); // the workspace's list is opened in the next test: here Undo waits
     await undoToast(page).click();
     await expect.poll(async () => (await rounds(page)).length).toBe(0);
   });
@@ -95,10 +96,9 @@ test.describe("AI: the tiebreak questions after the quiz is made", () => {
     await expect(page.locator("[data-toasts]")).toContainText("“Зеленчуци” added. No tiebreak questions came: “Write tiebreak questions with AI” writes them.");
     await expect.poll(async () => (await rounds(page)).map((round) => round.kind)).toEqual(["standard"]);
 
-    // The quiz's AI buttons now include "Write tiebreak questions with AI": three, one under the other.
-    const tools = root(page).locator(".quiz-pane--rounds .quiz-ai-tools");
-    await expect(tools).toHaveAttribute("data-count", "3");
-    await tools.locator("[data-ai-open-tiebreak]").click();
+    // The quiz now offers "Write tiebreak questions with AI": in the phone's steps the third button, one under the other.
+    if (!isDesk(page)) await expect(root(page).locator(".quiz-pane--rounds .quiz-ai-tools")).toHaveAttribute("data-count", "3");
+    await openAi(page, "tiebreak");
     await expect(dialog(page).locator("h2")).toHaveText("Write tiebreak questions with AI");
     await expect(dialog(page).locator("[data-ai-per-round]")).toHaveValue("5");
     await expect(dialog(page).locator("[data-ai-per-round] option")).toHaveText(["1", "2", "3", "4", "5"]);
@@ -117,7 +117,9 @@ test.describe("AI: the tiebreak questions after the quiz is made", () => {
     await undoToast(page).click();
     await expect.poll(() => tiebreakLines(page)).toEqual([]);
     if (isMobile && (await screen(page, "round").isVisible())) await page.goBack();
-    await expect(root(page).locator("[data-tiebreak] [data-add-tiebreak]")).toBeVisible();
+    // The phone's steps keep a place for the tiebreak questions; the workspace adds them from "+ Round".
+    if (isDesk(page)) await expect(root(page).locator("[data-tiebreak-card]")).toHaveCount(0);
+    else await expect(root(page).locator("[data-tiebreak] [data-add-tiebreak]")).toBeVisible();
   });
 
   test("a quiz with its 5: Add a round with AI adds 3 more after them, in order; Undo leaves the 5", async ({ page }) => {
@@ -137,10 +139,11 @@ test.describe("AI: the tiebreak questions after the quiz is made", () => {
   test("a quiz with its 5: Write tiebreak questions with AI is only in the tiebreak, asks for 1–5 more (3 first) and adds them after its own", async ({ page, isMobile }) => {
     await openQuiz(page, withFive());
     await toQuiz(page, isMobile);
-    await expect(root(page).locator('[data-screen="quiz"] .quiz-pane--rounds [data-ai-open-tiebreak]')).toHaveCount(0);
-    await root(page).locator("[data-tiebreak-card] .quiz-round-open").click();
+    // The workspace opens this quiz at its only round, the tiebreak itself: there it is offered.
+    expect(await offersAi(page, "tiebreak")).toBe(isDesk(page));
+    await root(page).locator('[data-focus="round:t1"]').click();
     await expect(screen(page, "round")).toBeVisible();
-    await root(page).locator("[data-ai-open-tiebreak]").click();
+    await openAi(page, "tiebreak");
     await expect(dialog(page).locator("[data-ai-per-round]")).toHaveValue("3");
     await expect(dialog(page)).toContainText("This quiz has its 5 tiebreak questions.");
     const prompt = await copyPrompt(page);

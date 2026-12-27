@@ -5,6 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { axeInView } from "./support/axe-in-view.ts";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { chooseCards, createNewQuiz, stored } from "./support/quiz-ux.ts";
+import { addQuestion, closeQuestion, fromMenu, isDesk, openQuizTool, pressExport, tool, useSteps } from "./support/quiz-desk.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -72,7 +73,7 @@ async function openMediaQuiz(page: Page): Promise<void> {
   await putInLibrary(page, [QUIZ], blobs);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 /** The media records of the creator's database: `quizId/id` of each. */
@@ -124,7 +125,7 @@ const isPaused = (scope: Locator) => clip(scope).evaluate((element) => (element 
 
 /** A new quiz with one round, on the editor of its first question of the given kind. */
 async function newQuestion(page: Page, kind: string): Promise<void> {
-  await root(page).locator("[data-add-question]").click();
+  await addQuestion(page).click();
   await expect(root(page).locator('[data-screen="editor"]')).toBeVisible();
   await root(page).locator(".quiz-chip", { hasText: kind }).first().click();
   await expect(root(page).locator("[data-media-picker]")).toBeVisible();
@@ -134,7 +135,7 @@ async function newQuizWithRound(page: Page): Promise<void> {
   await page.goto("./#/quiz");
   // "New quiz" → Create → Standard: its empty Round 1, opened.
   await createNewQuiz(page);
-  await expect(root(page).locator("[data-add-question]")).toBeVisible();
+  await expect(addQuestion(page)).toBeVisible();
   await expect(root(page).locator("[data-question]")).toHaveCount(0);
 }
 
@@ -156,7 +157,7 @@ async function offlineContext(browser: Browser, viewport = { width: 1280, height
 async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   await openMediaQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const saved = await download;
   expect(saved.suggestedFilename()).toMatch(/^Media[ _]night\.html$/); // WebKit writes the space as "_"
   const path = testInfo.outputPath("Media night.html");
@@ -166,6 +167,11 @@ async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
 
 /** No serious or critical axe violation in the creator, each part checked where the floating bar is not over it. */
 const axe = (page: Page, name: string): Promise<void> => axeInView(page, name);
+
+// The phone's steps, on a phone and in a window too narrow for the workspace: thumbnails, folds and the line about the
+// quiz's media are theirs. The same pickers, players and tools in the workspace: quiz-desk-tools, -music-pack, -credits,
+// -wanted-sheet and -free-clip (docs/quiz-creator/WORKSPACE.md §5).
+test.beforeEach(async ({ page }) => { await useSteps(page); });
 
 test("AC4 + AC5: a picture is picked, scaled, stored and shown whole in the editor, the thumbnail and the preview; a wrong or too big file is refused by name and nothing is stored", async ({ page }) => {
   await newQuizWithRound(page);
@@ -210,11 +216,10 @@ test("AC4 + AC5: a picture is picked, scaled, stored and shown whole in the edit
   await axe(page, "editor with a picture");
 
   // The thumbnail in the round and the preview show it whole too.
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
   const card = root(page).locator("[data-question]").first();
   await expectWhole(card.locator("[data-slide-picture]"));
-  await card.locator("[data-more]").click(); // Preview is in the card's "More" list
-  await root(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(card, "data-preview");
   await expectWhole(root(page).locator("[data-preview-slide] [data-slide-picture]"));
   // A tap zooms the picture over the slide — still whole — and a second tap takes it back.
   const zoom = root(page).locator("[data-preview-slide] [data-slide-zoom]");
@@ -230,9 +235,9 @@ test("reference counting: a duplicated question shares its file; the file goes o
   await newQuestion(page, "Picture");
   await pick(page, file("landscape.jpg"));
   await expect(root(page).locator("[data-media-file]")).toBeVisible();
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
   const cards = root(page).locator("[data-question]");
-  await cards.first().getByRole("button", { name: "Duplicate question 1" }).click();
+  await fromMenu(cards.first(), "data-duplicate");
   await expect(cards).toHaveCount(2);
   expect(await storedMedia(page)).toHaveLength(1); // one file, two questions
 
@@ -240,10 +245,10 @@ test("reference counting: a duplicated question shares its file; the file goes o
   await expect(root(page).locator("[data-media-size]")).toContainText(/Media: [\d.]+ kB of 250 MB/);
 
   // Delete one: the other still shows the picture. Delete both and undo the last: the picture is back.
-  await cards.first().locator("[data-delete-question]").click();
+  await fromMenu(cards.first(), "data-delete");
   await expect(cards).toHaveCount(1);
   await expectWhole(cards.first().locator("[data-slide-picture]"));
-  await cards.first().locator("[data-delete-question]").click();
+  await fromMenu(cards.first(), "data-delete");
   await expect(cards).toHaveCount(0);
   await expect(root(page).locator("[data-media-size]")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).last().click();
@@ -251,12 +256,12 @@ test("reference counting: a duplicated question shares its file; the file goes o
   await expectWhole(cards.first().locator("[data-slide-picture]"));
 
   // Deleted for good: the file is cleared the next time the quiz is opened.
-  await cards.first().locator("[data-delete-question]").click();
+  await fromMenu(cards.first(), "data-delete");
   await expect(cards).toHaveCount(0);
   await expect(page.locator(".quiz-saved[data-saved='saved']")).toBeVisible();
   expect(await storedMedia(page)).toHaveLength(1);
   await page.reload();
-  await expect(root(page).locator("[data-add-question]")).toBeVisible();
+  await expect(addQuestion(page)).toBeVisible();
   await expect.poll(() => storedMedia(page)).toEqual([]);
 });
 
@@ -276,7 +281,7 @@ test("audio and video are tried on import, kept as they are and play in the prev
   await expect(picker.locator("[data-media-name]")).toHaveText("clip.mp3");
   await expect(picker.locator("[data-media-facts]")).toContainText("0:02");
   await axe(page, "editor with audio");
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
 
   await newQuestion(page, "Video");
   await expect(root(page).locator("[data-media-picker]")).toContainText("MP4 (H.264 + AAC) · up to 50 MB");
@@ -288,7 +293,7 @@ test("audio and video are tried on import, kept as they are and play in the prev
   await expect(root(page).locator("[data-media-facts]")).toContainText("0:02");
   await expect(root(page).locator(".quiz-file-still")).toBeVisible(); // a frame of the video
   await axe(page, "editor with video");
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
 
   // The round: an audio tile and the video's frame as stills — no media element is made for a thumbnail.
   const cards = root(page).locator("[data-question]");
@@ -298,8 +303,7 @@ test("audio and video are tried on import, kept as they are and play in the prev
   await axe(page, "round with media cards");
 
   // The preview plays: nothing starts by itself; the slide's own button plays and pauses.
-  await cards.nth(1).locator("[data-more]").click();
-  await root(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(cards.nth(1), "data-preview");
   const slide = root(page).locator("[data-preview-slide]");
   await expectWhole(slide.locator("[data-slide-video]"));
   expect(await isPaused(slide)).toBe(true);
@@ -320,7 +324,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 
     test.slow(); // a clip plays to its end
     await page.setViewportSize(viewport);
     await openMediaQuiz(page);
-    await root(page).locator("[data-play-quiz]").click();
+    await tool(page).locator("[data-play-quiz]").click();
     await expect(view(page, "title")).toBeVisible();
     await page.keyboard.press("KeyM");
     await page.locator('[data-dialog="menu"] [data-auto]').uncheck(); // the timers stay out of the pictures' way
@@ -378,7 +382,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 860 
 test("a picture can be kept with the answer: it shows at the reveal — in the editor's preview and on the stage — and not with the question", async ({ page }) => {
   await newQuizWithRound(page);
   // A text question: it has no picker of its own, only the answer's.
-  await root(page).locator("[data-add-question]").click();
+  await addQuestion(page).click();
   await expect(root(page).locator('[data-screen="editor"]')).toBeVisible();
   await expect(root(page).locator("[data-media-picker]")).toHaveCount(0);
   await root(page).locator("[data-prompt]").fill("Which animal is this about?");
@@ -395,10 +399,9 @@ test("a picture can be kept with the answer: it shows at the reveal — in the e
     await root(page).locator("[data-reveal-toggle]").click();
     await expect(live.locator("[data-slide-picture]")).toBeVisible();
   }
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
   // On the stage: the question alone, then the answer with its picture.
-  await root(page).locator("[data-question] [data-more]").first().click();
-  await root(page).locator("[data-sheet] [data-play-from]").click();
+  await fromMenu(root(page).locator("[data-question]").first(), "data-play-from");
   await expect(prompt(page)).toHaveText("Which animal is this about?");
   await expect(stage(page).locator("[data-slide-picture]")).toHaveCount(0);
   await page.keyboard.press("Space"); // "Answers"
@@ -456,7 +459,7 @@ test("a video in a format a quiz does not carry opens the cut window: the kept p
 
 test("the black screen, the break, the grid of screens and the clicker keys", async ({ page }) => {
   await openMediaQuiz(page);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
 
   // The grid: every screen as a tile, grouped by round; a tile jumps to its screen.
@@ -602,7 +605,7 @@ async function presentMedia(host: Page, audience: Page): Promise<void> {
 
 test("presenter mode in the app: the audience window reads the media from this browser and plays what the host's panel says; the host note never reaches it", async ({ page, context }) => {
   await openMediaQuiz(page);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
   const audience = await openAudience(page, context);
   await presentMedia(page, audience);
@@ -626,7 +629,7 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
   await openMediaQuiz(page);
   await expect(root(page).locator("[data-media-size]")).toContainText("Media: 92.4 kB of 250 MB");
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-quiz-more] summary").click(); // the quiz file is folded under the actions
+  await openQuizTool(page, "file");
   await root(page).locator("[data-save-file]").click();
   const saved = await download;
   expect(saved.suggestedFilename()).toMatch(/^Media[ _]night\.quizzard$/);
@@ -644,7 +647,7 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
   await expect(root(other).locator("[data-open-file]")).toBeVisible();
   await axe(other, "library, empty, with Open a quiz file");
   await root(other).locator("[data-open-file-input]").setInputFiles(path);
-  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Media night");
+  await expect(tool(other).locator("[data-quiz-name]")).toHaveValue("Media night");
   await expect(root(other).locator("[data-media-size]")).toContainText("Media: 92.4 kB of 250 MB");
   expect(await storedMedia(other)).toEqual(BLOBS.map(([id]) => `media-quiz/${id}`).sort());
   await root(other).locator('[data-focus="round:r1"]').click();
@@ -655,7 +658,7 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
   const sizes = await storedMediaSizes(other);
   expect(sizes).toEqual(QUIZ.media.map((entry) => entry.bytes).sort((a, b) => a - b));
   // The host note came along.
-  await cards.nth(3).locator(".quiz-qcard-open").click();
+  await cards.nth(3).locator('[data-focus^="question:"]').click();
   await expect(root(other).locator("[data-host-note]")).toHaveValue(NOTE);
   await expect(root(other).locator("[data-live-slide]")).not.toContainText("zebra-note-7");
 
@@ -664,27 +667,27 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
   await expect(root(other).locator(".quiz-card")).toHaveCount(1);
   await root(other).locator("[data-open-file-input]").setInputFiles(path);
   await expect(other.getByText("“Media night” is already in your quizzes — nothing was changed")).toBeVisible();
-  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Media night");
+  await expect(tool(other).locator("[data-quiz-name]")).toHaveValue("Media night");
   expect(await storedMedia(other)).toHaveLength(6);
 
   // Changed here, then the file again: "Replace" takes the file's version; the media is still there once.
-  await root(other).locator("[data-quiz-name]").fill("Media night, edited");
+  await tool(other).locator("[data-quiz-name]").fill("Media night, edited");
   await expect(other.locator(".quiz-saved[data-saved='saved']")).toBeVisible();
   await other.goto("./#/quiz");
   await root(other).locator("[data-open-file-input]").setInputFiles(path);
   const ask = other.getByRole("alertdialog");
   await expect(ask).toContainText("“Media night” is already in your quizzes");
   await ask.getByRole("button", { name: "Replace" }).click();
-  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Media night");
+  await expect(tool(other).locator("[data-quiz-name]")).toHaveValue("Media night");
   expect(await storedMedia(other)).toHaveLength(6);
 
   // Changed again and "Keep both": the file's quiz comes in as a copy with its own files; Undo takes the copy away.
-  await root(other).locator("[data-quiz-name]").fill("Mine");
+  await tool(other).locator("[data-quiz-name]").fill("Mine");
   await expect(other.locator(".quiz-saved[data-saved='saved']")).toBeVisible();
   await other.goto("./#/quiz");
   await root(other).locator("[data-open-file-input]").setInputFiles(path);
   await other.getByRole("alertdialog").getByRole("button", { name: "Keep both" }).click();
-  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Media night (copy)");
+  await expect(tool(other).locator("[data-quiz-name]")).toHaveValue("Media night (copy)");
   expect(await storedMedia(other)).toHaveLength(12);
   await other.getByRole("button", { name: "Undo" }).last().click();
   await expect(root(other).locator(".quiz-card")).toHaveCount(1);
@@ -714,7 +717,7 @@ test("F10: the version-1 quiz file kept in the repo opens; a file that is not a 
     return transfer;
   }, fixture.toString("base64"));
   await root(page).locator('[data-screen="library"]').dispatchEvent("drop", { dataTransfer: data });
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("Fixture night");
+  await expect(tool(page).locator("[data-quiz-name]")).toHaveValue("Fixture night");
   expect(await storedMedia(page)).toEqual(["fixture-quiz-file-v1/m-picture", "fixture-quiz-file-v1/m-sound"]);
   await root(page).locator('[data-focus="round:r1"]').click();
   await expectWhole(root(page).locator("[data-question]").first().locator("[data-slide-picture]"));
@@ -746,10 +749,10 @@ test("the export of a quiz with media shows its progress and the size; the creat
   page.on("console", (message) => { if (message.type() === "error" && /Content Security Policy/i.test(message.text())) violations.push(message.text()); });
   await openMediaQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   await download;
   await expect(root(page).locator("[data-exported]")).toContainText(/Exported: Media night\.html · [\d.]+ kB/);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
   await page.keyboard.press("KeyM");
   await page.locator('[data-dialog="menu"] [data-jump-grid]').getByRole("button", { name: "Question 5" }).click();
@@ -761,7 +764,7 @@ test("the export of a quiz with media shows its progress and the size; the creat
 // Moni 2026-11-26: the file with the answer may be a clip too — a short video or a sound played at the reveal.
 test("a video can be kept with the answer: it is on the answer's slide, not with the question", async ({ page }) => {
   await newQuizWithRound(page);
-  await root(page).locator("[data-add-question]").click();
+  await addQuestion(page).click();
   await root(page).locator("[data-prompt]").fill("Who scored the goal?");
   await root(page).locator("[data-open-answer]").fill("Stoichkov");
   const answerPicker = root(page).locator("[data-answer-picker]");
@@ -770,9 +773,8 @@ test("a video can be kept with the answer: it is on the answer's slide, not with
   await expect(answerPicker.locator("[data-answer-name]")).toHaveText("clip.mp4");
   await expect(answerPicker).toHaveAttribute("data-answer-picker", "video");
   expect((await storedMedia(page)).length).toBe(1);
-  await root(page).locator("[data-done]").click();
-  await root(page).locator("[data-question] [data-more]").first().click();
-  await root(page).locator("[data-sheet] [data-play-from]").click();
+  await closeQuestion(page);
+  await fromMenu(root(page).locator("[data-question]").first(), "data-play-from");
   await expect(prompt(page)).toHaveText("Who scored the goal?");
   await expect(stage(page).locator("[data-slide-video]")).toHaveCount(0);
   await page.keyboard.press("Space"); // "Answers"
@@ -788,28 +790,28 @@ test("music: a song on one question, then a playlist fills the others in order a
   await newQuizWithRound(page);
   // Three text questions and one audio question.
   for (const prompt of ["One?", "Two?", "Three?"]) {
-    await root(page).locator("[data-add-question]").click();
+    await addQuestion(page).click();
     await root(page).locator("[data-prompt]").fill(prompt);
     await root(page).locator("[data-open-answer]").fill("Yes");
-    await root(page).locator("[data-done]").click();
+    await closeQuestion(page);
   }
   // The first question gets its own song in the editor: the fold opens with it.
-  await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();
+  await root(page).locator("[data-question]").first().locator('[data-focus^="question:"]').click();
   const fold = root(page).locator("[data-music-fold]");
   await expect(fold).not.toHaveAttribute("open", "");
   await fold.locator("summary").click();
   await root(page).locator("[data-music-input]").setInputFiles(file("clip.mp3"));
   await expect(root(page).locator("[data-music-picker] [data-music-name]")).toHaveText("clip.mp3");
   await expect(root(page).locator("[data-music-fold]")).toHaveAttribute("open", "");
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
   const music = (): Promise<(string | null)[]> => stored(page).then((all) => (all[0]?.quiz.rounds[0]?.questions ?? []).map((question) => (question as { music?: { id: string } }).music?.id ?? null));
   await expect.poll(async () => (await music()).map((id) => id !== null)).toEqual([true, false, false]);
 
   // The quiz's tools: one song for the two questions left — it goes to both, the first keeps its own.
   // The quiz's header card is beside the round on a wide screen; on a phone it is one level up.
-  const toQuiz = async (): Promise<void> => { if (!(await root(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click(); };
+  const toQuiz = async (): Promise<void> => { if (!(await tool(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click(); };
   await toQuiz();
-  await root(page).locator("[data-quiz-more] summary").click();
+  await openQuizTool(page, "music");
   await root(page).locator("[data-music-files-input]").setInputFiles([file("clip.m4a")]);
   await expect.poll(async () => (await music()).filter((id) => id !== null).length, { timeout: 20_000 }).toBe(3);
   const ids = await music();
@@ -818,11 +820,11 @@ test("music: a song on one question, then a playlist fills the others in order a
   await expect(root(page).locator("[data-quiz-no-music]")).toHaveCount(0);
 
   // A new question has no music: the quiz says so and lists it.
-  if (!(await root(page).locator("[data-add-question]").isVisible())) await root(page).locator(".quiz-round-open").first().click();
-  await root(page).locator("[data-add-question]").click();
+  if (!(await addQuestion(page).isVisible())) await root(page).locator(".quiz-round-open").first().click();
+  await addQuestion(page).click();
   await root(page).locator("[data-prompt]").fill("Four?");
   await root(page).locator("[data-open-answer]").fill("No");
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
   await toQuiz();
   const note = root(page).locator("[data-quiz-no-music]");
   await expect(note).toHaveText("1 question has no music");
@@ -840,7 +842,7 @@ test("music: a song on one question, then a playlist fills the others in order a
       return play.call(this);
     };
   });
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   if (await page.locator("[data-unfinished-go]").isVisible().catch(() => false)) await page.locator("[data-unfinished-go]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
   for (const screen of ["teams", "rules"]) {

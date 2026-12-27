@@ -4,6 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { castName, fixedCast, heroesOnFromTitle } from "./support/quiz-ux.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
 // (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizmage", "B1", "Resident" … — read
@@ -57,13 +58,13 @@ async function openQuiz(page: Page, file: object = QUIZ): Promise<void> {
   await putInLibrary(page, [file]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 /** Plays a quiz: the heroes switched on over the teams (H-15: a new game has them off), then the title on the stage. */
 async function play(page: Page, file: object = QUIZ): Promise<void> {
   await openQuiz(page, file);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
   await heroesOnFromTitle(page);
 }
@@ -72,7 +73,7 @@ async function play(page: Page, file: object = QUIZ): Promise<void> {
 async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   await openQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^Pub[ _]night\.html$/); // WebKit writes the space as "_"
   const path = testInfo.outputPath("Pub night.html");
@@ -218,7 +219,7 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
 
   // Back to the quiz: the creator is as it was, the focus on Play.
   await control(page, "exit").click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
   await expect(stage(page)).toHaveCount(0);
 });
 

@@ -14,8 +14,8 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
     box-sizing: border-box;
-    /* As tall as the window under the header; on a window lower than a workspace can be, the page scrolls. */
-    height: max(calc(100dvh - var(--header-height) - var(--safe-top)), 28rem);
+    flex: 1;
+    min-height: 0;
     /* Left and right the shell keeps the header's own line. */
     padding-block: var(--space-4) calc(var(--space-5) + var(--safe-bottom));
     animation: none;

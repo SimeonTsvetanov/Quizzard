@@ -4,7 +4,8 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { TEN_SECONDS } from "./support/commons.ts";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { PICTURES, axe, control, pubNight, root, screen } from "./support/quiz-ux.ts";
+import { PICTURES, axe, control, pubNight, root } from "./support/quiz-ux.ts";
+import { closeQuizTool, isDesk, openQuizTool, pressExport, quizPage, tool } from "./support/quiz-desk.ts";
 
 // The credits of a quiz's free files (docs/agents/media PLAN MD-14): a picture from Wikimedia Commons and a sound that is
 // fetched from there and cut are listed — title, author, licence, page, the part — on the quiz's page, in the player's
@@ -53,10 +54,10 @@ async function openQuiz(page: Page, quiz: { readonly quiz: { readonly id: string
   await putInLibrary(page, [quiz], [{ quizId: quiz.quiz.id, id: mediaId, mime: "image/jpeg", base64: JPEG.toString("base64") }]);
   await page.reload();
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 }
 
-const unfold = (page: Page): Promise<void> => root(page).locator("[data-quiz-more] > summary").click();
+const unfold = (page: Page): Promise<void> => openQuizTool(page, "credits");
 const openMenu = (page: Page): Promise<void> => control(page, "menu").click();
 const menuDoor = (page: Page): Locator => page.locator('[data-dialog="menu"] [data-menu="credits"]');
 
@@ -85,9 +86,10 @@ async function axeBoth(page: Page, name: string, scope?: string): Promise<void> 
 /** Exports the open quiz; returns the file's path. */
 async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("exported.html");
   await (await download).saveAs(path);
+  await closeQuizTool(page); // in the workspace Export has a window, which says what was saved
   return path;
 }
 
@@ -97,16 +99,16 @@ test("a free picture and a cut free sound are credited on the quiz's page, in th
   await expect(root(page).locator("[data-wanted-line]")).toHaveCount(0); // the sound came in by itself
 
   await unfold(page);
-  const door = root(page).locator("[data-credits-open]");
+  const door = page.locator("[data-credits-open]");
   await door.click();
   const sheet = root(page).getByRole("dialog", { name: "Credits" });
   await expectBoth(sheet);
   await axeBoth(page, "the credits' sheet");
   await page.keyboard.press("Escape");
-  await expect(door).toBeFocused();
+  await expect(isDesk(page) ? page.locator("[data-quiz-more]") : door).toBeFocused();
   const path = await exportFile(page, testInfo);
 
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await openMenu(page);
   await menuDoor(page).click();
   const dialog = page.getByRole("dialog", { name: "Credits" });
@@ -131,9 +133,10 @@ test("a free picture and a cut free sound are credited on the quiz's page, in th
 test("a quiz of the person's own files has no credits: not on its page, not in the menu", async ({ page }) => {
   await openQuiz(page, pubNight(), "m-land");
   await unfold(page);
-  await expect(root(page).locator("[data-music-row]")).toBeVisible(); // the lazy rows are here
-  await expect(root(page).locator("[data-credits-open]")).toHaveCount(0);
-  await root(page).locator("[data-play-quiz]").click();
+  await expect(page.locator(isDesk(page) ? "[data-menu-music]" : "[data-music-row]")).toBeVisible(); // the lazy rows are here
+  await expect(page.locator("[data-credits-open]")).toHaveCount(0);
+  if (isDesk(page)) await page.keyboard.press("Escape");
+  await tool(page).locator("[data-play-quiz]").click();
   await openMenu(page);
   await expect(page.locator('[data-dialog="menu"] [data-menu="scores"]')).toBeVisible();
   await expect(menuDoor(page)).toHaveCount(0);

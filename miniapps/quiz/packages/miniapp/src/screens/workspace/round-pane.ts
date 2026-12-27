@@ -86,6 +86,8 @@ export function roundPane(desk: Desk, round: Round): Pane {
   const foot = roundFoot(desk, id);
   const opening = isApart(round, app.env.registries.rounds) ? questionSlide(app, id, { side, signal }) : openingSlide(app, id, signal);
   const own = roundKindUis.get(kind)?.ownScreen;
+  // Two slides can be taller than the column, and nothing in it takes the focus: the column does, so the keyboard scrolls it.
+  if (own) for (const [name, value] of [["tabindex", "0"], ["role", "group"], ["aria-label", app.t("desk.captionTask")]] as const) side.setAttribute(name, value);
   let rows: ReturnType<typeof valueRows> | null = null;
   const edited = (): void => {
     rows?.update();

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { looks, press, sticksOut } from "./support/press.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The host's controls on the stage, pressed like a person presses them (hotfix 0.45.1, DECISIONS 2026-12-02). Moni tried
 // the shootout on 0.45.0 — BG, dark, heroes on, five teams, a right / wrong question — and "could not press the buttons
@@ -52,7 +53,7 @@ async function play(page: Page, count: number, heroes: boolean, language: "en" |
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, heroes)) });
   await page.reload();
   await press(root(page).locator(".quiz-card button").first());
-  await press(root(page).locator("[data-play-quiz]"));
+  await press(tool(page).locator("[data-play-quiz]"));
   await expect(shown(page)).toHaveAttribute("data-view", "title");
 }
 

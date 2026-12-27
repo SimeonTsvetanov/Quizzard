@@ -41,6 +41,7 @@ export const bgDesk = {
     mediaSize: "Снимки, звук и видео: {{size}}",
     credits: "Автори",
     duplicated: "Копиран като въпрос {{n}}",
+    exportTip: "„⋯“ → „Експорт“ прави един файл с куиза — за пазене или изпращане.",
     short: { open: "Отворен", choice: "Избор", trueFalse: "Вярно / невярно", number: "Число" },
   },
 } as const;

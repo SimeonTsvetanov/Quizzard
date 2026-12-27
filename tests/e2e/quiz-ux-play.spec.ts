@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LONG_NOTE, hiddenLines, control, focused, openQuiz, panel, playWithHeroes as play, pubNight, root, stage, stored, view, fixedCast, castName } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Quiz creator — the player's side of the UX review of 2026-11-24 (docs/quiz-creator/UX-REVIEW-2026-11-24.md).
 
@@ -75,7 +76,7 @@ test.describe("on a phone", () => {
     expect(outside).toEqual([]);
     // Leaving Play brings the header back.
     await control(page, "exit").click();
-    await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+    await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
     expect(await page.locator(".app-header").evaluate((element) => getComputedStyle(element).visibility)).toBe("visible");
   });
 
@@ -272,7 +273,7 @@ test("T8: the screen is kept awake during Play — asked for at the start, again
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
   await expect.poll(wake).toEqual({ requests: 2, releases: 1 });
   await control(page, "exit").click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
   await expect.poll(wake).toEqual({ requests: 2, releases: 2 });
 });
 
@@ -327,7 +328,7 @@ test("a game that is opened again says it continues and offers Start again; the 
   await next(page, 3);
   await control(page, "exit").click();
   await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(strip).toContainText("Continuing your last game");
   await strip.getByRole("button", { name: "Start again" }).click();
   await expect(view(page, "title")).toBeVisible();
@@ -360,8 +361,8 @@ test("round settings: answers all at once skip the answer slides; a round moved 
   await expect.poll(async () => Object.keys((await stored(page))[0]?.quiz.rounds[0] ?? {}).includes("manualAdvance")).toBe(false);
   await settings.locator("[data-round-auto]").uncheck();
 
-  if (!(await root(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  if (!(await tool(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
   await next(page, 3); // teams, rules, question 1
   await expect(stage(page).locator(".quiz-slide-prompt")).toHaveText("Which river flows through Paris?");

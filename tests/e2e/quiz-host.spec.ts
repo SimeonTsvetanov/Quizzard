@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { chooseCards, kindQuestion, newQuizFirstQuestion, newQuizWindow } from "./support/quiz-ux.ts";
+import { fromMenu, quizPage, tool, useSteps } from "./support/quiz-desk.ts";
 
 // Quiz creator, slice 1 (docs/quiz-creator SPEC F1–F6, F8; AC1 for text, AC2, AC3): what a person does
 // on its screens. Storage, routes and formats are unit tested (miniapps/quiz/packages/miniapp/test).
@@ -114,6 +115,10 @@ async function seed(page: Page): Promise<void> {
   await nameQuiz(page, "Pub night", "History");
 }
 
+// The phone's steps, on a phone and in a window too narrow for the workspace; the same functions on a computer's window:
+// quiz-desk-*.spec.ts (docs/quiz-creator/WORKSPACE.md §5).
+test.beforeEach(async ({ page }) => { await useSteps(page); });
+
 test("opens from Home as an empty library: the wizard, one line and “New quiz”", async ({ page }) => {
   await page.goto("./");
   await page.locator('[data-card="quiz"]').click();
@@ -164,7 +169,7 @@ test.describe("on a 390 px phone", () => {
     await addRound(page, "Sport");
     await toQuiz(page);
     await expect(roundCards(page)).toHaveCount(3);
-    await expect(root(page).locator("[data-total-questions]")).toHaveText("3");
+    await expect(tool(page).locator("[data-total-questions]")).toHaveText("3");
     await noSidewaysScroll(page);
     await expect(page.getByRole("banner").getByRole("status")).toContainText("Saved");
     await page.reload();
@@ -311,7 +316,7 @@ test("deletes: a question goes at once with Undo; a round and a quiz with someth
   await addQuestion(page, "Second question");
   await done(page);
   // A question.
-  await questions(page).nth(0).getByRole("button", { name: "Delete question 1" }).click();
+  await fromMenu(questions(page).nth(0), "data-delete");
   await expect(questions(page)).toHaveCount(1);
   await expect(questions(page).nth(0)).toContainText("Second question");
   await toast(page).getByRole("button", { name: "Undo" }).click();
@@ -457,7 +462,7 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
   await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
   await roundCards(page).first().locator(".quiz-round-open").click();
-  await root(page).locator('.quiz-round-tools [data-round-action="delete"]').click();
+  await fromMenu(root(page).locator(".quiz-round-tools"), "data-delete");
   await expect(roundCards(page)).toHaveCount(0);
   await expect(root(page).getByLabel("Quiz name")).toHaveValue("New quiz");
   await root(page).getByRole("button", { name: "Your quizzes" }).click();
@@ -482,7 +487,7 @@ test("the Back button walks the screens: editor → round → quiz → library �
   if (!isWide(page)) {
     // On a phone the round is a screen of its own; on a wide screen it is a pane of the quiz.
     await page.goBack();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await expect(roundCards(page).first().locator(".quiz-round-open")).toBeFocused();
   }
   await page.goBack();
@@ -643,7 +648,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(kindQuestion(page)).toBeFocused();
     await check("the New quiz window, its first round's kind");
     await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     await check("a new quiz's page, its round empty");
     await roundCards(page).first().locator(".quiz-round-open").click();
     await root(page).getByRole("button", { name: "Add question" }).click();
@@ -653,9 +658,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(screen(page, "round")).toBeVisible();
     await check("round of a new quiz");
     if (!isWide(page)) await page.goBack();
-    await expect(root(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone."); // E-06: both ways
+    await expect(tool(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone."); // E-06: both ways
     await check("quiz with nothing to play yet");
-    await root(page).locator("[data-play-hint]").click(); // the line leads to the question that is not finished
+    await tool(page).locator("[data-play-hint]").click(); // the line leads to the question that is not finished
     await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
     await page.goBack();
     if (!isWide(page)) await roundCards(page).first().locator(".quiz-round-open").click();

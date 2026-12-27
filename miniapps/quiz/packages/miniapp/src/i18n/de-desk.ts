@@ -41,6 +41,7 @@ export const deDesk = {
     mediaSize: "Bilder, Ton und Videos: {{size}}",
     credits: "Quellen",
     duplicated: "Kopiert als Frage {{n}}",
+    exportTip: "„⋯“ → „Export“ macht aus dem Quiz eine Datei zum Aufheben oder Verschicken.",
     short: { open: "Offen", choice: "Auswahl", trueFalse: "Wahr / falsch", number: "Zahl" },
   },
 } as const;

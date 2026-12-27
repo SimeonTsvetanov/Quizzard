@@ -4,6 +4,7 @@
 import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { control, openQuiz, openQuizAgain, panel, play, pubNight, root, seed, stage, view } from "./support/quiz-ux.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 test.skip(({ isMobile }) => isMobile, "the audience window is a wide screen's tool");
 
@@ -48,7 +49,7 @@ test("in the app: a reloaded host takes its audience window over again; the wind
 test("in the exported file: the same window comes back after a reload; closed by hand, the host is told", async ({ page, browser }, testInfo) => {
   await openQuiz(page);
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("Pub night.html");
   await (await download).saveAs(path);
 
@@ -80,7 +81,7 @@ test("in the exported file: the same window comes back after a reload; closed by
 test("in the app: a host playing another quiz leaves the room's window of the first one alone until it presents", async ({ page, context }) => {
   await seed(page, pubNight(), pubNight({ id: "ux-quiz-2", name: "Quiz night" }));
   await root(page).locator('[data-focus="quiz:ux-quiz"]').click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
   const opened = context.waitForEvent("page");
   await page.keyboard.press("KeyM");
@@ -93,7 +94,7 @@ test("in the app: a host playing another quiz leaves the room's window of the fi
   await expect(notice(audience)).toHaveText("Waiting for the host…");
   await page.goto("./#/quiz");
   await root(page).locator('[data-focus="quiz:ux-quiz-2"]').click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toContainText("Quiz night");
   await page.waitForTimeout(1500); // three of the window's hellos: none is taken
   await expect(panel(page)).toHaveCount(0);
@@ -112,7 +113,7 @@ test("in the exported file: a second quiz opened in the same tab does not take t
     if (id === "ux-quiz") await openQuiz(page, pubNight({ id, name }));
     else await openQuizAgain(page, pubNight({ id, name }));
     const download = page.waitForEvent("download");
-    await root(page).locator("[data-export]").click();
+    await pressExport(page);
     const path = testInfo.outputPath(`${name}.html`);
     await (await download).saveAs(path);
     paths.push(path);

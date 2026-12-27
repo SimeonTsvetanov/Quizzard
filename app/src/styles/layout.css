@@ -136,6 +136,20 @@
   :root:has(.outlet [data-workspace]) {
     --workspace-inset: max(var(--space-6), (100vw - 1920px) / 2 + var(--space-6));
 
+    /* As tall as the window, handed down box by box to the screen, which takes what the header leaves; a window lower
+       than a workspace can be scrolls. */
+    & body {
+      height: max(100dvh, 32rem);
+      min-height: 0;
+    }
+
+    & :is(.main, .outlet, .outlet > [data-miniapp]) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
     & .app-header {
       padding-inline: calc(var(--workspace-inset) + var(--safe-left)) calc(var(--workspace-inset) + var(--safe-right));
     }

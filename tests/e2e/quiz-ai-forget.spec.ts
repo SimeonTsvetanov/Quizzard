@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dialog, fence, moreOptions, onlyCopy } from "./support/ai.ts";
 import { axe, root, screen, stored, undoToast } from "./support/quiz-ux.ts";
+import { quizPage } from "./support/quiz-desk.ts";
 
 // "Forget answers from earlier AI quizzes" (0.50.0, screens/ai/forget.ts): the answers taken from an assistant are kept
 // for the next prompt to avoid; this quiet button under the form forgets only them — the quizzes stay — and Undo brings
@@ -44,7 +45,7 @@ test.describe("forgetting the answers of earlier AI quizzes", () => {
     await expect(forget).toBeHidden();
     await page.evaluate((text) => navigator.clipboard.writeText(text), fence(DRAFT));
     await dialog(page).locator("[data-ai-paste]").click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
 
     await openNew(page);
     await expect(forget).toBeVisible();

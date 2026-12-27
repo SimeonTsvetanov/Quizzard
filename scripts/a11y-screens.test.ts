@@ -72,7 +72,7 @@ describe("QUIZ_TIEBREAK_SCREENS", () => {
       const play = actions.findIndex((action) => action["click"] === "[data-play-quiz]");
       const made = actions.slice(0, play);
       expect(made.some((action) => action["click"] === "[data-new-quiz]"), name).toBe(true);
-      expect(made.findIndex((action) => action["click"] === "[data-add-tiebreak]"), name).toBeGreaterThan(made.findIndex((action) => action["click"] === "[data-done]"));
+      expect(made.findIndex((action) => String(action["click"]).includes("[data-add-tiebreak]")), name).toBeGreaterThan(made.findIndex((action) => action["fill"] === "[data-open-answer]"));
       expect(made.find((action) => action["fill"] === "[data-number-answer]"), name).toEqual({ fill: "[data-number-answer]", text: "1989" });
       expect(onStage(actions), name).toBe(play + 1);
     }

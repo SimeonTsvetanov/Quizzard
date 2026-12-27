@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // C-14 of the 2026-12-11 audit, a quick mute: the first switch of the stage's menu on every device, a button with a
 // pressed state on a wide bar (not on a phone's five buttons, nor below 900 px where the tools have no room), a small
@@ -32,7 +33,7 @@ async function play(page: Page): Promise<void> {
   await putInLibrary(page, [QUIZ]);
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
-  await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
 }
 
@@ -132,7 +133,7 @@ test("the exported file: the menu's first switch mutes, the mark shows, a reload
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
   const download = page.waitForEvent("download");
-  await page.locator('[data-miniapp="quiz"] [data-export]').click();
+  await pressExport(page);
   const path = testInfo.outputPath("Quiet night.html");
   await (await download).saveAs(path);
   const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } });

@@ -249,6 +249,18 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
     },
   },
   {
+    // The workspace of a computer: rounds and questions, the question selected, its slide and its rows.
+    page: "make-a-quiz", name: "computer", device: "desktop",
+    setUp: async (page) => {
+      await page.setViewportSize({ width: 1440, height: 810 });
+      await seedQuiz(page);
+      await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+      await page.locator(`${quizRoot} [data-focus="question:q2"]`).click();
+      await page.locator(`${quizRoot} [data-focus="question:q2"][aria-current="true"]`).waitFor();
+      await settle(page);
+    },
+  },
+  {
     page: "make-a-quiz", name: "quiz", device: "phone",
     setUp: async (page) => {
       await page.setViewportSize({ width: 390, height: 1060 }); // tall: the header card, both rounds and the three AI buttons without scrolling

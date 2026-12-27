@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { control, root, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
+import { closeQuestion, closeQuizTool, isDesk, openQuizTool, pressExport, tool } from "./support/quiz-desk.ts";
 
 // Quizmage's own music (DECISIONS 2026-12-02): "Use Quizmage's music" fills every question without music from the
 // site's own `music/v1/` — only the songs the quiz needs, with progress — and adds nothing when the connection
@@ -46,11 +47,8 @@ async function credits(page: Page): Promise<(string | null)[]> {
   return (file?.quiz.rounds ?? []).flatMap((round) => round.questions.map((question) => (question.music ? (byId.get(question.music.id) ?? "") : null)));
 }
 
-/** Unfolds "Quiz file, printing and music" unless it is open (it stays open when the screen is drawn again). */
-async function unfold(page: Page): Promise<void> {
-  const more = root(page).locator("[data-quiz-more]");
-  if ((await more.getAttribute("open")) === null) await more.locator("summary").click();
-}
+/** Opens the quiz's music tools: the fold "Quiz file, printing and music", or the window "Music" of the workspace. */
+const unfold = (page: Page): Promise<void> => openQuizTool(page, "music");
 
 /** Opens the quiz (as {@link QUIZ}, or changed) and, unless told not to, unfolds its tools. */
 async function openTools(page: Page, quiz: object = QUIZ, isUnfolded = true): Promise<void> {
@@ -59,7 +57,7 @@ async function openTools(page: Page, quiz: object = QUIZ, isUnfolded = true): Pr
   await putInLibrary(page, [quiz], [{ quizId: "pack-quiz", id: "m-mp3", mime: "audio/mpeg", base64: MP3.toString("base64") }]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
   if (!isUnfolded) return;
   await unfold(page);
   await expect(root(page).locator("[data-music-pack-row]")).toContainText("Free music (CC0)");
@@ -88,7 +86,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`the music tools have no serious accessibility problem, their hints readable on the panel's fill (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openTools(page);
-    const result = await new AxeBuilder({ page }).include("[data-quiz-more]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    const result = await new AxeBuilder({ page }).include(isDesk(page) ? "[data-quiz-window]" : "[data-quiz-more]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
   });
 }
@@ -101,9 +99,10 @@ test("Quizmage's music from the list of questions without music: the tools open 
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue().catch(() => undefined);
   });
+  if (isDesk(page)) await unfold(page); // the count stands beside "Music" in the bar's "⋯"; its window has the list
   await root(page).locator("[data-quiz-no-music]").click();
   await page.locator("[data-music-missing-pack]").click();
-  await expect(root(page).locator("[data-quiz-more]")).toHaveAttribute("open", "");
+  if (!isDesk(page)) await expect(root(page).locator("[data-quiz-more]")).toHaveAttribute("open", "");
   const status = root(page).locator("[data-music-pack-status]");
   await expect(status).toContainText(/Downloading music 1 of 5…/);
   await expect(status).toBeInViewport();
@@ -168,21 +167,24 @@ test("Quizmage's music fills every question without music with its own song, cut
   expect(await credits(page)).toEqual(first);
 
   // The question's editor names the song's maker and licence.
-  await root(page).locator(".quiz-round-open").first().click().catch(() => undefined);
-  await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();
+  await closeQuizTool(page);
+  if (!isDesk(page)) await root(page).locator(".quiz-round-open").first().click().catch(() => undefined);
+  await root(page).locator('[data-focus^="question:"]').first().click();
   await expect(root(page).locator("[data-music-credit]")).toHaveText(/ · CC0 · Free Music Archive$/);
-  await root(page).locator("[data-done]").click();
+  await closeQuestion(page);
 
   // The exported file carries the songs.
-  if (!(await root(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click();
+  if (!(await tool(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click();
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("pack.html");
   await (await download).saveAs(path);
   const html = readFileSync(path, "utf8");
   const ids = (await music(page)).filter((id): id is string => id !== null);
   expect(ids.every((id) => html.includes(id))).toBe(true);
   expect(html).toContain("Free Music Archive");
+
+  await closeQuizTool(page);
 
   // The stage plays the first question's song with its timer, once (another song follows it, never a loop).
   await page.evaluate(() => {
@@ -194,7 +196,7 @@ test("Quizmage's music fills every question without music with its own song, cut
       return play.call(this);
     };
   });
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
   for (const screen of ["teams", "rules"]) {
     await page.keyboard.press("Space");
@@ -207,9 +209,9 @@ test("Quizmage's music fills every question without music with its own song, cut
   await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
 
   // "Remove the music" takes the pack's songs off too.
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
   await unfold(page);
-  await root(page).locator("[data-music-remove]").click();
+  await root(page).locator("[data-music-row] [data-music-remove]").click();
   await expect.poll(() => music(page)).toEqual([null, null, null, null, null, null]);
   expect(errors).toEqual([]);
 });

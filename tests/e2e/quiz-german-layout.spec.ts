@@ -5,6 +5,7 @@ import { languagePath } from "../../scripts/seo.ts";
 import { renderedLines, sideways } from "./support/lines.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { newQuizFirstQuestion, root, stage } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The quiz creator and its stage after the layout review of the German version (2026-12-09, languages PLAN G-04):
 // "Export" whole on a narrow phone, a one-line "Auswertung" over the solo marks, the answer field clear of the
@@ -47,7 +48,7 @@ async function library(page: Page, lang: Lang): Promise<void> {
 async function openQuiz(page: Page, lang: Lang): Promise<void> {
   await library(page, lang);
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
 for (const width of [320, 360]) {
@@ -65,7 +66,7 @@ for (const width of [320, 360]) {
 async function marks(page: Page, lang: Lang): Promise<Locator> {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openQuiz(page, lang);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   const view = stage(page).locator(".qp-view");
   for (let press = 0; press < 20 && (await view.getAttribute("data-view")) !== "score"; press += 1) await page.keyboard.press("Space");
   await expect(view).toHaveAttribute("data-view", "score");

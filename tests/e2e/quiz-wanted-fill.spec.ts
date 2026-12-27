@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { chooseCards, root } from "./support/quiz-ux.ts";
+import { fromMenu } from "./support/quiz-desk.ts";
 
 // Agents, step 2 (docs/agents/media SPEC §6, PLAN MD-05): a file picked for a place that waits for one is cut to the part
 // that was asked for, with no window, and plays. The app has no screen for it before MD-06, so the picks are made on the
@@ -64,8 +65,7 @@ async function openRound(page: Page): Promise<void> {
 /** Opens the question's preview in the app and returns its slide. */
 async function clipInApp(page: Page): Promise<Locator> {
   await openRound(page);
-  await root(page).locator('[data-question="q1"] [data-more]').click();
-  await root(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(root(page).locator('[data-question="q1"]'), "data-preview");
   const slide = root(page).locator("[data-preview-slide]");
   await expect(slide.locator("audio, video")).toHaveCount(1);
   return slide;

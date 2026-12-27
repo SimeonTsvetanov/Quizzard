@@ -12,6 +12,7 @@ import { playQuiz } from "../launch.ts";
 import { toPlayable } from "../quiz-actions.ts";
 import { preview } from "../question-moves.ts";
 import type { Desk } from "./desk.ts";
+import { isTyping } from "./pane.ts";
 import { openQuizMenu } from "./quiz-menu.ts";
 import { selectQuestion, selectedRound } from "./selection.ts";
 
@@ -104,7 +105,7 @@ function playButton(app: App): { readonly element: HTMLButtonElement; update(isP
  * @param desk - what the workspace's parts share
  */
 export function deskBar(desk: Desk): Bar {
-  const { app } = desk;
+  const { app, signal } = desk;
   const { t } = app;
   const { headerActions, headerTitle } = app.context.slots;
   const title = titleHalf(app);
@@ -127,8 +128,12 @@ export function deskBar(desk: Desk): Bar {
     show.disabled = totals(quiz).questions === 0;
     const isPlayable = canPlay(quiz, app.env.registries);
     play.update(isPlayable);
-    if (isPlayable) celebrateFirstPlayable(app, quiz.id, { row, play: play.element });
+    // One line: several updates can come before it is drawn.
+    const isSaid = actions.querySelector("[data-ready-note]") !== null;
+    if (isPlayable && !isSaid && !isTyping([document.body])) celebrateFirstPlayable(app, quiz.id, { row, play: play.element });
   };
   update();
+  // The first letter of the first answer makes the quiz playable: said once that field is left, not over the typing.
+  document.addEventListener("change", update, { signal });
   return { update, remove: () => { title.element.remove(); actions.remove(); } };
 }

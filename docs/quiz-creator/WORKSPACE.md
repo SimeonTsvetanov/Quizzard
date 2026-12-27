@@ -116,20 +116,23 @@ The same steps as today. Taken over: one filled button per screen, selected opti
 - Every line of the audit's inventory is walked by a test in the new place. No budget raised: quiz first open ≤ 75 KB.
 
 ## 7. As built
-**Two arrangements of the same parts.** `screens/deck.ts` gives the routes quiz, round and editor to `screens/workspace/`
+**Two arrangements of the same parts.** `screens/arrangement.ts` gives the routes quiz, round and editor to `screens/workspace/`
 when the window has room (`app/room.ts`: `width >= 1100px`), else to the phone's steps. The parts both draw — a question's
-fields (`screens/question-parts.ts`), a round's settings (`screens/round-parts.ts`), the live slide (`screens/live-slide.ts`),
-the media pickers, sheets and dialogs — exist once; each arrangement only places them.
+fields (`screens/question-parts.ts`), a round's settings (`screens/round-settings.ts`, `round-task.ts`), the live slide
+(`screens/live-slide.ts`), the "⋯" lists (`card-menu.ts`, `row-menu.ts`), the media pickers, sheets and dialogs — exist once.
 
-**Modules** (`screens/workspace/`, in the lazy deck chunk, with its own lazy English texts `i18n/en-desk.ts` and CSS
-`styles/workspace*.css`): `index` the frame, the redraw and the breakpoint · `selection` what is selected ↔ the route ·
-`bar` name, totals, "to finish", Preview, ⋯, Play in the shell's header · `quiz-menu` + `windows` the quiz's ⋯ and the windows it
-opens · `outline*` rows, keys, find, eye, foot, ⋯ of a row · `question-pane`, `round-pane`, `start-pane` the middle with its
-right column · `rows` the right column's rows. The shell gives one more optional place, `slots.headerTitle`, beside its logo.
+**Modules** (`screens/workspace/`, in the lazy deck chunk, with its own lazy texts `i18n/*-desk.ts`): `index` the frame and the
+redraw · `body` which pane is on show, its keys · `selection` what is selected ↔ the route · `bar`, `quiz-menu`, `windows` the
+shell's header, the quiz's ⋯ and the windows it opens · `notes` what must be said about the whole quiz · `outline*` rows, keys,
+find, foot · `reconcile` rows drawn anew only when what they say changed · `pane` a pane's redraw · `question-pane` + `form-foot` +
+`question-rows`, `round-pane` + `round-foot` + `round-slides`, `start-pane` the middle and the right column · `rows` a row that
+holds a control or opens · `fit-options` one or two columns of options · `play/opening.ts` the player's own opening slide.
+CSS: `workspace.css` (frame, bar), `outline.css`, `desk-form.css`, `desk-side.css`. The shell gives one more optional place,
+`slots.headerTitle`, beside its logo.
 
 **Redraw.** `App.draw()` asks the workspace first (`view.workspace.redraw`): while it is on show for the same quiz and
 language nothing is replaced; each pane decides by itself.
-- *Bar and outline* are brought up to date row by row: a row is drawn anew only when what it says changed, so scroll and focus stay.
+- *Bar and outline* are brought up to date row by row, so scroll and focus stay.
 - *Form and right column* are drawn anew when something else is selected, or when the question or round changed from outside.
   Typing changes the quiz without a draw: only the slide, that row's text, the totals and Play follow. A change from outside
   while the person is in a text field of the pane waits until the field is left.
@@ -141,5 +144,26 @@ first question, else the first round. Back over an entry of the same quiz goes o
 the same route in the other arrangement; made narrower, the entries of the steps above it are laid under it, so Back walks up.
 
 **Undo** acts on the quiz as before and then selects what came back. **The assistant's edits and downloaded files** come through
-the same keeper as before (`agent/screen.ts`), whose `App.draw` is now the pane-wise redraw. **Updates** wait as before: a clip
-playing, answers kept under another answer type, a file being picked, a note that must be read.
+the same keeper as before (`agent/screen.ts`): over the workspace it waits only for a press or a file being worked on, for the panes
+wait for their own fields and windows stay. **Updates** wait as before: a clip playing, answers kept under another answer type, a
+file being picked, a note that must be read.
+
+**Decided while building, where §3 was silent or wrong for a person:**
+- *Widths.* Outline 240 at 1100–1279, 272 from 1280, 304 on a touch screen, 320 from 1800; form at least 400 below 1280, 440 from
+  1280, 480 from 1800. With §3's 272 + 440 at 1100 the slide was a stamp of 330 px.
+- *Keys.* ↑ ↓ in the outline select what they reach (120 ms after the last press); Enter goes into the text. Tab stops there three
+  times: the row, its ⋯, its round's "Add question".
+- *After a delete*: the one that took the place, else the one before, else the round.
+- *The number of questions* of a round gives its place to ⋯ under the pointer; on touch ⋯ is always there and the number is in the
+  round's own head.
+- *The note to the points* is a row of its own; steppers stay short. "From the round" is words only where the column has room for
+  them; the way back to the round's value is always there.
+- *Rounds with a task* show what the teams see and, under it, the slide that opens the round; the tiebreak shows its first question.
+  An empty round says so in the slide's place. "New questions are" is not asked of rounds whose questions are fixed.
+- *What is missing* stands in quiet words beside the form's button; the coloured mark is the dot in the outline.
+- *Files to add* and *what was put right while reading an AI answer* are one quiet line each over the panes; the wizard's hint floats
+  under the bar and moves nothing.
+- *Chosen chips and segments* are a tint with a ring, in both arrangements: the filled colour is kept for the one main button.
+- *The tiebreak* can be given more questions by an assistant while it is the round that is open ("With AI").
+- *The longest quiz* is 20 rounds (the format's limit), so it is measured at 20 × 30 questions, not 30 × 20: selecting takes as long
+  as in a quiz of one round, because only open rounds have rows.

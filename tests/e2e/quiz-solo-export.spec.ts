@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { pressExport } from "./support/quiz-desk.ts";
 
 // Playing alone in the exported one-file quiz (docs/quiz-creator/SOLO-PLAN.md SO-05; SOLO-SPEC S7, S11): the page
 // exported from the creator, opened from disk with the network off, has "Play alone" and its bubble on the teams
@@ -97,7 +98,7 @@ async function exportFile(page: Page, testInfo: TestInfo, quiz: { readonly quiz:
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
   const download = page.waitForEvent("download");
-  await page.locator('[data-miniapp="quiz"] [data-export]').click();
+  await pressExport(page);
   const path = testInfo.outputPath(`${quiz.quiz.name}.html`);
   await (await download).saveAs(path);
   return path;

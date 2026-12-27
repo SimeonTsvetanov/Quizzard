@@ -103,7 +103,9 @@ function addRoundControl(app: App): HTMLElement {
   const { t } = app;
   const quiz = app.current?.quiz;
   if (quiz && !canAddRound(quiz)) return h("p", { class: "quiz-hint quiz-limit" }, t("round.limit", { max: MAX_ROUNDS }));
-  const add = addButton(t("round.add"), "data-add-round");
+  // Play is the filled button once there is something to play; beside an open round, that round's "Add question" is.
+  const isMain = quiz === undefined || (!canPlay(quiz, app.env.registries) && (quiz.rounds.length === 0 || !isWide()));
+  const add = addButton(t("round.add"), "data-add-round", isMain);
   // The kind first (Standard, Golden pyramid, Safe): screens/round-chooser.ts, loaded with the first press.
   add.addEventListener("click", () => {
     void import("./round-chooser.ts").then(({ chooseRoundKind }) => { if (!app.signal.aborted) chooseRoundKind(app); }).catch(() => {

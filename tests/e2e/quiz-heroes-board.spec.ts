@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { switchHeroesOn } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md H-08): the board after a round. A hero stage beside the list
 // plays the round's change once when the live stage arrives (`data-scene` run → done, `data-ops` of
@@ -39,7 +40,7 @@ async function playSaved(page: Page, game: object): Promise<void> {
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   // A game has the heroes off until the host switches them on over the teams (H-15).
   await page.keyboard.press("Space");

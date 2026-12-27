@@ -3,6 +3,7 @@ import { app as config, type AppConfig } from "../../../app.config.ts";
 import { languagePath } from "../../../scripts/seo.ts";
 import { putInLibrary } from "./quiz-db.ts";
 import { root, type SeedFile } from "./quiz-ux.ts";
+import { tool } from "./quiz-desk.ts";
 
 // Whether the creator's words fit, measured (audit 2026-12-11, package Q1): no label cut ("Save q…", "Previ…"), no
 // text past the screen's edge, no name clipped in its box — on small phones, in every language, with larger text and
@@ -25,7 +26,7 @@ export async function openQuizIn(page: Page, lang: Lang, file: SeedFile): Promis
   await putInLibrary(page, [file]);
   await page.reload();
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(root(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
 /**

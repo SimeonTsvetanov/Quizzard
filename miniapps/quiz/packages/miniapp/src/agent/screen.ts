@@ -7,6 +7,8 @@
 //   - a finger or the mouse is down (the button under it would be replaced before its click),
 //   - a file picker is open, or a file is being read, cut, stored or made (the picker's field, the progress line and
 //     the button that says "busy" are on the screen that would be replaced: dom/update-hold.ts, `aria-busy`).
+// The workspace on a computer (screens/workspace/) is never replaced: it brings its parts up to date, waits by itself for a
+// field that is written in, and its windows stay. There only a press and a file being worked on hold a drawing back.
 // The change itself is in the quiz and saved meanwhile; the screen follows as soon as the field is left, the window
 // closes, the press ends or the file is done. A screen somebody else drew in the meantime already shows it.
 import type { App } from "../app/state.ts";
@@ -97,6 +99,10 @@ function watchPerson(app: App, options: KeeperOptions, settled: () => void): Per
 
 /** Draws the screen, keeping the place of a keyboard user whose button has a name the new screen has too. */
 function draw(app: App): void {
+  if (app.view.workspace !== null) {
+    app.draw();
+    return;
+  }
   const active = document.activeElement;
   const place = active instanceof HTMLElement && app.host.contains(active) ? active.closest("[data-focus]")?.getAttribute("data-focus") : undefined;
   app.draw(typeof place === "string" ? `[data-focus="${CSS.escape(place)}"]` : undefined);
@@ -134,7 +140,8 @@ export function createScreenKeeper(app: App, options: KeeperOptions): ScreenKeep
     }
   };
   const person = watchPerson(app, options, settle);
-  const mustWait = (): boolean => person.isPressed() || person.isInField() || isWorking() || app.host.querySelector('dialog[open], [aria-busy="true"]') !== null;
+  const isBusy = (): boolean => person.isPressed() || isWorking() || app.host.querySelector('[aria-busy="true"]') !== null;
+  const mustWait = (): boolean => isBusy() || (app.view.workspace === null && (person.isInField() || app.host.querySelector("dialog[open]") !== null));
   signal.addEventListener("abort", () => {
     clearInterval(checking);
     listeners.clear();

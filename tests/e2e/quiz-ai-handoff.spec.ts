@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { dialog, fence, field, make, noPictures, onlyCopy, status } from "./support/ai.ts";
 import { axe, root, screen, stored } from "./support/quiz-ux.ts";
+import { quizPage } from "./support/quiz-desk.ts";
 
 // The hand-off to the person's assistant and back as near to zero effort as browsers allow: ChatGPT opens with the
 // prompt typed in (`?q=`), one press of Paste — or the person's own paste — takes a whole answer at once, an answer
@@ -109,7 +110,7 @@ test.describe("AI hand-off", () => {
       await sendToAnother(page);
       await page.evaluate((text) => navigator.clipboard.writeText(text), fence(ANSWER));
       await comeBack(page);
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Hand-off quiz"]);
     });
 
@@ -140,7 +141,7 @@ test.describe("AI hand-off", () => {
       await expect(status(page)).toHaveText("The answer stops in the middle. Write “continue” to your assistant, then copy the next part and press “Paste the next part” — it joins on.");
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[1]);
       await paste.click();
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
     });
 
@@ -153,7 +154,7 @@ test.describe("AI hand-off", () => {
       await expect(dialog(page).locator("[data-ai-paste]")).toHaveText("Paste the next part");
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[1]);
       await comeBack(page);
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
     });
 
     test("a cut answer typed in and refused by the job's button asks for the next part too", async ({ page }) => {
@@ -164,7 +165,7 @@ test.describe("AI hand-off", () => {
       await expect(paste).toHaveText("Paste the next part");
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[1]);
       await paste.click();
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
     });
 
@@ -178,7 +179,7 @@ test.describe("AI hand-off", () => {
       await share(CUT[0]);
       await expect(status(page)).toHaveText("The answer stops mid-way. Write “continue” to the assistant, then share its next part with Quizmage too.");
       await share(CUT[1]);
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
     });
 

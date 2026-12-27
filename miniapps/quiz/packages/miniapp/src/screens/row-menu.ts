@@ -36,7 +36,7 @@ export function questionMore(app: App, id: string, anchor: HTMLElement): void {
     const now = placeOf(app, id);
     if (!now) return;
     openQuestionMenu(app, {
-      ...now, isCompact: true, anchor,
+      ...now, anchor,
       move: (to) => { moveTo(app, id, to, moved(app)); },
       moveToRound: (roundId) => { moveToRound(app, id, roundId); },
       duplicate: () => { copyQuestion(app, id); },
@@ -59,7 +59,7 @@ export function roundMore(app: App, id: string, anchor: HTMLElement): void {
     if (!now) return;
     const hasQuestions = now.round.questions.length > 0;
     openRoundMenu(app, {
-      ...now, isCompact: true, anchor,
+      ...now, anchor,
       move: (to) => { moveRoundTo(app, id, to, moved(app)); },
       duplicate: () => { copyRound(app, id); },
       remove: () => { void removeRound(app, id); },

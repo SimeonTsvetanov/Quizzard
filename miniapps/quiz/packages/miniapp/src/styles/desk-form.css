@@ -70,6 +70,11 @@
       padding: var(--space-1);
       border-radius: var(--radius-md);
       background: color-mix(in oklab, var(--color-bg) 30%, var(--color-surface));
+
+      /* The four words of a language with long ones stand in the narrowest form too. */
+      @media (width < 1280px) {
+        gap: 0;
+      }
     }
 
     & .quiz-chip {
@@ -216,8 +221,11 @@
     padding: var(--space-3) var(--quiz-desk-pad) var(--quiz-desk-pad);
 
     & > .quiz-missing {
-      flex: 1 1 12rem;
+      flex: 1 1 8rem;
       margin: 0;
+      /* What is still missing is a fact, not an alarm: the outline's dot marks it. */
+      color: var(--color-text-secondary);
+      font-weight: var(--weight-regular);
 
       &:empty {
         flex: none;

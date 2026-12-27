@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { root, stage } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The song order (Moni 2026-12-02, DECISIONS): when a question's time is longer than its song, the quiz's next
 // different song starts at once, and the next, until the time is up — never the same song twice in a row, never a
@@ -47,7 +48,7 @@ test("a question longer than its song moves on to the quiz's next different song
     };
   });
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
   for (const screen of ["teams", "rules"]) {
     await page.keyboard.press("Space");
@@ -84,7 +85,7 @@ test("the quiz's songs play between the rounds too: while the answers are announ
   });
   const playing = (): Promise<boolean> => page.evaluate(() => (window as unknown as { quizMusicMade: HTMLMediaElement[] }).quizMusicMade.some((audio) => !audio.paused));
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
   const reach = async (view: string): Promise<void> => {
     for (let press = 0; press < 20 && !(await stage(page).locator(`[data-view="${view}"]`).isVisible()); press += 1) {

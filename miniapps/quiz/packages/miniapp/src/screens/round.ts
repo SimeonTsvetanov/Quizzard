@@ -2,7 +2,7 @@
 // questions — as slide cards or, for a long round, as a compact list (the choice is remembered on
 // this device). On a phone it is a screen of its own; on a wide screen it is the right pane next to
 // the rounds list.
-import { MAX_QUESTIONS_PER_ROUND, ROUND_NAME_MAX, type Quiz, type Round, addQuestion, canAddQuestion, canRemoveQuestion, canReorder, isApart, playedRounds, renameRound, shapeOf, unfinishedCount, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
+import { MAX_QUESTIONS_PER_ROUND, ROUND_NAME_MAX, type Quiz, type Round, addQuestion, canAddQuestion, canPlay, canRemoveQuestion, canReorder, isApart, playedRounds, renameRound, shapeOf, unfinishedCount, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
 import { kindBadge, roundKindUis } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
@@ -69,7 +69,10 @@ function addControl(app: App, round: Round): HTMLElement[] {
   if (fixed !== undefined) return [h("p", { class: "quiz-hint quiz-limit", "data-round-fixed": "" }, t(fixed))];
   const keepsOne = isApart(round, app.env.registries.rounds) && !canRemoveQuestion(round, app.env.registries) ? [h("p", { class: "quiz-hint quiz-limit", "data-tiebreak-keep-one": "" }, t("tiebreak.keepOne"))] : [];
   if (!canAddQuestion(round)) return [...keepsOne, h("p", { class: "quiz-hint quiz-limit" }, t("question.limit", { max: MAX_QUESTIONS_PER_ROUND }))];
-  const add = addButton(t("question.add"), "data-add-question");
+  // Beside a quiz that can be played, Play is the filled button; on the round's own screen this one.
+  const quiz = app.current?.quiz;
+  const isMain = !isWide() || quiz === undefined || !canPlay(quiz, app.env.registries);
+  const add = addButton(t("question.add"), "data-add-question", isMain);
   add.addEventListener("click", () => { newQuestion(app, round.id); });
   return [...keepsOne, h("div", { class: "quiz-fab" }, add)];
 }

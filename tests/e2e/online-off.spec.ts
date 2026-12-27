@@ -4,6 +4,7 @@ import { precachedOnlineFiles } from "../../scripts/precache-online.ts";
 import { precacheUrls } from "../../scripts/precache.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { root, stage, view } from "./support/quiz-ux.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // A game NOT played online (docs/online/PLAN.md fences 2 and 3, ON-05a). With the switch off on the device
 // (`?online=off`; on for everyone else since 0.68.0) a whole team game and a whole game alone show nothing of it. No "Play online" button, no request and no socket to the
@@ -79,7 +80,7 @@ async function playQuiz(page: Page, file: object, isOff = true): Promise<void> {
   await putInLibrary(page, [file]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
 }
 
@@ -134,7 +135,7 @@ test("the exported one-file quiz carries no online code", async ({ page }, testI
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("Off night.html");
   await (await download).saveAs(path);
   const html = readFileSync(path, "utf8");

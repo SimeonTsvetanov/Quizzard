@@ -1,6 +1,7 @@
-// The outline with the keyboard: one Tab stop for the rows and one for the "⋯" of the row that has it. ↑ and ↓ walk the
-// rows and select what they reach, Home and End go to the ends, → and ← open and close a round, Alt+↑ and Alt+↓ move the
-// round or question itself, Enter goes on into its text. Delete does nothing: a key pressed by mistake loses no question.
+// The outline with the keyboard: one Tab stop for the rows, one for the "⋯" of the row that has it, one for its round's "Add
+// question". ↑ and ↓ walk the rows and select what they reach, Home and End go to the ends, → and ← open and close a round,
+// Alt+↑ and Alt+↓ move the round or question itself, Enter goes on into its text. Delete does nothing: a key pressed by
+// mistake loses no question.
 import { canReorder, isApart } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../../app/state.ts";
 import { moveTo, placeOf } from "../question-moves.ts";
@@ -33,19 +34,27 @@ function visibleRows(rows: HTMLElement): HTMLElement[] {
   return [...rows.querySelectorAll<HTMLElement>("[data-focus]")].filter((row) => row.closest("[hidden]") === null);
 }
 
+/** The row that Tab reaches: the one with the focus, else the selected one, else its round, else the first. */
+function tabStop(rows: HTMLElement): HTMLElement | null {
+  const at = document.activeElement;
+  const isShown = (row: Element | null | undefined): boolean => row != null && row.closest("[hidden]") === null;
+  const focused = rows.contains(at) ? at?.closest(".quiz-desk-row")?.querySelector<HTMLElement>("[data-focus]") : null;
+  if (focused) return focused;
+  const current = rows.querySelector<HTMLElement>('[data-focus][aria-current="true"]');
+  if (isShown(current)) return current;
+  return rows.querySelector<HTMLElement>("[data-selected] [data-focus]") ?? rows.querySelector<HTMLElement>("[data-focus]");
+}
+
 /**
- * Makes one row the outline's Tab stop: the one with the focus, else the selected one, else its round, else the first.
+ * Makes one row the outline's Tab stop, with its "⋯" and the "Add question" of its round.
  * @param rows - the element around every row
  */
 export function syncTabStop(rows: HTMLElement): void {
-  const all = visibleRows(rows);
-  const at = document.activeElement;
-  const stop = all.find((row) => row === at || row.parentElement?.contains(at) === true) ?? all.find((row) => row.getAttribute("aria-current") === "true") ?? all.find((row) => row.closest("[data-selected]") !== null) ?? all[0];
-  for (const row of rows.querySelectorAll<HTMLElement>('[tabindex="0"]')) row.tabIndex = -1;
-  if (!stop) return;
-  stop.tabIndex = 0;
-  const more = stop.parentElement?.querySelector<HTMLElement>("[data-more]");
-  if (more) more.tabIndex = 0;
+  const stop = tabStop(rows);
+  const stops = new Set<HTMLElement | null | undefined>([stop, stop?.parentElement?.querySelector<HTMLElement>("[data-more]"), stop?.closest("[data-round-card]")?.querySelector<HTMLElement>("[data-add-question]")]);
+  // Only what changes is written: a quiz may have a thousand rows, and this follows every key pressed among them.
+  for (const one of rows.querySelectorAll<HTMLElement>('[tabindex="0"], [data-add-question]:not([tabindex])')) if (!stops.has(one)) one.tabIndex = -1;
+  for (const one of stops) if (one && one.getAttribute("tabindex") !== "0") one.tabIndex = 0;
 }
 
 /** Alt+↑ and Alt+↓: moves what the row is of by one place, where its round lets it. */

@@ -93,7 +93,9 @@ async function show(desk: Desk, target: OpenTarget): Promise<boolean> {
   let route: Route = { screen: "quiz", quiz };
   if (question !== undefined) route = { screen: "editor", quiz, question };
   else if (round !== undefined) route = { screen: "round", quiz, round };
-  const isOnShow = (): boolean => JSON.stringify(app.route) === JSON.stringify(route);
+  // The workspace on a computer shows a quiz with one of its questions selected: that quiz is on show too.
+  const isInWorkspace = (): boolean => route.screen === "quiz" && app.view.workspace !== null && "quiz" in app.route && app.route.quiz === quiz;
+  const isOnShow = (): boolean => JSON.stringify(app.route) === JSON.stringify(route) || isInWorkspace();
   if (isOnShow()) return !keeper.isPlaying();
   if (!keeper.canMove()) return false;
   // A round after a round, a question after a question: in the same history entry, as the screen's own arrows do.

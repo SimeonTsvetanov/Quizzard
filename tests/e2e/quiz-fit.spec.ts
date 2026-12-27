@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openQuiz, pubNight, root, screen, stage, type SeedFile } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // A slide never cuts its text (Moni 2026-11-25): a long answer, question or text with the answer is drawn
 // smaller until all of it is on the slide — in the editor's live preview and on the thumbnails
@@ -81,7 +82,7 @@ test("a long word of the answer is never broken over two lines: the answer is dr
   }))).toEqual({ isBroken: false, isWide: false });
   // The same on the stage, where the picture leaves the answer a narrow column.
   await page.goBack();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   const shown = stage(page).locator(".quiz-slide[data-reveal] .quiz-slide-right");
   for (let press = 0; press < 12 && !(await shown.isVisible()); press += 1) await page.keyboard.press("Space");
   await expect(shown).toHaveText("От Австралия");

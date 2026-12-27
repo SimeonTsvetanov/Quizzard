@@ -34,10 +34,12 @@ function aiItems(app: App, quiz: Quiz): SheetItem[] {
     void openAiLazily(app, kind, roundId === undefined ? {} : { roundId });
     return undefined;
   };
+  // A tiebreak with all its shootout needs can still be given more: asked for only while it is the round that is open.
+  const isTiebreakOpen = round !== undefined && isApart(round, app.env.registries.rounds) && canAddQuestion(round);
   return [
     ...(takesQuestions(app, round) ? [{ label: t("desk.aiQuestions", { name: shownRoundName(app, quiz, round) }), icon: "plus" as const, hook: "data-ai-open-questions", isWrapped: true, run: open("questions", round.id) }] : []),
     { label: t("ai.addRound"), icon: "round", hook: "data-ai-open-round", isOff: !canAddRound(quiz), run: open("round") },
-    ...(missingTiebreak(quiz, app.env.registries) > 0 ? [{ label: t("ai.addTiebreak"), icon: "tiebreak" as const, hook: "data-ai-open-tiebreak", run: open("tiebreak") }] : []),
+    ...(missingTiebreak(quiz, app.env.registries) > 0 || isTiebreakOpen ? [{ label: t("ai.addTiebreak"), icon: "tiebreak" as const, hook: "data-ai-open-tiebreak", run: open("tiebreak") }] : []),
   ];
 }
 

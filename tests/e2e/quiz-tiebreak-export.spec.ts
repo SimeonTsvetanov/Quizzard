@@ -3,6 +3,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, castName, fixedCast, switchHeroesOn } from "./support/quiz-ux.ts";
+import { pressExport, tool } from "./support/quiz-desk.ts";
 
 // The whole tiebreak (TIEBREAK-PLAN TB-09). The exported one-file quiz, played from disk with the network off and the
 // heroes on: two teams level on first place, the opening's march in the room's window, numbers typed on the host's
@@ -45,7 +46,7 @@ async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   const download = page.waitForEvent("download");
-  await root(page).locator("[data-export]").click();
+  await pressExport(page);
   const path = testInfo.outputPath("Tiebreak to go.html");
   await (await download).saveAs(path);
   return path;
@@ -185,7 +186,7 @@ async function toBoard(page: Page, game: object): Promise<void> {
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");

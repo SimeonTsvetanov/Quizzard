@@ -12,8 +12,9 @@ import { deskBar } from "./bar.ts";
 import { body } from "./body.ts";
 import type { Desk } from "./desk.ts";
 import { deskNotes } from "./notes.ts";
+import { isGuided } from "../editor-guide.ts";
 import { outline } from "./outline.ts";
-import { selectedRound, settleSelection } from "./selection.ts";
+import { selectedRound, settleSelection, unfoldedRounds } from "./selection.ts";
 
 /** The question a focus asks for, whose row must be in sight for it: `[data-focus="question:ID"]`. */
 const QUESTION_FOCUS = /^\[data-focus="question:(.+)"\]$/;
@@ -27,10 +28,10 @@ function openRounds({ app, openRounds: open }: Desk, focus: string | undefined):
   if (round) open.add(round.id);
 }
 
-/** Puts the focus where a move asked for it: "Add question" is the selected round's own, everything else the first match. */
+/** Puts the focus where a move asked for it: "Add question" is the round's own, in its form or else at the end of its rows. */
 function placeFocus(app: App, element: HTMLElement, focus: string): void {
   const { headerActions, headerTitle } = app.context.slots;
-  const own = focus === "[data-add-question]" ? element.querySelector<HTMLElement>(`[data-selected] ${focus}, [data-round-add]`) : null;
+  const own = focus === "[data-add-question]" ? (element.querySelector<HTMLElement>("[data-round-add]") ?? element.querySelector<HTMLElement>(`[data-selected] ${focus}`)) : null;
   const target = own ?? [element, headerActions, headerTitle].map((place) => place?.querySelector<HTMLElement>(focus)).find((found) => found != null);
   target?.focus();
   if (app.view.selectNext && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.select();
@@ -46,8 +47,10 @@ export function workspaceScreen(app: App, quiz: Quiz): HTMLElement {
   const controller = new AbortController();
   const { lang } = app;
   settleSelection(app, quiz);
+  // The guided start is over once its question was left: from then on the quiz's other tips may show.
+  if (app.route.screen !== "editor" || !isGuided(app, app.route.question)) app.view.guided = null;
   const desk: Desk = {
-    app, signal: AbortSignal.any([controller.signal, app.signal]), openRounds: new Set(), openRow: null, refreshWindow: null,
+    app, signal: AbortSignal.any([controller.signal, app.signal]), openRounds: unfoldedRounds(quiz.id), openRow: null, refreshWindow: null,
     follow() {
       bar.update();
       rounds.update();

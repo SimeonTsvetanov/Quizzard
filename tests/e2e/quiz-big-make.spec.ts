@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dialog, fence, field, make, noPictures } from "./support/ai.ts";
 import { axe, focused, longRound, openQuiz, pubNight, root, screen, unfinishedNight, type SeedFile } from "./support/quiz-ux.ts";
+import { desk, quizPage, tool } from "./support/quiz-desk.ts";
 
 // Making a quiz on a big screen (UX audit of 0.58.4, 2026-12-11, package Q2): the keyboard gets past the rounds and the
 // card buttons in a few steps (A-02) and keeps its place after Enter in a name (A-03); the chosen segment is clear in both
@@ -51,15 +52,15 @@ async function contrastOf(front: Locator, back: Locator): Promise<number> {
   }, other);
 }
 
-test.describe("making a quiz with a keyboard (1440 × 900)", () => {
+test.describe("making a quiz with a keyboard (1000 × 900: the steps)", () => {
   test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 900 });
   });
 
   test("“Skip to the questions” leads from the quiz's head to the open round's first question; a card's buttons are one Tab stop (A-02)", async ({ page }) => {
     await openQuiz(page, fiveRounds());
     const firstQuestion = root(page).locator('[data-focus="question:q1-1"]');
-    await root(page).locator("[data-quiz-name]").focus();
+    await tool(page).locator("[data-quiz-name]").focus();
     // Before: 51 Tabs over the rounds' rows and every card button; now each toolbar is one stop.
     expect(await tabsTo(page, firstQuestion)).toBeLessThanOrEqual(30);
     // The skip link: right after the screen's title, out of sight until it has the focus.
@@ -91,7 +92,7 @@ test.describe("making a quiz with a keyboard (1440 × 900)", () => {
 
   test("Enter in the quiz's or a round's name keeps the focus there; the round's name is saved (A-03)", async ({ page }) => {
     await openQuiz(page);
-    const name = root(page).locator("[data-quiz-name]");
+    const name = tool(page).locator("[data-quiz-name]");
     await name.click();
     await name.fill("Pub night 2");
     await page.keyboard.press("Enter");
@@ -107,9 +108,9 @@ test.describe("making a quiz with a keyboard (1440 × 900)", () => {
   });
 });
 
-test.describe("what the editor says (1440 × 900)", () => {
+test.describe("what the editor says (1000 × 900: the steps)", () => {
   test.beforeEach(async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 900 });
   });
 
   test("the chosen “Cards / List” segment stands out from its track by 3:1 or more, light and dark (A-04)", async ({ page }) => {
@@ -210,7 +211,7 @@ test.describe("an AI answer read honestly (1440 × 900)", () => {
     const tiebreak = [88, 1989, 206, 1971, 1233].map((number, n) => ({ q: `How many ${String(n)}?`, number }));
     await field(page).fill(fence({ name: "Long night", rounds: [{ name: "One", seconds: 3600, questions: [1, 2, 3].map(question) }], tiebreak: [...tiebreak, { q: "", number: 5 }] }));
     await make(page).click();
-    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(quizPage(page)).toBeVisible();
     const note = root(page).locator("[data-adjusted]");
     await expect(note).toContainText("1 time set within 5 to 600 seconds");
     await expect(note).toHaveAttribute("role", "note");
@@ -221,16 +222,16 @@ test.describe("an AI answer read honestly (1440 × 900)", () => {
 });
 
 test.describe("a big screen is used (A-11)", () => {
-  test("at 1920 × 1080 the quiz takes more than 960 px and a long round shows four cards across; 1280 and narrower keep their layout", async ({ page }) => {
+  test("at 1920 × 1080 a quiz is the workspace, edge to edge and as tall as the window; 1024 and narrower keep the steps in 960 px", async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await openQuiz(page, longRound(12));
     const main = page.locator("main");
-    expect((await main.boundingBox())?.width ?? 0).toBeGreaterThan(1400);
-    const tops = await root(page).locator(".quiz-qcard").evaluateAll((cards) => cards.map((card) => (card as HTMLElement).offsetTop)); // the layout's place, not the cards' entrance on its way
-    expect(tops.filter((top) => top === tops[0]).length).toBeGreaterThanOrEqual(4);
-    await page.setViewportSize({ width: 1024, height: 768 });
-    expect((await main.boundingBox())?.width ?? 0).toBeLessThanOrEqual(960);
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    expect((await main.boundingBox())?.width ?? 0).toBeGreaterThan(1800);
+    await expect(desk(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
     await axe(page, "the quiz at 1920");
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(desk(page)).toHaveCount(0);
+    expect((await main.boundingBox())?.width ?? 0).toBeLessThanOrEqual(960);
   });
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, switchHeroesOn } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The stage at every size: the audit of 0.58.4 (docs/research/UX-AUDIT-2026-12-11.md, reports C, D and E) and Moni's
 // rules of 2026-12-11 (LEARNINGS): a button never shows a cut label (its mark alone, its words its name); a list taller
@@ -68,7 +69,7 @@ async function playSaved(page: Page, { count, name = shortName, lang = "en", her
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, name, level)) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
@@ -283,7 +284,7 @@ test("a game opened again: the strip covers neither the slide's top line nor a c
   await jumpTo(page, /^question/);
   await page.locator('.qp-bar [data-control="exit"]').click();
   await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   const strip = page.locator("[data-undo-strip]");
   await expect(strip).toContainText("Continuing your last game");
   await settle(page);
@@ -314,7 +315,7 @@ test("played alone, a long score list is a stop of its own and shows its last ro
   await putInLibrary(page, [{ format: "quizzard-quiz", version: 1, media: [], quiz: { id: "alone", name: "Alone", createdAt: "2026-12-11T10:00:00.000Z", updatedAt: "2026-12-11T10:00:00.000Z", language: "en", settings: { teams: 1 }, rounds: [{ id: "r1", kind: "standard", name: "Planets", defaults: DEFAULTS, questions }] } }]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await jumpTo(page, /^score/);
   const rows = shown(page).locator(".qp-solo-rows");

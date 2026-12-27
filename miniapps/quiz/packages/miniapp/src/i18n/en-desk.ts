@@ -44,6 +44,7 @@ export const enDesk = {
     mediaSize: "Its pictures, sounds and videos: {{size}}",
     credits: "Credits",
     duplicated: "Copied as question {{n}}",
+    exportTip: "“⋯” → “Export” makes one file of the quiz to keep or send.",
     short: { open: "Open", choice: "Choice", trueFalse: "True / false", number: "Number" },
   },
 } as const;

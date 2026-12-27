@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Locator, type Page } from "@playwright/test";
 import { openQuiz, root, screen } from "./support/quiz-ux.ts";
+import { fromMenu, useSteps } from "./support/quiz-desk.ts";
 
 // The browser's or the phone's Back closes the top-most open layer — the menu, a sheet, an alert — and nothing else
 // (audit 2026-12-11 F-19, DECISIONS 2026-12-11; app/src/router/layers.ts). The route, the scroll and the tool's state
@@ -341,6 +342,7 @@ test("inside Teams: Back closes the menu and an alert of the tool; the names typ
 
 test("in the quiz creator: Back closes the shell's layers without drawing the screen again; its own Back still walks its screens", async ({ page }) => {
   test.setTimeout(60_000);
+  await useSteps(page); // screen by screen; the workspace's one Back: quiz-desk-back.spec.ts
   await openQuiz(page);
   const toolDepth = (): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
   const card = root(page).locator('[data-focus="question:q1"]');
@@ -361,14 +363,14 @@ test("in the quiz creator: Back closes the shell's layers without drawing the sc
   await expect(editor).toHaveCount(0);
   await expect(card).toBeFocused();
   // An alert of the tool through the shell: Back is Cancel, the round keeps its questions, the focus its button.
-  const trash = root(page).locator('.quiz-round-tools [data-round-action="delete"]');
-  await trash.click();
+  const more = root(page).locator('.quiz-round-tools [data-round-action="more"]');
+  await fromMenu(root(page).locator(".quiz-round-tools"), "data-delete");
   await expect(alert(page)).toContainText("Delete “History”?");
   const before = await toolDepth();
   await page.goBack();
   await expect(alert(page)).toHaveCount(0);
   await expect(root(page).locator("[data-question]")).toHaveCount(3);
-  await expect(trash).toBeFocused();
+  await expect(more).toBeFocused();
   expect(await toolDepth()).toBe(before);
   await page.goBack();
   await expect.poll(toolDepth).toBe(before - 1);

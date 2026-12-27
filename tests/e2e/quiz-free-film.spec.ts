@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { fakeFilm } from "./support/commons.ts";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { chooseCards, root, screen, stored } from "./support/quiz-ux.ts";
+import { chooseCards, root, stored } from "./support/quiz-ux.ts";
+import { fromMenu, openQuizTool, quizPage } from "./support/quiz-desk.ts";
 
 // Agents, step 2 (docs/agents/media SPEC §6, PLAN MD-11): a question that names a free film gets it from Wikimedia Commons
 // when its quiz is opened — the 480p WebM, cut and turned into an MP4 by the browser's own encoders, credited — and in a
@@ -33,7 +34,7 @@ async function openQuiz(page: Page): Promise<void> {
   await putInLibrary(page, [filmQuiz]);
   await page.reload();
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 }
 
 /** What the library holds of the quiz. */
@@ -69,15 +70,14 @@ test("a free film is fetched, cut to its part and turned into an MP4 that plays,
   expect(asked.map((address) => new URL(address).pathname.split("/").at(-1))).toEqual(["api.php", "Saturn_V_launch.webm.480p.vp9.webm"]);
   expect(violations).toEqual([]);
 
-  await root(page).locator("[data-quiz-more] > summary").click();
-  await root(page).locator("[data-credits-open]").click();
+  await openQuizTool(page, "credits");
+  await page.locator("[data-credits-open]").click();
   const credits = root(page).getByRole("dialog", { name: "Credits" });
   await expect(credits.locator("[data-credits] > li p")).toHaveText(["“Saturn V launch” by Jane Doe", "CC BY-SA 4.0 · Wikimedia Commons", "cut to 0:01–0:03"]);
   await page.keyboard.press("Escape");
 
   await root(page).locator('[data-focus="round:r1"]').click();
-  await root(page).locator('[data-question="q1"] [data-more]').click();
-  await root(page).locator("[data-sheet] [data-preview]").click();
+  await fromMenu(root(page).locator('[data-question="q1"]'), "data-preview");
   const video = root(page).locator("[data-preview-slide] video");
   await expect(video).toHaveCount(1);
   await root(page).locator("[data-preview-slide] [data-clip-toggle]").click();

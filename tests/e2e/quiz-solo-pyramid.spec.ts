@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // The Golden pyramid played alone (docs/quiz-creator/SOLO-SPEC.md §8, SOLO-PLAN SP-02), on a phone and a desktop: a field
 // under each question opens a window with one numbered field per answer; Enter goes through them and closes after the
@@ -49,7 +50,7 @@ async function play(page: Page, quiz: object): Promise<void> {
   await putInLibrary(page, [quiz]);
   await page.reload();
   await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
-  await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+  await tool(page).locator("[data-play-quiz]").click();
   await nextTo(page, "pyramid");
 }
 

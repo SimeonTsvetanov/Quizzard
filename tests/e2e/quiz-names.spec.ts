@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { switchHeroesOn } from "./support/quiz-ux.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Long team names (TB-11, DECISIONS 2026-12-01): every default hero name reads in full on every screen of the
 // player that names the teams — the teams list (its fields), score entry, the break's standings, the board and its
@@ -48,7 +49,7 @@ async function playSaved(page: Page, count: number): Promise<void> {
   await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count)) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");

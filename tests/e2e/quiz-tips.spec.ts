@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { axe, chooseCards, createNewQuiz, focused, newQuizWindow, openQuiz, root, screen, stage } from "./support/quiz-ux.ts";
 import { seenTips, showTips, tip } from "./support/tips.ts";
+import { backToLibrary, fromMenu, isDesk, tool } from "./support/quiz-desk.ts";
 
 // The wizard's tips (DESIGN-2026-12-05 §5 #7, #9; quiz creator screens/tips.ts): bubbles at first-run moments
 // (an empty "Your quizzes", the stage, the guided start's hand-over — DECISIONS 2026-12-13) and three tips in context
@@ -78,17 +79,19 @@ test("TV, Export and Undo tips show once each in context; Help's “Show the tip
   await expect(tip(page, "export")).toHaveCount(0); // one tip at a time
   await fitsTheWindow(page, "tv");
   await tip(page, "tv").getByRole("button", { name: "Close the tip" }).click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await expect(tool(page).locator("[data-play-quiz]")).toBeFocused();
   // The next visit of the quiz: the Export tip, and the TV tip no more.
-  await root(page).locator("[data-up]").first().click();
+  await backToLibrary(page);
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(tip(page, "export")).toHaveText("“Export” makes one file of the quiz to keep or send.");
+  // In the workspace Export is a line of the bar's "⋯".
+  await expect(tip(page, "export")).toHaveText(isDesk(page) ? "“⋯” → “Export” makes one file of the quiz to keep or send." : "“Export” makes one file of the quiz to keep or send.");
   await expect(tip(page, "tv")).toHaveCount(0);
   // The first delete with Undo says what Undo is for; the next one does not.
   await root(page).locator('[data-focus="round:r1"]').click();
-  await root(page).getByRole("button", { name: "Delete question 1" }).first().click();
+  const firstQuestion = root(page).locator("[data-question]").first();
+  await fromMenu(firstQuestion, "data-delete");
   await expect(page.locator("[data-toasts]")).toContainText("Question 1 deleted. Deleted by mistake? Press “Undo”.");
-  await root(page).getByRole("button", { name: "Delete question 1" }).first().click();
+  await fromMenu(firstQuestion, "data-delete");
   await expect(page.locator("[data-toasts]")).toContainText("Question 1 deleted");
   await expect(page.locator("[data-toasts]")).not.toContainText("by mistake");
   expect(await seenTips(page)).toEqual(["library", "tv", "export", "undo"]);
@@ -142,8 +145,8 @@ for (const [lang, words] of [
     expect(await lineCount(page, "ready")).toBeLessThanOrEqual(2);
   });
 
-  test(`${lang}: at 1280 px the hand-over speaks of “${words.add}” — the round is open beside the rounds`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test(`${lang}: at 1000 px the hand-over speaks of “${words.add}” — the round is open beside the rounds`, async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto(`./?lang=${lang}#/quiz`);
     await root(page).locator("[data-new-quiz]").first().click();
     await newQuizWindow(page).locator("[data-new-quiz-create]").click();
@@ -158,6 +161,7 @@ for (const [lang, words] of [
 }
 
 test("the hand-over hint covers neither Play nor the round's card, and goes on a tap elsewhere; axe light and dark", async ({ page }) => {
+  if (isDesk(page)) await page.setViewportSize({ width: 1000, height: 1000 }); // the workspace has no hand-over: Play is beside the question (quiz-desk-guide.spec.ts)
   await page.goto("./#/quiz");
   await root(page).locator("[data-new-quiz]").first().click();
   await newQuizWindow(page).locator("[data-new-quiz-create]").click();
@@ -171,7 +175,7 @@ test("the hand-over hint covers neither Play nor the round's card, and goes on a
   await axe(page, "hand-over, light");
   await page.emulateMedia({ colorScheme: "dark" });
   await axe(page, "hand-over, dark");
-  await root(page).locator("[data-total-rounds]").click();
+  await tool(page).locator("[data-total-rounds]").click();
   await expect(tip(page, "ready")).toHaveCount(0);
 });
 

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, fixedCast, switchHeroesOn } from "./support/quiz-ux.ts";
 import { MASCOTS, isHeroId } from "../../miniapps/quiz/packages/player/src/mascots.ts";
+import { tool } from "./support/quiz-desk.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md): the main side's seams and the menu switch (H-06).
 // Every view on a live stage or a preview is marked `data-hero-mode` while the heroes are on and loaded:
@@ -47,7 +48,7 @@ async function play(page: Page, game?: object, { quiz = QUIZ, random = false }: 
   if (game) await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${quiz.quiz.id}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
 }
 

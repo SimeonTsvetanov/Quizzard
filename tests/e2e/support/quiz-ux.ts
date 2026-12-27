@@ -4,6 +4,7 @@ import { expect, type BrowserContext, type Locator, type Page } from "@playwrigh
 import AxeBuilder from "@axe-core/playwright";
 import { firstTeams } from "../../../miniapps/quiz/packages/player/src/game/create.ts";
 import { putInLibrary } from "./quiz-db.ts";
+import { addQuestion, isDesk, quizPage, tool } from "./quiz-desk.ts";
 
 // What the quiz creator's UX specs share (docs/quiz-creator/UX-REVIEW-2026-11-24.md): a quiz put
 // straight into the creator's IndexedDB library, and the locators of its screens and of the player.
@@ -177,7 +178,7 @@ export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise
   await seed(page, file);
   await root(page).locator(".quiz-card-open").first().click();
   // Play, or — while nothing is finished — the line that stands in its place (Top 10 #4).
-  await expect(root(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
+  await expect(tool(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
 /** The "New quiz" window (screens/new-quiz-window.ts, DECISIONS 2026-12-13). */
@@ -206,9 +207,13 @@ export async function createNewQuiz(page: Page, name?: string, kind = "standard"
   await expect(kindQuestion(page)).toBeFocused();
   await newQuizWindow(page).locator(`[data-pick-${kind}]`).click();
   await expect(newQuizWindow(page)).toHaveCount(0);
-  const skip = screen(page, "editor").locator("[data-guide-skip]");
-  await expect(screen(page, "round").or(skip)).toBeVisible();
-  if (await skip.isVisible()) await skipGuidedQuestion(page);
+  // The guided start opens a first question: the simple form has "Skip for now", the workspace the round beside it.
+  const guided = screen(page, "editor");
+  await expect(screen(page, "round").or(guided)).toBeVisible();
+  if (await guided.isVisible()) {
+    if (isDesk(page)) await root(page).locator('[data-focus^="round:"]').first().click();
+    else await skipGuidedQuestion(page);
+  }
   await expect(screen(page, "round")).toBeVisible();
 }
 
@@ -219,9 +224,9 @@ export async function createNewQuiz(page: Page, name?: string, kind = "standard"
  */
 async function skipGuidedQuestion(page: Page): Promise<void> {
   await screen(page, "editor").locator("[data-guide-skip]").click();
-  await expect(screen(page, "quiz")).toBeVisible();
-  await root(page).locator("[data-play-hint]").click();
-  await expect(root(page).locator("[data-add-question]")).toBeFocused();
+  await expect(quizPage(page)).toBeVisible();
+  await tool(page).locator("[data-play-hint]").click();
+  await expect(addQuestion(page)).toBeFocused();
 }
 
 /**
@@ -234,7 +239,7 @@ export async function newQuizPage(page: Page): Promise<void> {
   await newQuizWindow(page).locator("[data-new-quiz-create]").click();
   await expect(kindQuestion(page)).toBeFocused();
   await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await expect(newQuizWindow(page)).toHaveCount(0);
 }
 
@@ -246,7 +251,7 @@ export async function newQuizPage(page: Page): Promise<void> {
  */
 export async function newQuizFirstQuestion(page: Page): Promise<void> {
   await createNewQuiz(page);
-  await root(page).locator("[data-add-question]").click();
+  await addQuestion(page).click();
   await expect(screen(page, "editor")).toBeVisible();
   await expect(root(page).locator("[data-prompt]")).toBeFocused();
 }
@@ -276,7 +281,7 @@ export async function openQuizAgain(page: Page, file: SeedFile): Promise<void> {
  */
 export async function play(page: Page, file: SeedFile = pubNight()): Promise<void> {
   await openQuiz(page, file);
-  await root(page).locator("[data-play-quiz]").click();
+  await tool(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
 }
 

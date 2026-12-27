@@ -1,11 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { control, focused, kindQuestion, longRound, openQuiz, pubNight, root, screen, stage, view } from "./support/quiz-ux.ts";
+import { quizPage, tool } from "./support/quiz-desk.ts";
 
 // Back and symmetry on every window size (owner, 2026-11-24). Back — the browser's, `history.back()`
 // as Android sends it, the in-app link, Escape in a dialog, the header's arrow — lands where a person
 // expects, with the focus on the thing they came from. And the main rows are symmetric to the pixel:
 // equal buttons in a row, equal page margins left and right, dialogs in the middle of a wide screen.
-const SIZES = [[360, 740], [412, 915], [800, 1100], [1280, 860], [1920, 1080]] as const;
+// The steps' widths; Back in the workspace: quiz-desk-back.spec.ts.
+const SIZES = [[360, 740], [412, 915], [800, 1100], [1090, 860]] as const;
 const headerBack = (page: Page): Locator => page.getByRole("banner").getByRole("button", { name: "Back", exact: true });
 const box = async (target: Locator): Promise<{ x: number; y: number; width: number; height: number }> => (await target.boundingBox()) ?? { x: -1, y: -1, width: -1, height: -1 };
 const sizes = (targets: Locator): Promise<string[]> => targets.evaluateAll((list) => list.filter((one) => (one as HTMLElement).checkVisibility()).map((one) => `${String((one as HTMLElement).offsetWidth)}×${String((one as HTMLElement).offsetHeight)}@${String(Math.round(one.getBoundingClientRect().top))}`));
@@ -54,8 +56,9 @@ for (const [width, height] of SIZES) {
       await page.keyboard.press("Escape");
       await expect(root(page).locator("[data-sheet]")).toHaveCount(0);
       await expect(more).toBeFocused();
-      const trash = root(page).locator('.quiz-round-tools [data-round-action="delete"]');
+      const trash = root(page).locator('.quiz-round-tools [data-round-action="more"]');
       await trash.click();
+      await root(page).locator("[data-sheet] [data-delete]").click();
       await expect(page.getByRole("alertdialog")).toContainText("Delete “History”?");
       if (isWide) expect(await offCentre(page.getByRole("alertdialog"))).toBeLessThanOrEqual(1);
       await page.keyboard.press("Escape");
@@ -94,7 +97,7 @@ for (const [width, height] of SIZES) {
       await expect.poll(toolDepth).toBe(1);
       await root(page).locator("[data-new-quiz-create]").click();
       await root(page).locator("dialog[data-new-quiz-window]").getByRole("button", { name: "Close" }).click();
-      await expect(screen(page, "quiz")).toBeVisible();
+      await expect(quizPage(page)).toBeVisible();
       await expect.poll(toolDepth).toBe(1);
       await page.goBack();
       await expect(screen(page, "library")).toBeVisible();
@@ -141,7 +144,7 @@ for (const [width, height] of SIZES) {
     test("Back in the player: the browser's Back, the leave button, Escape in every dialog", async ({ page }) => {
       test.setTimeout(90_000);
       await openQuiz(page);
-      const playButton = root(page).locator("[data-play-quiz]");
+      const playButton = tool(page).locator("[data-play-quiz]");
       for (const leave of [() => page.goBack(), () => page.evaluate(() => { history.back(); }), () => control(page, "exit").click()]) {
         await playButton.click();
         await expect(view(page, "title")).toBeVisible();
@@ -190,7 +193,7 @@ for (const [width, height] of SIZES) {
       await openQuiz(page);
       await settled(page);
       // The quiz: Preview and Export are twins; the rows of a round card's buttons are equal; the page has equal margins.
-      expect(new Set(await sizes(root(page).locator("[data-preview-quiz], [data-export]"))).size).toBe(1);
+      expect(new Set(await sizes(tool(page).locator("[data-preview-quiz], [data-export]"))).size).toBe(1);
       expect(new Set(await sizes(root(page).locator('[data-round-card="r1"] [data-card-actions] button'))).size).toBe(1);
       const frame = await box(root(page).locator(".quiz-screen"));
       expect(Math.abs(frame.x - (width - (frame.x + frame.width)))).toBeLessThanOrEqual(1);
@@ -232,7 +235,7 @@ for (const [width, height] of SIZES) {
       // Play: the bar's ends are equally far from the window's edges.
       await page.keyboard.press("Escape");
       if (!isWide) await root(page).locator("[data-up]:visible").first().click();
-      await root(page).locator("[data-play-quiz]").click();
+      await tool(page).locator("[data-play-quiz]").click();
       await root(page).locator("[data-unfinished-go]").click(); // one question of this quiz is unfinished: Play asks first
       await expect(view(page, "title")).toBeVisible();
       const bar = await page.locator(".qp-bar button:visible").evaluateAll((list) => list.map((button) => { const rect = button.getBoundingClientRect(); return { left: Math.round(rect.left), right: Math.round(rect.right), height: Math.round(rect.height), top: Math.round(rect.top) }; }));
@@ -263,7 +266,7 @@ async function openQuizWith(page: Page): Promise<void> {
 test("the page keeps equal margins and no sideways scroll with a quiz named in 80 Bulgarian characters", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openQuiz(page, pubNight({ name: "Куиз вечер в кръчмата „При Мони“ — голямото есенно издание за 2026 година!!" }));
-  const name = root(page).locator("[data-quiz-name]");
+  const name = tool(page).locator("[data-quiz-name]");
   // The whole name is on show: the field grew instead of hiding it (UX review S7).
   expect(await name.evaluate((field: HTMLTextAreaElement) => field.scrollHeight - field.clientHeight)).toBeLessThanOrEqual(1);
   expect(await name.evaluate((field: HTMLTextAreaElement) => field.scrollWidth - field.clientWidth)).toBeLessThanOrEqual(1);

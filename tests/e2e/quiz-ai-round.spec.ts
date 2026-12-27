@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { copyPrompt, dialog, fence, field, make, noPictures } from "./support/ai.ts";
 import { type SeedFile, type SeedRound, axe, openQuiz, pubNight, root, stored, undoToast } from "./support/quiz-ux.ts";
+import { openAi } from "./support/quiz-desk.ts";
 
 // "Add a round with AI" (DECISIONS 2026-12-13): in a quiz made by hand, one round of the kind chosen — its settings
 // shown by kind — and, every time, 3 more tiebreak questions after the quiz's own. Undo takes back the round and
@@ -54,7 +55,7 @@ async function choose(page: Page, kind: string): Promise<void> {
 
 /** Opens "Add a round with AI" in the open quiz. */
 async function openRoundJob(page: Page): Promise<void> {
-  await root(page).locator("[data-ai-open-round]").click();
+  await openAi(page, "round");
   await expect(dialog(page).locator("h2")).toHaveText("Add a round with AI");
 }
 

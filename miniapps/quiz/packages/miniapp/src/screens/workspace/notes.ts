@@ -9,12 +9,13 @@ import { tipBubble } from "../tips.ts";
 import { waitedFor } from "../waiting.ts";
 import { wantedLine } from "../wanted-lines.ts";
 import type { DeskPart } from "./desk.ts";
+import { focusHook } from "./focus-hook.ts";
 
 /** One tip a visit, about what the bar holds: first how to play on a TV, at the next visit what Export makes. */
 function barTip(app: App): HTMLElement | null {
   const { headerActions } = app.context.slots;
   const at = (hook: string) => () => headerActions.querySelector<HTMLElement>(hook);
-  return tipBubble(app, "tv", { focusAfter: at("[data-play-quiz]") }) ?? tipBubble(app, "export", { focusAfter: at("[data-quiz-more]") });
+  return tipBubble(app, "tv", { focusAfter: at("[data-play-quiz]") }) ?? tipBubble(app, "export", { focusAfter: at("[data-quiz-more]"), words: "desk.exportTip" });
 }
 
 /** The files the quiz waits for, as one string: another one means another line. */
@@ -38,7 +39,11 @@ export function deskNotes(app: App): DeskPart {
     if (!quiz) return;
     // Drawn anew only when it says something else, so its buttons keep the focus.
     const now = `${waiting(app)}|${app.view.adjusted?.text ?? ""}`;
-    if (now !== shown) lines.replaceChildren(...[adjustedNote(app, quiz), wantedLine(app, quiz)].filter((line) => line !== null));
+    if (now !== shown) {
+      const focus = focusHook(lines);
+      lines.replaceChildren(...[adjustedNote(app, quiz), wantedLine(app, quiz)].filter((line) => line !== null));
+      if (focus !== null) lines.querySelector<HTMLElement>(focus)?.focus();
+    }
     shown = now;
     if (hasTipped || app.view.guided !== null || !canPlay(quiz, app.env.registries)) return;
     hasTipped = true;
