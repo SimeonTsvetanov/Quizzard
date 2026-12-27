@@ -41,6 +41,10 @@ export interface HostWords {
   readonly allAnswered: string;
   /** The bar's main button once every team has answered. */
   readonly closeQuestion: string;
+  /** The same button where it ends a round whose earlier answers are still open. */
+  readonly closeRound: string;
+  /** Over the bar once the time of that round's last question is up: what the game waits for. */
+  readonly stillOpen: string;
   /** Leaving the lobby asks first. */
   readonly closeTitle: string;
   /** …with no team in. */

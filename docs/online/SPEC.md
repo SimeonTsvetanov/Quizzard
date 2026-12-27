@@ -53,7 +53,8 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   kind: options to tap (`choice`, `trueFalse`), a text or number field (`open`, `number`), a digit (`digit`, the
   Safe), one field per answer (`list`, the Golden pyramid — the window of SOLO-SPEC §8). Until the host leaves
   the round's questions a team can answer and change every question of the round already shown, also one whose time is
-  up (Moni 2026-12-25, on since 2026-12-27; [EARLIER-ANSWERS.md](EARLIER-ANSWERS.md)); then the round is final. The
+  up (Moni 2026-12-25, on since 2026-12-27; [EARLIER-ANSWERS.md](EARLIER-ANSWERS.md)); then the round is final. A game
+  that goes on by itself stays on the round's last question until the host closes the round. The
   Golden pyramid is one screen and is final when its clock ends. No answer is a wrong answer. Pictures, audio and video
   stay on the big screen.
 - **O4 · The right answers never reach a phone before the reveal.** The room gets a question without its answer;

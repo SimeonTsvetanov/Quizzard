@@ -6,6 +6,8 @@
 export { withLocks, withSoloPoints, soloMark, scoreIndex } from "./game/solo-step.ts";
 export { answersOf, cleanGiven, soloQuiz, withSolo, type PlacedQuestion, type SoloQuiz } from "./game/solo.ts";
 export { screenKinds, type ScreenKind } from "./game/kinds.ts";
+// Where the next step would lead, so the online host knows when it leaves the round (EARLIER-ANSWERS E3).
+export { peekNext } from "./game/step.ts";
 // The core's round points, so the online host reads one question's share of a round the way a game alone counts it; and
 // one question's marks, so it tells each phone "right", "wrong" or "wait" the way a game alone judges it.
 export { questionMarks, scoreEntryOf, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";

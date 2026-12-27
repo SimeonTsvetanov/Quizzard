@@ -156,3 +156,11 @@
     }
   }
 }
+
+/* "Time is up" while the phones may still answer stays until the host moves on (EARLIER-ANSWERS E3): under the row, so it
+   covers no team's name or tick. */
+.qp-canvas:has(.qp-answered:not([hidden])) > .qp-cue[data-status="done"] {
+  inset-block-end: 8px;
+  padding: 5px 28px 6px;
+  font-size: max(28px, var(--qp-least));
+}

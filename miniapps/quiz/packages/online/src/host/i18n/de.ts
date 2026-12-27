@@ -23,6 +23,8 @@ export const DE: HostWords = {
   answeredOf: "von {total} haben geantwortet",
   allAnswered: "Alle haben geantwortet",
   closeQuestion: "Frage schließen",
+  closeRound: "Runde schließen",
+  stillOpen: "Die Teams können ihre Antworten noch ändern, bis du die Runde schließt.",
   closeTitle: "Den Raum schließen?",
   closeNone: "Noch ist kein Team drin. Der Raum wird geschlossen und seine PIN gilt nicht mehr.",
   closeOne: "1 Team ist drin. Sein Handy zeigt, dass der Raum geschlossen ist, und sein Name wird gelöscht.",

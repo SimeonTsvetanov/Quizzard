@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { control } from "../e2e/support/quiz-ux.ts";
 import { answerField, expectSaved, saveLine } from "./support/answer-page.ts";
+import { axeFindings } from "./support/host.ts";
 import { joinTitle } from "./support/join-page.ts";
 import { markRow, toMarking } from "./support/marking.ts";
 import { gameQuiz, roundPoints, startGame, toAsked } from "./support/real-game.ts";
@@ -8,22 +9,33 @@ import { backButton, chip, handedLine, openChip, words } from "./support/round-p
 
 // The edges of an open round (docs/online/EARLIER-ANSWERS.md E3, E4), with a real host page, the real local room and two
 // real phones: a question whose own time ran out still takes an answer; a phone reloaded on an earlier question comes back
-// with its answers; the last answer typed as the host ends the round either counts on both sides or on neither.
+// with its answers; the last answer typed as the host ends the round either counts on both sides or on neither; and in a
+// round that goes on by itself the last question stays after its time, until the host closes the round.
 
 const QUIZ_ID = "online-earlier-edges";
 const SAVED = "Saved. You can change it until the round ends.";
 const NORWAY = "What is the capital of Norway?";
 const ITALY = "What is the capital of Italy?";
-const QUIZ = gameQuiz(QUIZ_ID, [{
+const SPAIN = "What is the capital of Spain?";
+const CHILE = "What is the capital of Chile?";
+const BY_HAND = {
   // Moved on by hand: the host starts the timer, and the time running out leaves the question on the big screen.
   id: "r1", kind: "standard", name: "Capitals", manualAdvance: true, defaults: { seconds: 5, points: { value: 1 }, questionKind: "text", answerType: "open" },
   questions: [
     { id: "q1", kind: "text", prompt: NORWAY, answer: { type: "open", text: "Oslo" } },
     { id: "q2", kind: "text", prompt: ITALY, answer: { type: "open", text: "Rome" }, seconds: 120 },
   ],
-}]);
+};
+const BY_ITSELF = {
+  id: "r2", kind: "standard", name: "More capitals", defaults: { seconds: 4, points: { value: 1 }, questionKind: "text", answerType: "open" },
+  questions: [
+    { id: "q3", kind: "text", prompt: SPAIN, answer: { type: "open", text: "Madrid" } },
+    { id: "q4", kind: "text", prompt: CHILE, answer: { type: "open", text: "Santiago" } },
+  ],
+};
+const QUIZ = gameQuiz(QUIZ_ID, [BY_HAND, BY_ITSELF]);
 
-test("a question answered after its time, a phone reloaded on an earlier one, and the last words typed as the round ends", async ({ page, browser, baseURL }) => {
+test("a question answered after its time, a phone reloaded on an earlier one, the last words typed as the round ends, and a round that goes on by itself", async ({ page, browser, baseURL }) => {
   test.setTimeout(120_000);
   const { owls, lions, close } = await startGame(page, browser, baseURL ?? "", QUIZ);
   try {
@@ -72,6 +84,31 @@ test("a question answered after its time, a phone reloaded on an earlier one, an
         await control(page, "next").click();
         return roundPoints(page, QUIZ_ID, "r1");
       }, { timeout: 20_000, intervals: [500] }).toEqual({ Owls: isIn ? 2 : 1, Lions: 1 });
+    });
+
+    const next = control(page, "next");
+    const note = page.locator("[data-round-note]");
+    await test.step("a round that goes on by itself: from question to question, and the last one waits for the host", async () => {
+      await toAsked(page, owls, SPAIN);
+      await expect(note).toBeEmpty();
+      // No press: the time of the first question brings the second.
+      await expect(words(owls)).toHaveText(CHILE, { timeout: 20_000 });
+      await expect(note).toHaveText("Teams can still change their answers until you close the round.", { timeout: 20_000 });
+      await expect(next).toHaveAccessibleName("Close the round");
+      expect(await axeFindings(page)).toEqual([]);
+      await expect(saveLine(owls)).toHaveText("Time is up for this question. You can still answer until the round ends.");
+    });
+
+    await test.step("a phone catches up on the earlier question, the host closes the round, and the answer is in the marking", async () => {
+      await openChip(owls, { no: 1, text: SPAIN });
+      await answerField(owls).fill("Madrid");
+      await answerField(owls).press("Enter");
+      await expectSaved(owls, SAVED);
+      await next.click();
+      await expect(joinTitle(owls)).toHaveText("The round is over");
+      await expect(note).toBeEmpty();
+      await toMarking(page, SPAIN);
+      await expect(markRow(page, "Madrid")).toHaveCount(1);
     });
   } finally {
     await close();

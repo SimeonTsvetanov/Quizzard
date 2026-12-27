@@ -111,7 +111,7 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
   const words = hostWords(options.lang);
   const ui: HostUi = { ...pageUi(options), act: (action) => { session.act([action]); } };
   const stall = { onStall: (listener: (isStalled: boolean) => void) => session.onStall(listener), retry: () => { session.retry(); } };
-  const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, words, ui, act: (action) => { session.act([action]); }, exit: options.exit, stall });
+  const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, quiz: options.quiz, words, ui, act: (action) => { session.act([action]); }, exit: options.exit, stall });
   return {
     step: (inner) => {
       const wrapped = game.step(inner);

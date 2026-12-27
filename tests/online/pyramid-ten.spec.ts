@@ -121,9 +121,12 @@ test("two phones type every answer: an ordinary round closed at once and timed o
         await phone.keyboard.press("Enter");
         await expect(phone.locator(".join-status").first()).toHaveText("Saved. You can change it until the round ends.");
       }
-      // The last question's time is up: the game goes on by itself, the round is over, and each phone lists its answers.
+      // The last question's time is up: the round stays open until the host closes it, and each phone lists its answers.
+      await expect(page.locator('.qp-cue[data-status="done"]')).toBeVisible({ timeout: (SECONDS + 15) * 1000 });
+      for (const phone of [owls, lions]) await expect(phone.locator(".join-q-text")).toHaveText("What is the capital of Italy?");
+      await next.click();
       for (const phone of [owls, lions]) {
-        await expect(joinTitle(phone)).toHaveText("The round is over", { timeout: (SECONDS + 15) * 1000 });
+        await expect(joinTitle(phone)).toHaveText("The round is over");
         await expect(handedAnswers(phone)).toHaveText(["Oslo", "Rome"]);
         await expect(handedLine(phone)).toHaveText("The quizmaster has your answers. 2\u00A0of\u00A02 answered.");
       }

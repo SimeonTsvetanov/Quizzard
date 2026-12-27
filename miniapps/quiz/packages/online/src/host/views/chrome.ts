@@ -1,9 +1,9 @@
 // The host's window around the online views (online SPEC O1, O8, B1; screens H2c, H3b, H6): leaving the lobby asks
 // first and closes the room; the lost connection's banner after a few seconds away, with "Wait" and "Go on with points
 // by hand", and the same banner when the room does not answer a lock, with "Try again"; the lock on the bar's "Close
-// the question". Uses the player's own dialog (`confirmDialog`); host only —
+// the question" and "Close the round", and the line over the bar at a round's end (round-note.ts). Uses the player's own dialog (`confirmDialog`); host only —
 // the audience's window has none of it.
-import { type ExtensionHost, type GameAction, confirmDialog } from "@simeonts/quizzard-quiz-player/kit";
+import { type ExtensionHost, type GameAction, type SoloQuiz, confirmDialog } from "@simeonts/quizzard-quiz-player/kit";
 import { type OnlineAction, onlineOf } from "../game/model.ts";
 import type { HostWords } from "../i18n/index.ts";
 import { awayWatch } from "./away.ts";
@@ -11,10 +11,12 @@ import { TEAMS_SCREEN } from "./face.ts";
 import type { HostUi } from "./host-ui.ts";
 import { closeText } from "./lobby-model.ts";
 import { hostRoot } from "./parts.ts";
+import { watchRoundEnd } from "./round-note.ts";
 
 /** What the window's parts need: the running player, the words, the page's marks, the online game's choices. */
 export interface ChromeParts {
   readonly host: ExtensionHost;
+  readonly quiz: SoloQuiz;
   readonly words: HostWords;
   readonly ui: HostUi;
   /** Applies the host's online choices to the game. */
@@ -151,13 +153,15 @@ function watchStall(parts: ChromeParts): () => void {
   return stall.onStall((isStalled) => { if (isStalled) show(); else hide(); });
 }
 
-/** The bar's "Close the question" with the lock of the screens on paper (H3b): the player's icons have none. */
+/** The bar's "Close the question" or "Close the round" with the lock of the screens on paper (H3b): the player's icons have none. */
 function watchLock(parts: ChromeParts): () => void {
   const mark = parts.ui.mark;
   if (mark === undefined) return () => undefined;
   return parts.host.onChange(() => {
     const next = hostRoot()?.querySelector('[data-control="next"]');
-    if (next?.getAttribute("aria-label") !== parts.words.closeQuestion || next.querySelector("[data-online-mark]") !== null) return;
+    const name = next?.getAttribute("aria-label");
+    const isClosing = name === parts.words.closeQuestion || name === parts.words.closeRound;
+    if (!next || !isClosing || next.querySelector("[data-online-mark]") !== null) return;
     const lock = mark("lock");
     lock.setAttribute("data-online-mark", "");
     next.querySelector("svg")?.replaceWith(lock);
@@ -170,6 +174,6 @@ function watchLock(parts: ChromeParts): () => void {
  * @returns the cleanup
  */
 export function attachChrome(parts: ChromeParts): () => void {
-  const stops = [watchExit(parts), watchLink(parts), watchStall(parts), watchLock(parts)];
+  const stops = [watchExit(parts), watchLink(parts), watchStall(parts), watchLock(parts), watchRoundEnd(parts.host, parts.quiz, parts.words)];
   return () => { for (const stop of stops) stop(); };
 }

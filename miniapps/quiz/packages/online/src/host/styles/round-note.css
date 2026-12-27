@@ -1,0 +1,17 @@
+/* The line over the control bar while an open round waits for the host to close it (host/views/round-note.ts). Real px,
+   the bar's own ground (player styles/chrome.css). */
+
+/* || Components: the bar's line at a round's end */
+.qp-bar-note {
+  grid-column: 1 / -1;
+  color: var(--qp-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+
+  /* With nothing to say it takes no row of the bar, and stays there to be read out. */
+  &:empty {
+    position: absolute;
+  }
+}

@@ -53,6 +53,7 @@ The repro another agent wrote (`tests/online/pyramid-ten.spec.ts`, untracked) wa
 - **E1 · The round is the sheet.** While a round's questions are being asked, a team may answer or change any question of that round the host has already shown — never one not shown yet. This is the paper rule: the sheet is handed in at the end of the round.
 - **E2 · One acceptance rule.** The room accepts an answer when its question is in the show's declared list — the question(s) on the screen (`q`, `more`) and the round's earlier ones (`earlier`, new) — and the sheet is not shut. The pyramid's four and a standard round's earlier questions take the same code path.
 - **E3 · When it locks.** The sheet shuts for every team at once when the host leaves the round's questions (Next to "The round is over", a jump, Back out of the round). A round with one clock for the whole round (the pyramid, `P/game/kinds.ts:49`) also shuts when that clock ends, as today. A shut round never opens again, also when the host walks back into it.
+  - **The end is the host's.** With "Questions follow by themselves" on, the game goes on by itself from question to question, but never out of a round whose sheet is open: the last question's time up leaves it on the screen (`timer.status: "done"`, no countdown) until the host's Next (`OH/game/round-wait.ts` `withRoundKept`, asked once in `move.ts`). The bar's button is then "Close the round" and a line over the bar says that the teams can still change their answers (`OH/views/round-note.ts`; the host's window only). The pyramid, a game with the switch `"off"` and a game not played online end as before.
 - **E4 · A question's own clock is advisory.** In a round asked one question at a time, time-up no longer makes the answer final. The phone says the time is up and that the answer can still change until the round ends.
   - Fairness: every team has the same right. No code scores speed (grep of `core/src` for speed/fastest/first found nothing). "Who has answered" on the stage stays about the question on screen.
   - What is lost: the clock as pressure. That is what the switch (E9) is for.
@@ -348,9 +349,8 @@ The switch: `online: { rooms: ROOMS_ORIGIN, earlierAnswers: "round" }` in `app.c
 4. **Decision for Moni:** advisory clocks are the default (E4, E9). If he wants strict-clock games too, the lobby needs a toggle.
 5. **Rounds longer than 25 questions:** the oldest earlier questions drop out of the window and cannot be changed (`RoundItem.isOpen` is `false` while the round is open); what the team gave stays and counts. **Settled:** the phone says so (`pad.tooFar`).
 
-6. **For Moni:** in a round whose questions follow by themselves (the default) the round ends 2.5 s after its last question's time is
-   up, so the last question's clock is the round's end for every question. The guide says how to give more time (pause, or switch
-   the setting off). An option would be to wait for the host after the last question of an online round.
+6. **Settled 2026-12-27:** a round whose questions follow by themselves (the default) would end 2.5 s after its last question's time,
+   exactly when the teams catch up. It waits for the host now (E3).
 
 ## 8. What the design had wrong
 

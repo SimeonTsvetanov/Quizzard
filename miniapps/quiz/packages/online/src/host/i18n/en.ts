@@ -22,6 +22,8 @@ export const EN: HostWords = {
   answeredOf: "of {total} answered",
   allAnswered: "Everyone has answered",
   closeQuestion: "Close the question",
+  closeRound: "Close the round",
+  stillOpen: "Teams can still change their answers until you close the round.",
   closeTitle: "Close the room?",
   closeNone: "No team is in yet. The room closes and its PIN stops working.",
   closeOne: "1 team is in. Its phone will show that the room is closed, and its name is deleted.",
