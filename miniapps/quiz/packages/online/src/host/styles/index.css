@@ -2,6 +2,7 @@
    marking view, drawn after the player's own (class prefix `qp-`, the player's tokens). Imported by the quiz mini-app's
    styles/online-host.css, which the app scopes to the mini-app like play.css; loaded with the host's own chunk. */
 @import "./lobby.css";
+@import "./invite.css";
 @import "./stage.css";
 @import "./round-note.css";
 @import "./marking.css";

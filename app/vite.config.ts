@@ -241,6 +241,13 @@ function pagesNotFound(): Plugin {
         const path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
         if (!path.startsWith(BASE)) { next(); return; }
         const file = join(dist, path.slice(BASE.length));
+        // As Pages: a folder asked for without its slash (quizmage.com/join, the address of every room) is sent to it.
+        if (!path.endsWith("/") && existsSync(join(file, "index.html"))) {
+          res.statusCode = 301;
+          res.setHeader("location", `${path}/${new URL(req.url ?? "/", "http://x").search}`);
+          res.end();
+          return;
+        }
         if (existsSync(file) && (!statSync(file).isDirectory() || existsSync(join(file, "index.html")))) { next(); return; }
         res.statusCode = 404;
         res.setHeader("content-type", "text/html; charset=utf-8");

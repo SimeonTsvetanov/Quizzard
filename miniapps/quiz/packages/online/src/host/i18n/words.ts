@@ -24,6 +24,28 @@ export interface HostWords {
   readonly pinSpoken: string;
   /** The QR code's name: `{address}`. */
   readonly qr: string;
+  /** Sends the invitation with the device's share sheet. */
+  readonly shareInvite: string;
+  /** Puts the invitation on the clipboard. */
+  readonly copyInvite: string;
+  /** The same button for a moment after it. */
+  readonly copied: string;
+  /** The clipboard refused: over the invitation, shown to copy by hand. */
+  readonly copyFailed: string;
+  readonly copyByHand: string;
+  /** The invitation's first line: `{quiz}`; its marks are the language's own quotes. */
+  readonly inviteTo: string;
+  /** The same for a quiz without a name. */
+  readonly inviteNameless: string;
+  /** Its second line in a game with heroes… */
+  readonly inviteTeam: string;
+  /** …and in one without. */
+  readonly inviteTeamPlain: string;
+  /** Its last line, for a team that types the code: `{pin}`. */
+  readonly inviteCode: string;
+  /** The menu's part for a team that comes after Start. */
+  readonly lateTitle: string;
+  readonly lateNote: string;
   /** A team's name field: `{n}`. */
   readonly teamName: string;
   /** A team's remove button: `{name}`. */

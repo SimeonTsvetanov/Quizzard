@@ -1,6 +1,6 @@
 // The player's seam (online ARCHITECTURE §2): one optional object, `PlayerOptions.extension`, through which a package
 // outside the player (the online host) wraps its reducer and views, keeps its part of the saved game, adds buttons
-// under the teams and sets the bar's main button. Types only; every use is guarded by `EXTENSIBLE` (game/extensible.ts).
+// under the teams and parts in the menu, and sets the bar's main button. Types only; every use is guarded by `EXTENSIBLE` (game/extensible.ts).
 import type { Registry } from "@simeonts/quizzard-quiz-core/play";
 import type { ScreenKind } from "./game/kinds.ts";
 import type { SoloQuiz } from "./game/solo.ts";
@@ -55,6 +55,8 @@ export interface PlayerExtension {
   readonly saved?: SavedPart;
   /** More buttons for the host under the teams, after "Play alone" (`.qp-teams-actions`). */
   teamsActions?(context: ViewContext): readonly HTMLElement[];
+  /** More parts at the top of the menu (M) for this game, as sections of its own look (`.qp-menu-section`); none = `[]`. */
+  menu?(context: Pick<ViewContext, "env" | "state">): readonly HTMLElement[];
   /** The bar's main button for this game; `null` = the player's own face. */
   face?(state: GameState): ExtensionFace | null;
   /**

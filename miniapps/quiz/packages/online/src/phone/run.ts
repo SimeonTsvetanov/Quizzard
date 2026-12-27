@@ -12,7 +12,7 @@ import { newerRoomSockets } from "./newer-room.ts";
 import { type Drawn, drawScreen, flushLeft, paintHeroes } from "./render.ts";
 import { loadWithRetry } from "./retry.ts";
 import { type PageState, screenOf } from "./screen.ts";
-import { forgetKeptSeat, hasReloaded, keepSeat, markReloaded } from "./storage.ts";
+import { forgetSeatIn, hasReloaded, keepSeat, markReloaded, runsRoom } from "./storage.ts";
 import { viewedAfter } from "./viewing.ts";
 import type { ClockReading, Draft, PhoneActions, ViewContext } from "./views/context.ts";
 import type { Brand } from "./views/frame.ts";
@@ -25,6 +25,8 @@ export interface PageLocation {
   replace(url: string): void;
   /** Puts the PIN in the address, so a reload of the page keeps it; an empty PIN takes it out (another game). */
   showPin(pin: string): void;
+  /** Goes back to what this tab showed before the page; left out when it showed nothing. */
+  readonly back?: (() => void) | undefined;
 }
 
 /** What the page is started with; the defaults are the browser's. */
@@ -139,7 +141,7 @@ function newerRoom(run: Run, v: number): void {
  * @param run - the page
  */
 export function newTeam(run: Run): void {
-  forgetKeptSeat();
+  forgetSeatIn(run.page.room);
   run.page = { ...run.page, model: phoneStart(), hadSeat: false, teamError: null, away: false, editing: false };
   openRoom(run);
 }
@@ -201,12 +203,13 @@ function follow(run: Run, before: PhoneModel, v: number | undefined): void {
 }
 
 /**
- * The room said `bye`: the kept seat goes when it is dead; a room too new for this page gets the one reload — never in
- * the middle of a question (SPEC B5): there the page says it is out of date and the team reloads it by hand.
+ * The room said `bye`: the seat kept for it goes when it is dead (another room's stays); a room too new for this page
+ * gets the one reload — never in the middle of a question (SPEC B5): there the page says it is out of date and the team
+ * reloads it by hand.
  */
 function farewell(run: Run, before: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: number | undefined): void {
   run.page = { ...run.page, hadSeat: before.seat !== null };
-  if (SEAT_GONE.includes(why)) forgetKeptSeat();
+  if (SEAT_GONE.includes(why)) forgetSeatIn(run.page.room);
   if (why === "version" && v !== undefined) run.roomVersion = v;
   const isInQuestion = before.picture?.show.at === "question";
   if (why !== "version" || isInQuestion || hasReloaded() || run.page.room === null || v === undefined) return;
@@ -278,6 +281,7 @@ export function render(run: Run): void {
     say: (key: keyof PhoneTexts, values: Readonly<Record<string, string | number>> = {}) => fill(texts.words[key], values),
     page: () => run.page, draft: run.draft, actions, home: options.home, brand: options.brand, lang: texts.lang,
     clock: () => clockNow(run),
+    hosting: () => (run.page.room !== null && runsRoom(run.page.room) ? { back: options.location.back ?? null } : null),
   };
   // What is typed and not sent goes out before another screen comes; sending it drew the page already.
   if (flushLeft(run.drawn, screenOf(run.page), context)) return;

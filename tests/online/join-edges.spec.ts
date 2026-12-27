@@ -100,7 +100,10 @@ test("a seat kept for one room, and the QR code of another: the address's PIN wi
     await phone.page.reload();
     await expect(joinTitle(phone.page)).toHaveText("Your team");
     await expect(phone.page.locator(".join-kicker")).toHaveText(`Room ${next.pin.slice(0, 3)} ${next.pin.slice(3)}`);
-    expect(await keptSeat(phone.page)).toBeNull();
+    // The seat of the game before is let go only once the new room seats the team (DECISIONS 2026-12-27).
+    expect((await keptSeat(phone.page))?.pin).toBe(room.pin);
+    await joinAs(phone.page, "Owls", "duck");
+    expect((await keptSeat(phone.page))?.pin).toBe(next.pin);
   } finally {
     next.host.close();
     await phone.context.close();

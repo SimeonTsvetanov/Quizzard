@@ -6,6 +6,7 @@ import { type DrawnView, type GameState, type ViewContext, h } from "@simeonts/q
 import { type Online, onlineOf } from "../game/model.ts";
 import { type HostWords, fill, hostWords } from "../i18n/index.ts";
 import type { HostUi } from "./host-ui.ts";
+import { inviteButtons } from "./invite.ts";
 import { type ListParts, lobbyList } from "./lobby-list.ts";
 import { type LobbyModel, lobbyModel } from "./lobby-model.ts";
 import { hostRoot, qrImage } from "./parts.ts";
@@ -13,8 +14,8 @@ import { hostRoot, qrImage } from "./parts.ts";
 /** How many lobby views were drawn: each hint gets an id of its own (a panel and a stage may show one at once). */
 let drawnCount = 0;
 
-/** The way in: the QR code on its white plate, the address, the PIN in two groups. */
-function joinPlate(model: LobbyModel, online: Online, words: HostWords, ui: HostUi): HTMLElement {
+/** The way in: the QR code on its white plate, the address, the PIN in two groups; for the host also how to send it. */
+function joinPlate(model: LobbyModel, online: Online, words: HostWords, { ui, invite }: { readonly ui: HostUi; readonly invite: HTMLElement | null }): HTMLElement {
   const code = ui.qr?.(online.joinUrl) ?? null;
   const plate = h("span", { class: "qp-lobby-qr" });
   if (code !== null) plate.append(qrImage(code, fill(words.qr, { address: model.address })));
@@ -23,7 +24,8 @@ function joinPlate(model: LobbyModel, online: Online, words: HostWords, ui: Host
     plate,
     h("span", { class: "qp-lobby-address" }, model.address),
     h("span", { class: "qp-lobby-pin-label", "aria-hidden": "true" }, words.pin),
-    pinText(model));
+    pinText(model),
+    ...(invite === null ? [] : [invite]));
 }
 
 /** The PIN in two groups, read out digit by digit (the groups alone would be said as two numbers). */
@@ -98,21 +100,23 @@ export function lobbyStage(context: ViewContext, ui: HostUi): DrawnView {
   const words = hostWords(context.env.lang);
   const isEditable = context.canEdit && context.isLive && ui.act !== undefined;
   const body = lobbyBody(context, ui, online, isEditable);
+  let latest = context.state;
+  const invite = isEditable ? inviteButtons({ env: context.env, ui, read: () => latest, look: "qp-button" }) : null;
   const top = h("div", { class: "qp-teams-top" },
     h("p", { class: "qp-kicker" }, words.kicker),
     h("h1", { class: "qp-heading", "data-size": "m" }, words.waiting),
     body.count);
-  const element = h("div", { class: "qp-view qp-lobby-view", "data-view": "lobby" }, top, body.box, joinPlate(lobbyModel(online, words), online, words, ui), body.hint);
+  const element = h("div", { class: "qp-view qp-lobby-view", "data-view": "lobby" }, top, body.box, joinPlate(lobbyModel(online, words), online, words, { ui, invite }), body.hint);
   return {
     element,
-    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
+    sync: (state) => { latest = state; const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
     destroy: () => { if (isEditable) forget(body.hint); },
   };
 }
 
 /**
- * Draws the lobby's controls in the host panel (the audience's window is open): the PIN and address in a line, the
- * teams with their name fields and remove buttons, the hint.
+ * Draws the lobby's controls in the host panel (the audience's window is open): the PIN and address in a line with
+ * the buttons that send them, the teams with their name fields and remove buttons, the hint.
  * @param context - the view's context
  * @param ui - the page's marks and the host's way to change the game
  */
@@ -123,10 +127,12 @@ export function lobbyPanel(context: ViewContext, ui: HostUi): DrawnView {
   const model = lobbyModel(online, words);
   const body = lobbyBody(context, ui, online, ui.act !== undefined);
   const where = h("p", { class: "qp-lobby-where" }, `${model.address} · `, h("span", { "aria-hidden": "true" }, `${words.pin} `), pinText(model));
-  const element = h("div", { class: "qp-lobby-panel", "data-lobby-panel": "" }, where, body.count, body.box, body.hint);
+  let latest = context.state;
+  const invite = ui.act === undefined ? [] : [inviteButtons({ env: context.env, ui, read: () => latest, look: "qp-button" })];
+  const element = h("div", { class: "qp-lobby-panel", "data-lobby-panel": "" }, where, ...invite, body.count, body.box, body.hint);
   return {
     element,
-    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
+    sync: (state) => { latest = state; const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
     destroy: () => { forget(body.hint); },
   };
 }

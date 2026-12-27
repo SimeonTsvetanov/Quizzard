@@ -6,6 +6,8 @@ import { type Seat, isPin, isSecret } from "@simeonts/quizzard-quiz-online-core"
 
 /** The key of the kept seat (`app.id` prefix, as every key of Quizmage). */
 export const JOIN_KEY = "quizzard:v1:join";
+/** What the keys of the games saved by Quizzes on this device begin with (miniapp storage/game.ts); read, never written. */
+const GAME_KEYS = "quizzard-quiz:v1:game.";
 /** The key of the one-reload flag (this tab only). */
 export const RELOAD_KEY = "quizzard:v1:join-reloaded";
 
@@ -62,6 +64,38 @@ export function forgetKeptSeat(): void {
     localStorage.removeItem(JOIN_KEY);
   } catch {
     // Because blocked storage holds nothing to delete.
+  }
+}
+
+/**
+ * Deletes the kept seat when it is one of this room; a seat kept for another room stays.
+ * @param pin - the room's PIN (`null` = no room)
+ */
+export function forgetSeatIn(pin: string | null): void {
+  // Because the time is not asked about here: a seat past its `until` is read too, and deleted if it is this room's.
+  if (readKeptSeat(0)?.pin === pin) forgetKeptSeat();
+}
+
+/** The saved online part of a game in Quizzes, as this page reads it. */
+interface HostedGame {
+  readonly online?: { readonly pin?: unknown; readonly key?: unknown } | null;
+}
+
+/**
+ * Tells whether this device runs the room: one of its saved games holds the room's PIN and its secret key. A quizmaster
+ * who taps the room's own link gets here, in an installed app in place of the game. Only read, never written.
+ * @param pin - the room's PIN
+ */
+export function runsRoom(pin: string): boolean {
+  try {
+    return Object.keys(localStorage).filter((key) => key.startsWith(GAME_KEYS)).some((key) => {
+      // because Quizzes wrote it; a game of another shape has no `online` and is passed over
+      const game = JSON.parse(localStorage.getItem(key) ?? "null") as HostedGame | null;
+      return game?.online?.pin === pin && typeof game.online.key === "string";
+    });
+  } catch {
+    // Because a broken or blocked storage tells nothing: the page is a team's phone, as nearly always.
+    return false;
   }
 }
 

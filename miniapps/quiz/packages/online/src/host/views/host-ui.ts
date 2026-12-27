@@ -10,7 +10,7 @@ export interface QrCode {
 }
 
 /** A mark the player's own icons do not have. */
-export type HostMark = "phone" | "lock" | "undo" | "online" | "pin";
+export type HostMark = "phone" | "lock" | "undo" | "online" | "pin" | "copy";
 
 /** What the online views need from the page. */
 export interface HostUi {
@@ -18,6 +18,11 @@ export interface HostUi {
   readonly qr?: (text: string) => QrCode | null;
   /** Draws a mark (decorative, `aria-hidden`). Left out = none. */
   readonly mark?: (name: HostMark) => SVGElement;
+  /**
+   * Shares a text that holds its own link: the device's share sheet, else the page's own way; it says itself what became
+   * of it. Left out = no "Share" beside the way in. Never in the audience's window.
+   */
+  readonly share?: (text: string) => void;
   /** Applies a choice of the host to the online game (rename, remove); left out in the audience's window. */
   readonly act?: (action: OnlineAction) => void;
 }

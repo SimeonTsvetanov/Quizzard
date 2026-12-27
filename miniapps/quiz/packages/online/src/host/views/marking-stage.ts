@@ -9,11 +9,13 @@ import { markOfGroup } from "../game/marking.ts";
 import { onlineOf } from "../game/model.ts";
 import { hostWords } from "../i18n/index.ts";
 import type { HostUi } from "./host-ui.ts";
+import { inviteButtons } from "./invite.ts";
+import { takesLateTeam } from "./invite-model.ts";
 import { pinGroups } from "./lobby-model.ts";
 import type { MarkingParts } from "./marking.ts";
 import { gameMarking, markingKey } from "./marking-game.ts";
 import type { MarkingModel, MarkingTeam } from "./marking-model.ts";
-import { type MarkingView, checkingStage, markingCard, markingStage, roomCard } from "./marking-view.ts";
+import { type MarkingView, type RoomFacts, checkingStage, markingCard, markingStage, roomCard } from "./marking-view.ts";
 import { teamFigure } from "./parts.ts";
 
 /** The quiz as the solo moves read it, once per game (as the player's own views build it: the stage's language). */
@@ -130,20 +132,32 @@ function watching(env: PlayEnv, first: MarkingModel, ui: HostUi): DrawnView {
 function hostPanel(env: PlayEnv, first: MarkingModel, ui: HostUi, state: ViewContext["state"]): DrawnView {
   const card = markingCard(first, { ...partsOf(env, ui, first.questionId), showKeys: true });
   const words = hostWords(env.lang);
-  const roomOf = (now: ViewContext["state"]): HTMLElement => {
+  let latest = state;
+  const invite = inviteButtons({ env, ui, read: () => latest, look: "qp-button" });
+  const factsOf = (now: ViewContext["state"]): RoomFacts & { readonly takesTeam: boolean } => {
     const online = onlineOf(now);
-    return roomCard({ online: Object.keys(online?.seats ?? {}).length, pin: pinGroups(online?.pin ?? "") }, words, ui.mark);
+    return { online: Object.keys(online?.seats ?? {}).length, pin: pinGroups(online?.pin ?? ""), takesTeam: takesLateTeam(now) };
+  };
+  const roomOf = (now: ViewContext["state"]): HTMLElement => {
+    const facts = factsOf(now);
+    const card = roomCard(facts, words, ui.mark);
+    // For a team that comes late: the same two buttons as in the lobby, while the room takes one.
+    if (facts.takesTeam) card.append(invite);
+    return card;
   };
   let room = roomOf(state);
+  let shown = JSON.stringify(factsOf(state));
   const element = h("div", { class: "qp-mark-panel" }, card.element, room);
   return { element, sync: (now) => {
     const model = modelOf(env, now);
     if (model !== null) card.update(model);
-    const fresh = roomOf(now);
-    if (fresh.textContent !== room.textContent) {
-      room.replaceWith(fresh);
-      room = fresh;
-    }
+    latest = now;
+    const facts = JSON.stringify(factsOf(now));
+    if (facts === shown) return;
+    shown = facts;
+    const before = room;
+    room = roomOf(now);
+    before.replaceWith(room);
   } };
 }
 

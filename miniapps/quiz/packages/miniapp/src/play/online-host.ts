@@ -9,7 +9,7 @@ import "../styles/online-host.css";
 import { QR_QUIET_ZONE, encodeQr, qrPathData } from "@simeonts/quizzard-core/qr";
 import { type HostMark, type HostUi, type OnlineExtension, type QrCode, audienceExtension, onlineExtension } from "@simeonts/quizzard-quiz-online/host";
 import { type PlayerExtension, soloQuiz } from "@simeonts/quizzard-quiz-player/kit";
-import { KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
+import { Copy, KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
 import { updateHold } from "../dom/update-hold.ts";
 import { slideLabels } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
@@ -22,7 +22,7 @@ function qrCode(text: string): QrCode | null {
 }
 
 /** The marks of the screens on paper the player's icons have not (lucide, as the rest of the creator's). */
-const MARKS = { phone: Smartphone, lock: Lock, undo: Undo2, online: Wifi, pin: KeyRound } as const;
+const MARKS = { phone: Smartphone, lock: Lock, undo: Undo2, online: Wifi, pin: KeyRound, copy: Copy } as const;
 
 /** Draws a mark, decorative: the words beside it say what it means. */
 function mark(name: HostMark): SVGElement {
@@ -33,7 +33,7 @@ function mark(name: HostMark): SVGElement {
 const EARLIER: "round" | "off" = typeof __QUIZZARD_EARLIER__ === "string" ? __QUIZZARD_EARLIER__ : "off";
 
 /** The page's parts of the online views, in the host's window and in the audience's. */
-const PAGE_UI: Omit<HostUi, "act"> = { qr: qrCode, mark };
+const PAGE_UI: Omit<HostUi, "act" | "share"> = { qr: qrCode, mark };
 
 /**
  * Builds the extension of "Play online" for the quiz: the game in its language, the room server, the site's address
@@ -54,6 +54,8 @@ export async function loadHost(options: HostSource, rooms: string): Promise<Onli
     earlierAnswers: EARLIER,
     holdUpdates: updateHold(app.context),
     exit: options.exit,
+    // The room's invitation, as "Share result" (run.ts): the shell's share, no title — the text names the quiz and holds its link.
+    share: (text) => { void app.context.shell.share({ text, title: "" }); },
     ...PAGE_UI,
   });
 }

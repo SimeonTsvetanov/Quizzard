@@ -10,6 +10,12 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 28px 64px;
 
+  /* The host's own: the plate is wide enough for its two buttons in a row, whose words never go under the stage's
+     readable size. The audience's window and the small preview of it have no buttons. */
+  &:has(.qp-invite) {
+    grid-template-columns: minmax(0, 1fr) max(560px, calc(var(--qp-read) * 23));
+  }
+
   & > .qp-teams-top {
     grid-column: 1;
   }
@@ -55,6 +61,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     font-size: 0.8em;
   }
+
+  /* On a phone the host's names keep a row each, as on the teams screen: half a phone wide a field shows "Seve". */
+  [data-compact][data-shape="wide"] &:has(.qp-team-field) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (width < 600px) {
+    &:has(.qp-team-field) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }
 
 /* A name too long for its field after the host changed it (lobby-list.ts): the teams list's own fit runs only when a
@@ -76,11 +93,25 @@
   box-shadow: var(--qp-lift);
   text-align: center;
 
+  &:has(.qp-invite) {
+    padding-inline: 24px;
+  }
+
   [data-shape="tall"] & {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     gap: 6px 28px;
     padding: 28px;
+    text-align: start;
+  }
+
+  /* A phone on its side: the code beside the address and the PIN, as upright — one under the other they and the two
+     buttons are taller than its stage. */
+  [data-compact][data-shape="wide"] &:has(.qp-invite) {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px 36px;
+    padding: 28px 36px;
     text-align: start;
   }
 }
@@ -98,6 +129,10 @@
   [data-shape="tall"] & {
     grid-row: 1 / span 3;
     width: 260px;
+  }
+
+  [data-compact][data-shape="wide"] .qp-lobby-join:has(.qp-invite) > & {
+    grid-row: 1 / span 3;
   }
 }
 
