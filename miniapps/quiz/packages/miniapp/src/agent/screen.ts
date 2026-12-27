@@ -41,7 +41,7 @@ export interface ScreenKeeper {
 export interface KeeperOptions {
   /** Ends the keeper's listeners. */
   readonly signal: AbortSignal;
-  /** Elements in the creator's element that are no screen and no window: the assistant's banner. */
+  /** Elements in the creator's element that are no screen and no window: the line about a quiz made while the app was closed. */
   readonly isOwn: (element: Element) => boolean;
   /** A window of the creator that is no reason to wait: the assistant's own sheet, which `canMove` may close. */
   readonly ownWindow: () => { readonly element: Element | null; close(): void };

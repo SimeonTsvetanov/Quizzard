@@ -3,7 +3,7 @@
 // shows the "Saved" tick in the host's header. Screens are looked up by the route, never switched on.
 import { type Quiz, defaultEnv, findQuestion, findRound, normalizeTiebreak } from "@simeonts/quizzard-quiz-core";
 import type { MiniAppContext, Unmount } from "../contract.ts";
-import { h } from "../dom/h.ts";
+import { iconButton } from "../dom/controls.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
 import { createMediaUrls } from "../media/urls.ts";
 import { meta } from "../meta.ts";
@@ -194,7 +194,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
     nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); }, entryOnly: ENTRY_ONLY_KEYS }),
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
-    route: LIBRARY, library: null, current: null, agent: null,
+    route: LIBRARY, library: null, current: null, isAgentOn: false,
     draw: (focus) => { draw(app, focus); },
     go: (route, mode, focus) => { moves.go(route, mode, focus); },
     open: (route, mode, focus) => { moves.open(route, mode, focus); },
@@ -254,18 +254,23 @@ export function mountQuiz(element: HTMLElement, context: MiniAppContext): Unmoun
 
 /**
  * Fetches the code of "Connect an assistant" and turns it on. The service worker does not keep that code (fence 2),
- * so without a network it cannot come: the library then says so in the place of the menu's line — everything else
+ * so without a network it cannot come: a mark in its place in the header then says so — everything else
  * works as ever (SPEC R9) — and the code is asked for again when the network is back.
  */
 function connectAssistant(app: App): void {
   void import("../agent/agent.ts").then(({ connectAgent }) => {
-    app.agent = null;
     connectAgent(app, { freeName, takeGame });
   }, () => {
     if (app.signal.aborted) return;
-    app.agent = { entry: () => h("p", { class: "quiz-hint", "data-agent-offline": "" }, app.t("library.agentOffline")) };
-    if (app.route.screen === "library") draw(app);
-    window.addEventListener("online", () => { connectAssistant(app); }, { once: true, signal: app.signal });
+    const words = app.t("library.agentOffline");
+    const mark = iconButton("alert", words, { "data-agent-offline": "" });
+    mark.addEventListener("click", () => { app.context.shell.toast(words); });
+    app.context.slots.headerActions.append(mark);
+    app.signal.addEventListener("abort", () => { mark.remove(); }, { once: true });
+    window.addEventListener("online", () => {
+      mark.remove();
+      connectAssistant(app);
+    }, { once: true, signal: app.signal });
   });
 }
 

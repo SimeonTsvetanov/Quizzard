@@ -26,9 +26,9 @@ const AGENT_CODE = ["data-agent-sheet", "open_in_app"];
 /** The relay of the e2e build (app/build/e2e-agents.ts). */
 const RELAY = "localhost:8789";
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
-const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
+const banner = (page: Page): Locator => page.locator("[data-agent-banner]");
 const logLines = (page: Page): Locator => sheet(page).locator("[data-agent-log] > li");
 const confirmSheet = (page: Page): Locator => page.locator("dialog.alert[open]");
 
@@ -41,6 +41,13 @@ async function openWithAgent(page: Page, path = "./#/quiz?agent=on"): Promise<vo
   await page.reload();
   await expect(root(page).locator(".quiz-card")).toHaveCount(1);
   await expect(entry(page)).toBeVisible();
+}
+
+/** "Disconnect", one press away: the mark in the header opens the window that has it. */
+async function disconnect(page: Page): Promise<void> {
+  await entry(page).click();
+  await sheet(page).locator("[data-agent-disconnect]").click();
+  await page.keyboard.press("Escape");
 }
 
 /** Starts the session through the test door. */
@@ -137,27 +144,31 @@ test("the service worker keeps none of the assistant's code: its chunk and style
 });
 
 test.describe("the switch on", () => {
-  test("without a network the menu's place says it needs a connection, the creator works, and the line comes when the network is back", async ({ page }) => {
+  test("without a network a mark in the header says it needs a connection, the creator works, and the assistant's mark comes when the network is back", async ({ page }) => {
     await openWithAgent(page);
     // The chunk is not kept by the service worker: offline, its request fails.
     await page.route("**/assets/miniapp-quiz-agent-*.js", (route) => route.abort("internetdisconnected"));
     await page.reload();
-    await expect(root(page).locator("[data-agent-offline]")).toHaveText("Connect an assistant (Beta) needs an internet connection.");
+    const offline = page.locator("[data-agent-offline]");
+    await expect(offline).toHaveAccessibleName("Connect an assistant (Beta) needs an internet connection.");
+    await offline.click();
+    await expect(toastWith(page, "Connect an assistant (Beta) needs an internet connection.")).toBeVisible();
     await expect(entry(page)).toHaveCount(0);
     await root(page).locator(".quiz-card-open").first().click();
     await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
     await page.goBack();
-    await expect(root(page).locator("[data-agent-offline]")).toBeVisible();
+    await expect(page.locator("[data-agent-offline]")).toBeVisible();
     await page.unroute("**/assets/miniapp-quiz-agent-*.js");
     await page.evaluate(() => { window.dispatchEvent(new Event("online")); });
     await expect(entry(page)).toBeVisible();
-    await expect(root(page).locator("[data-agent-offline]")).toHaveCount(0);
+    await expect(page.locator("[data-agent-offline]")).toHaveCount(0);
   });
 
-  test("the creator's own menu has the line; its sheet says what this is, that nothing is connected, and names both ways", async ({ page }) => {
+  test("the header has “Connect an assistant” on the creator's screens only; its sheet says what this is, that nothing is connected, and names both ways", async ({ page }) => {
     await openWithAgent(page);
     await expect(entry(page)).toHaveText("Connect an assistant (Beta)");
-    // Never in the app's menu or on Home.
+    // One place, in the header; never in the app's menu or on Home.
+    await expect(page.getByRole("banner").locator("[data-agent-open]")).toHaveCount(1);
     await expect(page.locator("[data-agent-open]")).toHaveCount(1);
     await entry(page).click();
     await expect(sheet(page).getByRole("heading", { name: "Connect an assistant" })).toBeFocused();
@@ -183,7 +194,7 @@ test.describe("the switch on", () => {
     await expect(entry(page)).toBeVisible();
   });
 
-  test("a session: the banner says an assistant is connected; Disconnect ends it and its calls", async ({ page }) => {
+  test("a session: the mark in the header says that an assistant is connected, on every screen; Disconnect in its window ends it and its calls", async ({ page }) => {
     await openWithAgent(page);
     await start(page);
     await expect(banner(page)).toBeVisible();
@@ -196,11 +207,11 @@ test.describe("the switch on", () => {
     await expect(banner(page)).toBeHidden();
     await page.keyboard.press("Escape");
 
-    // The banner's own Disconnect, on another screen; a call that was on its way changes nothing.
+    // The same from another screen; a call that was on its way changes nothing.
     await start(page);
     await root(page).locator(".quiz-card-open").first().click();
     await expect(banner(page)).toBeVisible();
-    await banner(page).locator("[data-agent-disconnect]").click();
+    await disconnect(page);
     await expect(banner(page)).toBeHidden();
     await expect(toastWith(page, "The assistant is disconnected")).toBeVisible();
   });
@@ -365,7 +376,7 @@ test.describe("the switch on", () => {
 
     const renamed = await run(page, "update_question", { quizId: "ux-quiz", questionId: "q2", q: "Who designed the first pyramid?" });
     expect(renamed.ok, renamed.text).toBe(true);
-    // The same element, still focused, the text as typed; the banner says the screen waits.
+    // The same element, still focused, the text as typed; the header says the screen waits.
     await expect(screen(page, "editor").locator("[data-prompt][data-same-field]")).toBeFocused();
     await expect(banner(page).locator("[data-agent-waiting]")).toBeVisible();
     await page.keyboard.type("d");
@@ -429,7 +440,7 @@ test.describe("the switch on", () => {
   });
 });
 
-test.describe("the sheet and the banner", () => {
+test.describe("the sheet and the mark in the header", () => {
   for (const theme of ["light", "dark"] as const) {
     test(`have no serious accessibility problem (${theme})`, async ({ page }) => {
       await page.addInitScript(({ key, value }) => { localStorage.setItem(key, JSON.stringify(value)); }, { key: `${app.id}:v1:theme`, value: theme });
@@ -442,15 +453,15 @@ test.describe("the sheet and the banner", () => {
       await refused;
       const check = async (name: string): Promise<void> => {
         await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
-        const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').include("[data-agent-mark]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${name}: ${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
       };
-      await check(`library with the banner, ${theme}`);
+      await check(`library with the mark, ${theme}`);
       await entry(page).click();
       await expect(logLines(page)).toHaveCount(2);
       await check(`the sheet with a session, ${theme}`);
       // Every target is at least 44 px.
-      for (const target of await root(page).locator("[data-agent-banner] button, dialog[data-agent-sheet] button:visible").all()) {
+      for (const target of await page.locator("[data-agent-mark] button:visible, dialog[data-agent-sheet] button:visible").all()) {
         const box = await target.boundingBox();
         expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
       }
@@ -569,8 +580,8 @@ test.describe("the browser's own assistant (WebMCP)", () => {
     await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
     await page.keyboard.press("Escape");
 
-    // "Disconnect" on the banner ends this door too, and the next visit starts with nothing connected.
-    await banner(page).locator("[data-agent-disconnect]").click();
+    // "Disconnect" ends this door too, and the next visit starts with nothing connected.
+    await disconnect(page);
     await expect(banner(page)).toBeHidden();
     expect(await registered(page)).toEqual([]);
     await page.reload();

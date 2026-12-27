@@ -12,7 +12,7 @@ import { type Assistant, signIn } from "./support/assistant.ts";
 // the quiz is in the library — its picture fetched by name there — with the line that says so and its "Open" and
 // "Remove". Once on a wide screen, once on a phone, where a browser stops the page as soon as the person switches apps.
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
 const row = (page: Page): Locator => sheet(page).locator('[data-agent-door="remote"]');
 const body = (page: Page): Locator => row(page).locator("[data-agent-remote]");
@@ -20,7 +20,7 @@ const question = (page: Page): Locator => page.locator("dialog[data-agent-ask-di
 const arrived = (page: Page): Locator => root(page).locator("[data-agent-arrived]");
 const card = (page: Page, name: string): Locator => root(page).locator(".quiz-card").filter({ hasText: name });
 
-const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
+const banner = (page: Page): Locator => page.locator("[data-agent-banner]");
 
 /** Where the test assistant is signed in from, as the row lists it: the library's line names it. */
 let host = "";
@@ -254,12 +254,12 @@ test.describe("on a phone", () => {
   });
 });
 
-// The inbox's review of 2026-12-23 (S2) and the banner that hid its own words in Bulgarian.
+// The inbox's review of 2026-12-23 (S2) and the line that hid its own words in Bulgarian.
 test.describe("on a phone, in each language", () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 
   for (const [lang, folder] of [["en", ""], ["bg", "bg/"], ["de", "de/"]] as const) {
-    test(`${lang}: the banner's words are never under its button, and the question about a sign-in fits the screen and passes axe`, async ({ page }) => {
+    test(`${lang}: the mark in the header and the line about a waiting sign-in fit the screen, and the question about a sign-in fits the screen and passes axe`, async ({ page }) => {
       await page.goto(`./${folder}#/quiz?agent=on`);
       await expect(entry(page)).toBeVisible();
       await entry(page).click();
@@ -276,24 +276,32 @@ test.describe("on a phone, in each language", () => {
       for (const button of await question(page).getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
       expect((await new AxeBuilder({ page }).include("dialog[data-agent-ask-dialog][open]").analyze()).violations).toEqual([]);
       await question(page).screenshot({ path: test.info().outputPath(`ask-${lang}-360x640.png`) });
-      await question(page).locator('[data-agent-ask="allow"]').click();
-      await expect(row(page).locator("[data-agent-link]")).toHaveCount(1);
+      // Closed without an answer: right under the header a line says that a sign-in waits, with the button that asks again.
+      await page.keyboard.press("Escape");
+      await expect(question(page)).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(sheet(page)).toBeHidden();
-      await expect(banner(page)).toBeVisible();
       await settled(page);
-      const words = await banner(page).locator(".quiz-agent-banner-text").boundingBox();
-      const button = await banner(page).getByRole("button").boundingBox();
-      const around = await banner(page).boundingBox();
-      if (!words || !button || !around) throw new Error("the banner has no box");
-      const apart = words.x + words.width <= button.x || button.x + button.width <= words.x || words.y + words.height <= button.y || button.y + button.height <= words.y;
-      expect(apart, JSON.stringify({ words, button })).toBe(true);
-      // Nothing of the words is cut off or outside the banner, and the banner is inside the screen.
-      expect(await banner(page).locator(".quiz-agent-banner-text").evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-      expect(words.x >= around.x && words.x + words.width <= around.x + around.width && around.x >= 0 && around.x + around.width <= 360).toBe(true);
-      // The toast about the new assistant lies over the banner for a few seconds: the picture is taken without it.
+      const answer = banner(page).locator("[data-agent-answer]");
+      const [said, reply] = [await banner(page).getByRole("status").boundingBox(), await answer.boundingBox()];
+      if (!said || !reply) throw new Error("the line has no box");
+      expect(said.x >= 0 && said.x + said.width <= reply.x && reply.x + reply.width <= 360 && reply.height >= 44, JSON.stringify({ said, reply })).toBe(true);
+      expect(await banner(page).getByRole("status").evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      await page.screenshot({ path: test.info().outputPath(`asking-${lang}-360x640.png`) });
+      await answer.click();
+      await expect(question(page)).toBeVisible();
+      await question(page).locator('[data-agent-ask="allow"]').click();
+      await expect(banner(page)).toHaveAttribute("data-agent-banner", "connected");
+      await settled(page);
+      // The mark alone: inside the screen, a target of 44 px, its words its name; the header scrolls nowhere.
+      const mark = await entry(page).boundingBox();
+      if (!mark) throw new Error("the mark has no box");
+      expect(mark.x >= 0 && mark.x + mark.width <= 360 && Math.min(mark.width, mark.height) >= 44, JSON.stringify(mark)).toBe(true);
+      await expect(entry(page)).toHaveAccessibleName({ en: "Assistant connected", bg: "Свързан асистент", de: "Assistent verbunden" }[lang]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      // The toast about the new assistant lies over the page for a few seconds: the picture is taken without it.
       await expect(page.locator("[data-toasts] > *")).toHaveCount(0, { timeout: 15_000 });
-      await page.screenshot({ path: test.info().outputPath(`banner-${lang}-360x640.png`) });
+      await page.screenshot({ path: test.info().outputPath(`mark-${lang}-360x640.png`) });
       expect((await claude.call("quizmage_status")).isError).toBe(false);
     });
   }

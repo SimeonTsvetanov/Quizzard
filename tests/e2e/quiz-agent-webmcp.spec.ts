@@ -11,9 +11,9 @@ import { PICTURES, pubNight, root } from "./support/quiz-ux.ts";
 test.use({ launchOptions: { args: ["--enable-features=WebMCP"] } });
 test.skip(({ browserName, isMobile }) => browserName !== "chromium" || isMobile, "the real API is tried in the chromium project only");
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
-const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
+const banner = (page: Page): Locator => page.locator("[data-agent-banner]");
 
 /** Opens the creator with the beta switch on and "Pub night" in the library. */
 async function openWithAgent(page: Page): Promise<void> {

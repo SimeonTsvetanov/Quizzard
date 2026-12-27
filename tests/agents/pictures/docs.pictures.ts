@@ -23,9 +23,8 @@ const HOST = "claude.ai";
 /** The connector's address as a reader types it; the run's relay is on localhost. */
 const LIVE_ADDRESS = "https://agents.quizmage.com/mcp";
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
-const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
 const row = (page: Page): Locator => sheet(page).locator('[data-agent-door="remote"]');
 const question = (page: Page): Locator => page.locator("dialog[data-agent-ask-dialog][open]");
 const confirmSheet = (page: Page): Locator => page.locator("dialog.alert[open]");
@@ -214,7 +213,7 @@ for (const theme of THEMES) {
       await allow.click();
       await expect(row(page).locator("[data-agent-link]")).toContainText(HOST);
 
-      // The assistant works: a new quiz is on the screen, under the line that says an assistant is connected.
+      // The assistant works: a new quiz is on the screen, the header says that an assistant is connected.
       await page.keyboard.press("Escape");
       await expect(sheet(page)).toHaveCount(0);
       expect((await claude.call("list_quizzes")).isError).toBe(false);
@@ -223,7 +222,9 @@ for (const theme of THEMES) {
       const card = root(page).locator(".quiz-card").filter({ hasText: "Capitals of Europe" });
       await expect(card).toBeVisible();
       expect((await claude.call("update_question", { quizId: "ux-quiz", questionId: "q2", q: "Who designed the first pyramid?" })).isError).toBe(false);
-      await mark(page, [banner(page), { control: banner(page).locator("[data-agent-disconnect]"), end: true }, card]);
+      // The mark says "is working" for a moment after each call.
+      await expect(entry(page)).toHaveText("Assistant connected");
+      await mark(page, [entry(page), card]);
       await shoot(page, "working", theme);
 
       // Deleting a round asks the person.

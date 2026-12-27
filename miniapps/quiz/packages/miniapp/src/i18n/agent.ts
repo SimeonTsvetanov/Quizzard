@@ -3,11 +3,12 @@
 // switch is on, so nobody's first open carries them (PLAN fence 2) — as the words of "Play online" travel with Play
 // (i18n/online.ts). Bulgarian and German in the creator's register: buttons are short imperatives, sentences polite.
 import type { Lang } from "../contract.ts";
+import { MARK_WORDS, type MarkWords } from "./agent-mark.ts";
 import { REMOTE_WORDS, type RemoteWords } from "./agent-remote.ts";
 
-/** What the menu line, the sheet, the banner, the app's question and the list of what was done say. */
-export interface AgentWords extends RemoteWords {
-  /** The line in the Quiz creator's menu, and the sheet's title. */
+/** What the header's mark, the sheet, the app's question and the list of what was done say. */
+export interface AgentWords extends MarkWords, RemoteWords {
+  /** The mark in the header while nothing is connected, and the sheet's title. */
   readonly open: string;
   /** The mark beside it while this is a beta: the app's one spelling. */
   readonly beta: string;
@@ -38,13 +39,13 @@ export interface AgentWords extends RemoteWords {
   readonly disconnect: string;
   /** The toast after "Disconnect". */
   readonly disconnected: string;
-  /** The banner while an assistant is connected. */
+  /** The mark's sentence, read out, while an assistant is connected. */
   readonly banner: string;
-  /** The banner, and with a full stop the sheet's line, while the door for assistants outside the browser is open and nobody was let in yet. */
+  /** The mark, and with a full stop the sheet's line, while the door for assistants outside the browser is open and nobody was let in yet. */
   readonly bannerNobody: string;
   /** The same while only the browser's door is on: the page knows that the browser has the tools, not whether its assistant is there. */
   readonly bannerBrowser: string;
-  /** Added to the banner while a change waits to be drawn. */
+  /** Beside the mark while a change waits to be drawn. */
   readonly bannerWaiting: string;
   /** The heading of the list of what the assistant did. */
   readonly log: string;
@@ -102,7 +103,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "An assistant is connected.",
     doorBrowser: "In this browser (WebMCP)",
     doorRemote: "Claude, ChatGPT and others (MCP)",
-    ...REMOTE_WORDS.en,
+    ...MARK_WORDS.en, ...REMOTE_WORDS.en,
     browserOff: "The assistant built into this browser gets the tools to make and change your quizzes. What it reads goes to the company that runs it.",
     browserTurnOn: "Let the assistant in",
     browserStarting: "Connecting…",
@@ -181,7 +182,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "Свързан е асистент.",
     doorBrowser: "В този браузър (WebMCP)",
     doorRemote: "Claude, ChatGPT и други (MCP)",
-    ...REMOTE_WORDS.bg,
+    ...MARK_WORDS.bg, ...REMOTE_WORDS.bg,
     browserOff: "Вграденият в този браузър асистент получава инструментите, с които прави и променя куизовете ви. Това, което прочете, отива при компанията, която го управлява.",
     browserTurnOn: "Пусни асистента",
     browserStarting: "Свързване…",
@@ -260,7 +261,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "Ein Assistent ist verbunden.",
     doorBrowser: "In diesem Browser (WebMCP)",
     doorRemote: "Claude, ChatGPT und andere (MCP)",
-    ...REMOTE_WORDS.de,
+    ...MARK_WORDS.de, ...REMOTE_WORDS.de,
     browserOff: "Der in diesen Browser eingebaute Assistent bekommt die Werkzeuge, mit denen er deine Quizze erstellt und ändert. Was er liest, geht an das Unternehmen, das ihn betreibt.",
     browserTurnOn: "Assistenten hereinlassen",
     browserStarting: "Verbinden …",

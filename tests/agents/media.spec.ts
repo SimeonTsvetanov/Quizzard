@@ -12,7 +12,7 @@ import { type Assistant, signIn } from "./support/assistant.ts";
 // frame of the page's socket, nor a request of the page, nor an answer of a tool holds the mark.
 test.use({ serviceWorkers: "block" });
 
-const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const entry = (page: Page): Locator => page.locator("[data-agent-open]");
 const row = (page: Page): Locator => root(page).locator('dialog[data-agent-sheet] [data-agent-door="remote"]');
 const arrived = (page: Page): Locator => root(page).locator("[data-agent-arrived]");
 
@@ -139,7 +139,7 @@ test("fence 4: a marked clip goes into a slot, is read, cut and taken off throug
   // The cut keeps the clip's own title, so the new file holds the mark as well.
   await expect.poll(() => markedFiles(page)).toBe(2);
   for (const [name, input] of [["get_round", { quizId, roundId: kept?.id }], ["get_quiz", { quizId }], ["check_quiz", { quizId }], ["list_quizzes", {}], ["open_in_app", spot], ["set_media", { ...spot, remove: true }]] as const) await call(name, input);
-  await expect(entry(page).or(root(page).locator("[data-agent-banner]")).first()).toBeAttached();
+  await expect(entry(page).or(page.locator("[data-agent-banner]")).first()).toBeAttached();
 
   expect(frames.length).toBeGreaterThan(answers.length); // the answers went over this socket
   expect(frames.some((frame) => frame.includes("Song.mp3"))).toBe(true); // and this is what is searched

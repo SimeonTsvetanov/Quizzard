@@ -2,9 +2,9 @@
 // each quiz added from the inbox, with "Open", "Remove" — the library's own delete, with its Undo — and a way to put
 // the line away; while the quiz waits for files only the person has, the line says how many. The lines are kept with the
 // inbox's own storage (storage/agent-inbox.ts): after a reload the person still sees what came while nobody was there, and
-// from which assistant, until they open it, remove it or close the line. Like the banner (banner.ts) the element is the
+// from which assistant, until they open it, remove it or close the line. Like the mark (mark.ts) the element is the
 // assistant's own: `App.draw` replaces the creator's children, so it puts itself back after each drawing of the library,
-// under the banner. A quiz the person deleted or opened meanwhile has no line any more.
+// above it. A quiz the person deleted or opened meanwhile has no line any more.
 import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
@@ -115,10 +115,7 @@ export function mountNotice(state: AgentState, store: InboxStore = inboxStore())
       element.replaceChildren(...state.arrived.map((one, index) => line(state, one, names[index] ?? one.name, files[index] ?? 0)));
     }
     state.notice = element;
-    const { banner } = state;
-    if (banner?.isConnected === true) {
-      if (banner.nextElementSibling !== element) banner.after(element);
-    } else if (app.host.firstElementChild !== element) app.host.prepend(element);
+    if (app.host.firstElementChild !== element) app.host.prepend(element);
   };
   const countOf = createCounts(state, sync);
   const drawings = new MutationObserver(sync);

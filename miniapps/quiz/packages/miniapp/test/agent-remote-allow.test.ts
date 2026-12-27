@@ -186,13 +186,13 @@ describe("Refuse", () => {
 });
 
 describe("the question closed without an answer (Escape, Back, a click outside)", () => {
-  it("allows nothing and refuses nothing: the sign-in keeps waiting in the row and in the banner's “Answer”", async () => {
+  it("allows nothing and refuses nothing: the sign-in keeps waiting in the row and behind “Answer” under the header", async () => {
     const made = await inPage();
     made.relay.last().say({ t: "asking", ...signIn() });
     question(made.state)?.dismiss();
     expect(answers(made)).toEqual([]);
     expect([question(made.state), made.door.pending.length, row(made.state).buttons]).toEqual([null, 1, ["Refuse", "Let it in", "Stop"]]);
-    // The banner's button opens the same question again.
+    // "Answer" under the header opens the same question again.
     expect(made.state.asking).not.toBeNull();
     made.state.asking?.();
     expect(question(made.state)?.host).toBe("claude.ai");

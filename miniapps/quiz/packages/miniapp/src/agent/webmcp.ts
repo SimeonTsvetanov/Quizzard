@@ -130,7 +130,7 @@ export function connectBrowserDoor(state: AgentState, host: object = document): 
       registered = controller;
       status = "starting";
       const session = joinSession(state, DOOR);
-      // "Disconnect" (the sheet's, the banner's) and the creator's end; only a person's own stop forgets the door.
+      // "Disconnect" (the sheet's) and the creator's end; only a person's own stop forgets the door.
       session.onStop(() => {
         if (registered !== controller) return;
         if (!app.signal.aborted) writeBrowserDoor(prefs, false);
