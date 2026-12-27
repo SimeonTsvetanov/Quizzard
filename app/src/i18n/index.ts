@@ -199,6 +199,9 @@ function applyStatic(): void {
   const longText = staticLongLang === lang ? undefined : longTextsIfLoaded(lang);
   translateStatic(document, document, { lang, text: text(), longText, t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang: policyPageLanguage(app, lang) });
   if (longText !== undefined) staticLongLang = lang;
+  // The page of a game played online is one for all languages: it is told which one to speak, else it would take the
+  // browser's. Only here, in the browser: no address with `?lang=` stands in the static page.
+  document.querySelectorAll<HTMLAnchorElement>("a[data-join-game]").forEach((link) => { link.search = `?lang=${lang}`; });
   // Long texts left in another language (both chunks failed at the start) say which, for a screen reader's voice.
   markLongTextsLanguage(document, staticLongLang === lang ? undefined : staticLongLang);
 }

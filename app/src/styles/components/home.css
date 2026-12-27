@@ -560,6 +560,47 @@
     animation: reveal-anyway 0s 4s forwards;
   }
 
+  /* || Components: the way into a game played online — one quiet link in the middle under the tiles: it is for players and
+     is no tool, so it has no tile. */
+  .launcher-join {
+    margin: var(--space-5) 0 0;
+    text-align: center;
+
+    & > a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--tap-target);
+      padding-inline: var(--space-5);
+      border-radius: var(--radius-full);
+      background: var(--glass-surface);
+      box-shadow: var(--glass-edge), var(--shadow-1);
+      color: var(--color-text);
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      text-decoration: none;
+
+      & > svg {
+        flex: none;
+        color: var(--color-accent-text);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          box-shadow: var(--glass-edge), var(--shadow-2);
+        }
+      }
+    }
+
+    /* It waits unseen for the cards, as the trust line below does. */
+    @media (scripting: enabled) {
+      .launcher:has(.launcher-list[aria-busy="true"]) & {
+        visibility: hidden;
+        animation: reveal-anyway 0s 4s forwards;
+      }
+    }
+  }
+
   /* || Components: launcher trust line — one small, calm line of facts under the tiles (design research 2026-12-05,
      P11). Plain text in the secondary colour, like the greeting's line. */
   .launcher-trust {
