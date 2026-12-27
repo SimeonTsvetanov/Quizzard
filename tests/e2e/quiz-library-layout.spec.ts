@@ -42,8 +42,8 @@ async function library(page: Page, count: number, folder = ""): Promise<void> {
 
 interface Box { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
 
-/** What is measured: the start tile's place, and everything that is wrong, in words. */
-interface Measured { readonly start: Box; readonly problems: readonly string[] }
+/** What is measured: the places of the start tile and of its last line, and everything that is wrong, in words. */
+interface Measured { readonly start: Box; readonly join: number; readonly problems: readonly string[] }
 
 /** Measures the library as it stands; the samples' cards and the only quiz's slide have come. */
 const measure = (page: Page): Promise<Measured> => page.evaluate(() => {
@@ -85,7 +85,7 @@ const measure = (page: Page): Promise<Measured> => page.evaluate(() => {
   const [ai, file] = lines.slice(-2);
   const join = seen(".quiz-start [data-join-game]")[0];
   const words = document.createRange();
-  if (join) words.selectNodeContents(join);
+  if (join?.parentElement) words.selectNodeContents(join.parentElement.firstChild ?? join);
   const apart = words.getBoundingClientRect().top - (file?.bottom ?? 0);
   if (!ai || !file || !join || join.parentElement?.matches(":last-child") !== true) problems.push("Join a game is not the last line of the start tile");
   else if (apart < 2 * (file.top - ai.bottom)) problems.push(`Join a game is ${String(apart)} px under the buttons`);
@@ -103,11 +103,11 @@ const measure = (page: Page): Promise<Measured> => page.evaluate(() => {
 
   const start = seen(".quiz-start")[0];
   if (!start) throw new Error("no start tile");
-  return { start: box(start), problems };
+  return { start: box(start), join: Math.round((join ? box(join).top : 0) - box(start).top), problems };
 });
 
-/** The start tile's place at every width, taken once from the empty library: each other count must have the same. */
-const startPlaces = new Map<number, Box>();
+/** The start tile's place at every width and its last line's place in it, taken once from the empty library: each other count must have the same. */
+const startPlaces = new Map<number, Pick<Measured, "start" | "join">>();
 
 /** The page as laid out: the frames after a change of its size are drawn and nothing is on its way in any more. */
 const settled = (page: Page): Promise<void> => page.evaluate(async () => {
@@ -118,12 +118,12 @@ const settled = (page: Page): Promise<void> => page.evaluate(async () => {
 async function measureAt(page: Page, count: number, width: number): Promise<string[]> {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
   await settled(page);
-  const { start, problems } = await measure(page);
+  const { start, join, problems } = await measure(page);
   const at = `${String(width)} px, ${String(count)} quizzes`;
-  const first = startPlaces.get(width) ?? start;
+  const first = startPlaces.get(width) ?? { start, join };
   startPlaces.set(width, first);
-  const moved = Math.abs(first.left - start.left) > 1 || Math.abs(first.top - start.top) > 1 || Math.abs(first.right - start.right) > 1;
-  return [...problems, ...(moved ? [`the start tile moved: ${JSON.stringify(first)} → ${JSON.stringify(start)}`] : [])].map((problem) => `${at}: ${problem}`);
+  const moved = Math.abs(first.start.left - start.left) > 1 || Math.abs(first.start.top - start.top) > 1 || Math.abs(first.start.right - start.right) > 1 || Math.abs(first.join - join) > 1;
+  return [...problems, ...(moved ? [`the start tile moved: ${JSON.stringify(first)} → ${JSON.stringify({ start, join })}`] : [])].map((problem) => `${at}: ${problem}`);
 }
 
 test.describe("measured from a phone to the largest screen", () => {
