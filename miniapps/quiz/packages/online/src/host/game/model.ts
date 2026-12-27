@@ -28,6 +28,12 @@ export interface LobbySeat {
 export interface OpenQuestion {
   readonly q: string;
   readonly answered: readonly string[];
+  /**
+   * The other questions its screen asked of the phones when it opened (a Golden pyramid's), in their order; left out =
+   * none. Fixed for the opening: a question leaves only once the room froze its answers — never because the time ran out
+   * on the host's device, which makes every team's answer final here before the room has frozen any (settle.ts).
+   */
+  readonly more?: readonly string[];
 }
 
 /** The online part of a game (narrows `GameState.online`); only this package writes it. */

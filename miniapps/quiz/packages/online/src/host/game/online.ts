@@ -47,7 +47,7 @@ function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: O
 function answered(state: GameState, online: Online, { q, seat }: Of<"answered">): GameState {
   const teamId = teamOfSeat(online, seat);
   if (online.open?.q !== q || teamId === undefined || online.open.answered.includes(teamId)) return state;
-  return withOnline(state, { ...online, open: { q, answered: [...online.open.answered, teamId] } });
+  return withOnline(state, { ...online, open: { ...online.open, answered: [...online.open.answered, teamId] } });
 }
 
 /** Whether the question is answered on the slide in this team's game: a round all answered there, not by hand, not closed. */
@@ -71,6 +71,14 @@ function frozenSheet(sheet: Solo, placed: PlacedQuestion, raw: unknown, rules: O
   return { ...sheet, answers: given === null ? answers : { ...answers, [id]: given }, marks, ...(itemMarks === undefined ? {} : { itemMarks }), locked };
 }
 
+/** The online part once the room froze another question of the open one's screen: the phones are not asked it again. */
+function withoutAsked(online: Online, q: string): Online {
+  const { open } = online;
+  if (open?.more?.includes(q) !== true) return online;
+  const more = open.more.filter((id) => id !== q);
+  return { ...online, open: { q: open.q, answered: open.answered, ...(more.length === 0 ? {} : { more }) } };
+}
+
 /**
  * The room's frozen answers: every team's written and made final; then the move that waited for them runs. Only for the
  * open question or one the screen on show asks (a Golden pyramid freezes all of its questions under one `open`): a late
@@ -87,7 +95,8 @@ function frozen(state: GameState, online: Online, { q, by }: Of<"frozen">, rules
     const alone = withSolo(asTeam(current, team.id), frozenSheet(sheet, placed, raw, rules));
     return fold(current, team.id, withSoloPoints(alone, rules.quiz, rules.kinds));
   }, state);
-  const now = withUndoChecked(state, game, onlineOf(game) ?? online);
+  const checked = withUndoChecked(state, game, onlineOf(game) ?? online);
+  const now = withoutAsked(checked, q);
   if (now.open?.q !== q) return now === onlineOf(game) ? game : withOnline(game, now);
   const done: Online = { ...without(now, "open", "pending"), phase: "revealed" };
   const revealed = withOnline(game, withPhase(game, done, rules));

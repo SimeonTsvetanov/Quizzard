@@ -7,7 +7,6 @@ import { ASKS_MAX, type Clock, type HostPicture, type PhoneHead, type PhoneQuest
 import { type GameState, type PlacedQuestion, type SoloQuiz, type Standing, answersOf, finalStandingsOf, leaders, roundIds, standings } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "./model.ts";
 import type { ResultLabels } from "./results.ts";
-import { askedAt } from "./settle.ts";
 
 /** The player's screens a phone mirrors, by the stage's screen kind (core round kinds, the player's own). */
 const SCREENS = {
@@ -73,12 +72,14 @@ function clockOf(state: GameState): Clock {
 const isPaused = (state: GameState): boolean => state.timer.status === "paused" || state.curtain !== null;
 
 /**
- * The other questions the screen on show asks of the phones with the open one (a Golden pyramid's, in their order):
- * those a phone can answer and no team's answers to are final yet.
+ * The other questions the phones are asked with the open one (a Golden pyramid's, in their order): the questions of this
+ * opening (`OpenQuestion.more`) a phone can answer. They are the same from the opening until the room froze them, never
+ * read off the teams' sheets: a show that named fewer would make the room hold — and freeze — the answers to fewer, and
+ * the time running out on this device makes every team's answer final in its sheet before the room has frozen any (it
+ * once left only the first question on show, and the room froze only that one: Moni's game of 2026-12-25).
  */
-function moreOf(state: GameState, online: Online, quiz: SoloQuiz, q: string): readonly PhoneQuestion[] {
-  const isFinal = (id: string): boolean => Object.values(online.sheets).some((sheet) => sheet.locked?.includes(id) === true);
-  const more = askedAt(state, state.index, { quiz }).flatMap((id) => (id === q || isFinal(id) ? [] : (phoneQuestionOf(quiz, id) ?? [])));
+function moreOf(online: Online, quiz: SoloQuiz): readonly PhoneQuestion[] {
+  const more = (online.open?.more ?? []).flatMap((id) => phoneQuestionOf(quiz, id) ?? []);
   // A built-in screen asks at most ASKS_MAX; a longer hand-written pyramid's last ones are answered on paper (by hand).
   return more.slice(0, ASKS_MAX - 1);
 }
@@ -208,7 +209,7 @@ export function showOf(state: GameState, quiz: SoloQuiz, words: ShowWords = {}):
   const isAsked = q !== undefined && (online.phase === "open" || online.phase === "locking");
   const question = isAsked ? phoneQuestionOf(quiz, q) : null;
   if (question !== null) {
-    const more = moreOf(state, online, quiz, question.id);
+    const more = moreOf(online, quiz);
     return { at: "question", q: question, ...(more.length === 0 ? {} : { more }), clock: clockOf(state), ...(isPaused(state) ? { paused: true as const } : {}) };
   }
   return curtainOf(state) ?? screenShow(state, online, quiz, words);

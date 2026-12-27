@@ -72,6 +72,18 @@ describe("a saved online game", () => {
     expect(onlineOf(back)).toMatchObject({ phase: "locking", open: { q: "q1", answered: ["t4"] }, pending: { type: "next", wide: false } });
   });
 
+  it("keeps the other questions of the open one's screen: those of its round, each once, never the open one or a stranger", () => {
+    const table = tableOf(FILE);
+    let game = started(table, FILE, ["Owls", "Cats"]);
+    game = table.move(game, { type: "jump", index: game.screens.findIndex((screen) => screen.questionId === "q1") });
+    const saved = stored(game);
+    const online = saved["online"] as Readonly<Record<string, unknown>>;
+    const withMore = (more: unknown): unknown => ({ ...saved, online: { ...online, open: { q: "q1", answered: [], more } } });
+    expect(onlineOf(reopened(withMore(["q2", "q2", "q1", "t1", "nope", 7]), 2))?.open).toEqual({ q: "q1", answered: [], more: ["q2"] });
+    expect(onlineOf(reopened(withMore("q2"), 2))?.open).toEqual({ q: "q1", answered: [] });
+    expect(onlineOf(reopened(saved, 2))?.open).toEqual({ q: "q1", answered: [] });
+  });
+
   it("holds the host key apart from the game: in the saved part only", () => {
     const game = midGame(tableOf(FILE));
     const saved = stored(game, "secret-key");

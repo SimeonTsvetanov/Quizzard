@@ -63,6 +63,39 @@ describe("a screen of several questions", () => {
     expect(shell.store.length).toBe(writes);
   });
 
+  // Moni's game of 2026-12-25: the time ran out on the host's device, whose show then named only the first question;
+  // the room took that as the screen's questions and froze the answers to that one alone.
+  it("a show of the open question that names fewer questions changes its clock only: every answer stays and is frozen", () => {
+    const { shell, send } = pyramid();
+    const given = [list("Danube"), list("Danube", "Rhine"), list("Danube", "Rhine", "Elbe"), list("Danube", "Rhine", "Elbe", "Oder")];
+    given.forEach((answer, index) => { shell.frame("p1", { t: "answer", q: `p${String(index + 1)}`, n: index + 1, given: answer }); });
+    send({ t: "show", show: { at: "question", q: { ...asked(1), text: "Another text" }, clock: { run: false, leftMs: 0 } } });
+    expect(shell.room.stored.room?.show).toEqual({ ...PYRAMID, clock: { run: false, leftMs: 0 } });
+    expect(shell.last("p1")).toMatchObject({ t: "picture", picture: { state: "open", show: { more: [{ id: "p2" }, { id: "p3" }, { id: "p4" }] }, ownMore: [{ q: "p2" }, { q: "p3" }, { q: "p4" }] } });
+    // A phone still answers any of them.
+    shell.frame("p2", { t: "answer", q: "p4", n: 1, given: list("Vistula") });
+    expect(shell.last("p2")).toEqual({ t: "saved", q: "p4", n: 1 });
+    send({ t: "lock", q: "p1" });
+    expect(shell.sent("host").filter((message) => message.t === "answers")).toEqual([{
+      t: "answers", q: "p1", by: { 1: given[0] },
+      more: [{ q: "p2", by: { 1: given[1] } }, { q: "p3", by: { 1: given[2] } }, { q: "p4", by: { 1: given[3], 2: list("Vistula") } }],
+    }]);
+    // Locked, the same: a show of the question names its questions as they were opened.
+    send({ t: "show", show: { at: "question", q: asked(1), clock: null } });
+    expect(shell.room.stored.room).toMatchObject({ state: "locked", show: PYRAMID });
+  });
+
+  it("a show of a question alone that names others later takes none: the questions of an opening are fixed", () => {
+    const shell = makeShell();
+    connectHost(shell);
+    joinTeam(shell, "p1", "Lions", "banana-nerd");
+    shell.frame("host", { t: "show", n: 1, show: { at: "question", q: asked(1), clock: null } });
+    shell.frame("host", { t: "show", n: 2, show: PYRAMID });
+    expect(shell.room.stored.room?.show).toEqual({ at: "question", q: asked(1), clock: null });
+    shell.frame("p1", { t: "answer", q: "p2", n: 1, given: list("Rhine") });
+    expect(shell.last("p1")).toEqual({ t: "refused", q: "p2", n: 1, why: "late" });
+  });
+
   it("while open a phone's picture gives the answers it gave, and the host's picture counts a seat that answered any", () => {
     const { shell } = pyramid();
     shell.frame("p2", { t: "answer", q: "p3", n: 1, given: list("Oder") });

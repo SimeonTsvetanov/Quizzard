@@ -91,7 +91,20 @@ function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, 
 }
 
 /**
- * A `show`: opens a question (stamping its deadline from the host's clock), changes the clock, or goes back to idle. A
+ * A show that opens nothing as the room keeps it: of the question the room is open or locked on, with the questions of
+ * that opening (its `q` and `more`, as they were shown when it opened) — only the clock and the paused mark are the new
+ * show's. The phones answer the questions of an opening and the lock freezes them, so they stay until the next opening:
+ * a host that names fewer of them later (0.66–0.82 did when the time ran out on its device) drops no confirmed answer.
+ */
+function sameOpening(before: Show, shown: Show): Show {
+  if (shown.at !== "question" || before.at !== "question" || before.q.id !== shown.q.id) return shown;
+  const { q, more } = before;
+  return { at: "question", q, ...(more === undefined ? {} : { more }), clock: shown.clock, ...(shown.paused === undefined ? {} : { paused: shown.paused }) };
+}
+
+/**
+ * A `show`: opens a question (stamping its deadline from the host's clock), changes the clock of the one it is open or
+ * locked on (never its questions: {@link sameOpening}), or goes back to idle. A
  * show of anything but the end after `end` puts the room back in play until its lifetime's end (the host went back from
  * the final screen); the alarm `end` brought forward then comes early and is set again (room.ts).
  */
@@ -104,7 +117,7 @@ function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: E
     ends = running === null ? null : now + Math.round(running.leftMs);
   }
   const until = row.state === "ended" ? row.lifetimeEnd : row.until;
-  const next = putRoom(room, { ...row, state: move.state, show: shown, ends, until, opening: row.opening + (move.opens ? 1 : 0) }, effects);
+  const next = putRoom(room, { ...row, state: move.state, show: move.opens ? shown : sameOpening(row.show, shown), ends, until, opening: row.opening + (move.opens ? 1 : 0) }, effects);
   pictureToPhones(next, effects, now);
   return next;
 }

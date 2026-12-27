@@ -4,7 +4,7 @@
 // for that team only (SPEC B3), which question the phones answer, and how long Undo of a mark lasts. Pure; used by
 // move.ts and online.ts.
 import { type GameAction, type GameState, type Solo, screenKinds, takesAnswer, unmarkedHere, withLocks, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
-import { EMPTY_SHEET, type Online, type OnlineRules, type Phase, asTeam, fold, onlineOf, sheetOf, without } from "./model.ts";
+import { EMPTY_SHEET, type Online, type OnlineRules, type OpenQuestion, type Phase, asTeam, fold, onlineOf, sheetOf, without } from "./model.ts";
 
 /**
  * Returns the game with every team's answers made final where the move passed them and its points written where its
@@ -60,6 +60,21 @@ export function openQuestion(state: GameState, rules: OnlineRules): string | und
 }
 
 /**
+ * Returns a question as it opens: nobody has answered, and with it the other questions its screen asks whose answers no
+ * team's sheet has made final (a Golden pyramid's) — the questions of this opening, which stay its questions until the
+ * room froze their answers (`OpenQuestion.more`).
+ * @param state - the online game, on the screen that asks the question
+ * @param online - its online part (the teams' sheets)
+ * @param q - the question that opens
+ * @param rules - the quiz and the screen kinds
+ */
+export function opening(state: GameState, online: Pick<Online, "sheets">, q: string, rules: Pick<OnlineRules, "quiz" | "kinds">): OpenQuestion {
+  const isFinal = (id: string): boolean => state.teams.some((team) => online.sheets[team.id]?.locked?.includes(id) === true);
+  const more = askedAt(state, state.index, rules).filter((id) => id !== q && !isFinal(id));
+  return { q, answered: [], ...(more.length === 0 ? {} : { more }) };
+}
+
+/**
  * Returns the online part with its phase and open question as the game now stands: a question the phones answer is
  * `open` (the teams that answered kept while it stays the same); one that stopped taking answers before the room
  * froze them is `locking`; else the game is between questions.
@@ -71,7 +86,7 @@ export function withPhase(state: GameState, online: Online, rules: OnlineRules):
   if (online.phase === "lobby") return online;
   if (online.pending !== undefined) return { ...online, phase: "locking" };
   const q = openQuestion(state, rules);
-  if (q !== undefined) return { ...online, phase: "open", open: online.open?.q === q ? online.open : { q, answered: [] } };
+  if (q !== undefined) return { ...online, phase: "open", open: online.open?.q === q ? online.open : opening(state, online, q, rules) };
   if (online.open !== undefined) return { ...online, phase: "locking" };
   const phase: Phase = online.phase === "revealed" ? "revealed" : "play";
   return { ...online, phase };

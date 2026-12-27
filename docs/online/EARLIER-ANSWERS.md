@@ -1,6 +1,6 @@
 # EARLIER-ANSWERS — answers to the earlier questions of the open round (design, ready for `docs/online/EARLIER-ANSWERS.md`)
 
-> **Status 2026-12-26: designed, not built.** Asked for by Moni after a real game on 2026-12-25. Pictures: mock-ups P9a–P9d
+> **Status 2026-12-26: designed; A1 (the pyramid fix) released in 0.82.1, the rest not built.** Asked for by Moni after a real game on 2026-12-25. Pictures: mock-ups P9a–P9d
 > (`docs/online/screens`). Coordinator's changes to the design below, which win where they differ:
 > 1. The strip **wraps** to a second row past six chips; it never scrolls sideways (§4.1, risk 5).
 > 2. The chip being **viewed** has the accent fill; the one on the big screen now has the accent number and its own mark; a check

@@ -41,6 +41,34 @@ describe("a Golden pyramid's screen", () => {
       more: [{ q: "p-2", by: { [lions.seat]: list("Danube", "Rhine") } }, { q: "p-3", by: {} }, { q: "p-4", by: { [lions.seat]: list("Elbe") } }],
     });
   });
+
+  // Moni's game of 2026-12-25 (site 0.82.0): when the time ran out the host's page showed the first question again,
+  // alone; the room took that as the screen's questions and froze the answers to that one only.
+  it("a show of the open question that names it alone changes the clock only: all ten answers are frozen, across a sleep", async () => {
+    useClock();
+    const opened = await openRoom();
+    const host = await hostIn(opened);
+    const lions = await joinTeam(opened.pin, "Lions", "banana-nerd");
+    host.send({ t: "show", show: { at: "question", q: asked(1), more: [asked(2), asked(3), asked(4)], clock: { run: true, leftMs: 60_000 } } });
+    await lions.phone.nextOf("picture");
+    const given = [list("Danube"), list("Danube", "Rhine"), list("Danube", "Rhine", "Elbe"), list("Danube", "Rhine", "Elbe", "Oder")];
+    for (const [index, answer] of given.entries()) {
+      lions.phone.send({ t: "answer", q: `p-${String(index + 1)}`, n: index + 1, given: answer });
+      expect(await lions.phone.nextOf("saved")).toEqual({ t: "saved", q: `p-${String(index + 1)}`, n: index + 1 });
+    }
+    await evictDurableObject(roomStub(opened.pin));
+    host.send({ t: "show", show: { at: "question", q: asked(1), clock: { run: false, leftMs: 0 } } });
+    const picture = await lions.phone.nextOf("picture");
+    expect(picture.picture.show).toMatchObject({ at: "question", q: { id: "p-1" }, more: [{ id: "p-2" }, { id: "p-3" }, { id: "p-4" }], clock: { run: false, leftMs: 0 } });
+    expect(picture.picture.ownMore?.map((own) => own.given)).toEqual(given.slice(1));
+    host.send({ t: "lock", q: "p-1" });
+    expect(await host.host.nextOf("answers")).toEqual({
+      t: "answers",
+      q: "p-1",
+      by: { [lions.seat]: given[0] },
+      more: [2, 3, 4].map((no) => ({ q: `p-${String(no)}`, by: { [lions.seat]: given[no - 1] } })),
+    });
+  });
 });
 
 describe("a seat's saved answers in SQLite", () => {

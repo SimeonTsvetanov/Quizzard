@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.82.1] - 2026-12-27
+### Fixed
+- **Play online: a Golden pyramid lost most of its answers when the time ran out.** The phones said "Saved", but the marking showed only the first question's answer and "No answer" for the other three. All ten answers now reach the marking, however the question ends. It was there since 0.66.
+
 ## [0.82.0] - 2026-12-25
 ### Added
 - **Connect an assistant (Beta): free video.** A free video from Wikimedia Commons that an assistant names is fetched, cut to the part asked for and turned into the MP4 a quiz carries, with its credit, where the browser can convert it (at most 60 MB to download). Where it cannot, the question waits for your own file and says so.

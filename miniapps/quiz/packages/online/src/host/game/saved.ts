@@ -5,6 +5,7 @@
 import { type Lang, MAX_SEATS, NAME_MAX, ONLINE_LANGUAGES } from "@simeonts/quizzard-quiz-online-core";
 import { type GameAction, type GameState, type SavedPart, type SoloQuiz, withSolo } from "@simeonts/quizzard-quiz-player/kit";
 import { type LobbySeat, type Online, type OpenQuestion, type Phase, onlineOf, withOnline } from "./model.ts";
+import { opening } from "./settle.ts";
 import { readSheet } from "./saved-sheet.ts";
 
 /** What the saved part needs from the session: the quiz (a sheet is fitted to it) and the host key, if the room gave one. */
@@ -72,11 +73,18 @@ function readSeats(value: unknown, teamIds: ReadonlySet<string>): Readonly<Recor
   }));
 }
 
-/** The open question: one of the quiz, the teams that answered among the game's. */
+/**
+ * The open question: one of the quiz, the teams that answered among the game's, and the other questions of its opening
+ * (`OpenQuestion.more`: questions of the open one's round, each once, never the open one).
+ */
 function readOpen(value: unknown, quiz: SoloQuiz, teamIds: ReadonlySet<string>): { readonly open?: OpenQuestion } {
-  if (!isRecord(value) || typeof value["q"] !== "string" || !quiz.questions.has(value["q"])) return {};
+  const q = isRecord(value) ? value["q"] : undefined;
+  const placed = typeof q === "string" ? quiz.questions.get(q) : undefined;
+  if (!isRecord(value) || typeof q !== "string" || placed === undefined) return {};
   const answered = Array.isArray(value["answered"]) ? [...new Set(value["answered"].filter((id): id is string => typeof id === "string" && teamIds.has(id)))] : [];
-  return { open: { q: value["q"], answered } };
+  const inRound = new Set(placed.round.questions.map((question) => question.id));
+  const more = Array.isArray(value["more"]) ? [...new Set(value["more"].filter((id): id is string => typeof id === "string" && id !== q && inRound.has(id)))] : [];
+  return { open: { q, answered, ...(more.length === 0 ? {} : { more }) } };
 }
 
 /**
@@ -99,7 +107,7 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
   const sheets = value["sheets"];
   const teamIds = new Set(state.teams.map((team) => team.id));
   const open = readOpen(value["open"], quiz, teamIds);
-  return {
+  const read: Online = {
     v: 1,
     pin,
     joinUrl,
@@ -116,6 +124,10 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
     // A held move waits for the open question's answers: without that question it would wait for good.
     ...(open.open === undefined ? {} : readPending(value["pending"], state.screens.length)),
   };
+  // A game saved before an opening kept its questions (0.82 and older): they are read off the sheets once, here, as that
+  // version read them at every show — right as long as the time had not run out on its screen.
+  const isKept = isRecord(value["open"]) && Object.hasOwn(value["open"], "more");
+  return read.open === undefined || isKept ? read : { ...read, open: { ...opening(state, read, read.open.q, { quiz }), answered: read.open.answered } };
 }
 
 /** The online part as it is stored: without the link (a reload starts away) and Undo, with the host key. */
