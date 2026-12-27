@@ -347,12 +347,18 @@
    screen wider than 16:9 it keeps a slide's width and stands in the middle. */
 .qp-view.qp-slide-view,
 [data-shape="tall"] .qp-view.qp-slide-view {
-  padding: 0;
+  gap: 0;
+  /* At the foot, the room of "Time is up" (styles/clock.css) and of the mark in the corner: the view's, not the slide's, so
+     that the slide's fit sees what does not fit — content runs into the canvas's own padding unseen. */
+  padding: 0 0 var(--qp-cue-room);
 
+  /* The slide takes what a layer at the view's foot leaves it (who has answered, in a game with phones): its fit
+     (views/question.ts) then measures the room there really is. */
   & .quiz-slide {
+    flex: 1 1 0;
     width: 100%;
     max-width: 1600px;
-    height: 100%;
+    min-height: 0;
     margin-inline: auto;
     aspect-ratio: auto;
     background: none;
@@ -366,7 +372,7 @@
     --qp-zoom: 1;
 
     zoom: var(--qp-zoom);
-    padding: 3.6cqi 5.5cqi 4.4cqi;
+    padding: 3.6cqi 5.5cqi 0;
 
     & > * {
       flex-shrink: 0;
@@ -376,6 +382,8 @@
   /* On the stage the question stands in the middle of the room it has, and a short one is larger. */
   & .quiz-slide-prompt {
     margin-block: auto;
+    /* The last line's "g" and "y" reach under the line's own box. */
+    padding-block-end: 0.08em;
     text-wrap: balance;
   }
 
@@ -516,12 +524,6 @@
     font-size: 2.2cqi;
   }
 
-  /* Room for the Quizmage mark in the corner under a text that reaches the bottom: part of the text's
-     own box, so the slide's fit counts it (content may run into the canvas's padding unseen). */
-  & .quiz-slide[data-reveal] .quiz-slide-explanation:is([data-length="m"], [data-length="l"]) {
-    padding-block-end: 3.8cqi;
-  }
-
   & .quiz-slide[data-reveal]:not([data-media]):has(.quiz-slide-explanation[data-length="m"]) .quiz-slide-right {
     font-size: 5.6cqi;
   }
@@ -590,7 +592,7 @@
   [data-shape="tall"] & .quiz-slide-canvas {
     --qp-zoom: 1.75;
 
-    padding: 4cqi 3cqi;
+    padding: 4cqi 3cqi 0;
   }
 
   [data-shape="tall"] & .quiz-slide-options {
@@ -601,8 +603,9 @@
     display: none;
   }
 
+  /* A points note too long for the line's rest takes one of its own, whole, instead of a column of half words. */
   [data-shape="tall"] & .quiz-slide-meta {
-    flex: 1;
+    flex: 1 1 auto;
     justify-content: flex-end;
     min-width: 0;
     max-width: none;

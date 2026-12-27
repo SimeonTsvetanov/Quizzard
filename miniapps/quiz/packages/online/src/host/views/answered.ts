@@ -10,7 +10,25 @@ import { teamFigure, teamNumber } from "./parts.ts";
 /** The row on a stage, and how it follows the game. */
 export interface AnsweredRow {
   readonly element: HTMLElement;
-  sync(state: GameState): void;
+  /** Brings the row up to date; `true` when it may take another height now, so the view above it must be fitted again. */
+  sync(state: GameState): boolean;
+}
+
+/** The most teams that stand beside the count on an upright stage, and on a wide one (styles/stage.css). */
+const FEW = 3;
+const SOME = 6;
+
+/** How crowded the row is, in the styles' words. */
+function crowdOf(count: number): "few" | "some" | "many" {
+  if (count <= FEW) return "few";
+  return count <= SOME ? "some" : "many";
+}
+
+/** Tells the styles how many teams there are: beside the count, under it, or on two lines. */
+function setTeams(element: HTMLElement, count: number): void {
+  element.dataset["crowd"] = crowdOf(count);
+  element.style.setProperty("--qp-answered-count", String(count));
+  element.style.setProperty("--qp-answered-half", String(count > SOME + 1 ? Math.ceil(count / 2) : count));
 }
 
 /** One team: its hero (or its number), the tick, its name cut with "…" (whole in the title). */
@@ -48,19 +66,26 @@ export function answeredRow(env: PlayEnv, state: GameState): AnsweredRow {
   // Polite: a team that answers is said once, after what is being read; never what it wrote.
   const count = h("p", { class: "qp-answered-count", role: "status" });
   const list = h("ol", { class: "qp-answered-teams" });
-  const element = h("div", { class: "qp-answered", "data-answered-row": "" }, count, list);
+  // `data-foot`: a part of the view's layout, which gives way before a question's text does (player views/give-way.ts).
+  const element = h("div", { class: "qp-answered", "data-answered-row": "", "data-foot": "" }, count, list);
   let drawn = "";
-  const sync = (now: GameState): void => {
+  let shape = "";
+  const sync = (now: GameState): boolean => {
     const model = answeredModel(now);
     element.hidden = model === null || model.teams.length === 0;
-    if (model === null) return;
-    const key = teamsKey(model);
+    const key = model === null ? "" : teamsKey(model);
+    // The count's words change once more when everyone is in.
+    const was = shape;
+    shape = element.hidden || model === null ? "hidden" : `${key}${String(model.isAll)}`;
+    if (model === null) return shape !== was;
     if (key !== drawn) {
+      setTeams(element, model.teams.length);
       list.replaceChildren(...model.teams.map((team, index) => teamItem(env, team, index)));
       drawn = key;
     }
     model.teams.forEach((team, index) => { list.children[index]?.toggleAttribute("data-answered", team.isAnswered); });
     drawCount(count, model, words);
+    return shape !== was;
   };
   sync(state);
   return { element, sync };

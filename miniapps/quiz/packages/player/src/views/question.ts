@@ -6,6 +6,7 @@ import { h } from "../render/h.ts";
 import type { SlidePhase } from "../render/registry.ts";
 import { pointsText, renderSlide } from "../render/slide.ts";
 import type { DrawnView, HostAnswer, ViewContext, ViewEntry } from "./context.ts";
+import { giveWay, leastSize, shareOf } from "./give-way.ts";
 import { viewRoot } from "./parts.ts";
 import { shootPlace } from "./shootout-parts.ts";
 import { soloSlide } from "./solo-slide.ts";
@@ -76,26 +77,60 @@ function questionAnswer(context: ViewContext): HostAnswer | string | null {
 const FIT_MIN = 0.5;
 const FIT_STEP = 0.05;
 
+/** The smallest a question is drawn beside its round's picture at full size (the Safe's vault): the picture yields first. */
+const BESIDE_ART_MIN = 0.7;
+
+/** The texts of a question's slide the room must read, whatever is around them. */
+const QUESTION_TEXTS = ".quiz-slide-prompt, .quiz-slide-option-text";
+
+/** The canvas's own size on this layout (`--qp-zoom`: larger on an upright screen, smaller beside a round's picture). */
+const layoutZoom = (canvas: HTMLElement): number => Number(getComputedStyle(canvas).getPropertyValue("--qp-zoom")) || 1;
+
 /**
- * Makes a slide's content fit its height: a long question with eight options and an explanation is
- * drawn a little smaller, step by step, until nothing is cut off. A slide that fits is left at its
- * full size. The size is the canvas's `zoom`: the stylesheet names the layout's own (`--qp-zoom`,
- * larger on an upright screen) and this sets the number — a plain number, which every engine that
- * knows `zoom` takes.
- * @param root - the slide's view
+ * Makes a slide's content fit its height: the texts give way first (render/fit.ts), and when even their smallest is not
+ * enough the whole slide is drawn smaller, step by step, until nothing is cut off. A slide that fits is left at its full
+ * size. The size is the canvas's `zoom`: the stylesheet names the layout's own (`--qp-zoom`) and this sets the number — a
+ * plain number, which every engine that knows `zoom` takes.
  */
-export function fitSlide(root: HTMLElement): void {
-  const canvas = root.querySelector<HTMLElement>(".quiz-slide-canvas");
-  if (!canvas) return;
-  canvas.style.removeProperty("zoom");
-  // The texts give way first (render/fit.ts); the whole slide only when that is not enough.
-  const slide = canvas.closest<HTMLElement>(".quiz-slide");
-  if (slide) fitSlideText(slide);
-  const base = Number(getComputedStyle(canvas).getPropertyValue("--qp-zoom")) || 1;
+function fitWhole(slide: HTMLElement, canvas: HTMLElement): void {
+  fitSlideText(slide);
+  const base = layoutZoom(canvas);
   for (let fit = 1; fit >= FIT_MIN; fit -= FIT_STEP) {
     canvas.style.setProperty("zoom", (base * fit).toFixed(3));
     if (canvas.scrollHeight <= canvas.clientHeight + 1) return;
   }
+}
+
+/**
+ * The smallest a question's texts may be drawn at, against their normal size, and still be readable: none under the
+ * stage's least size, except one its layout already sets smaller, which stays as it is.
+ */
+function readableFit(root: HTMLElement, canvas: HTMLElement): number {
+  const least = leastSize(root) / layoutZoom(canvas);
+  return Math.max(0, ...[...canvas.querySelectorAll(QUESTION_TEXTS)].map((text) => shareOf(least, text)));
+}
+
+/**
+ * Fits the slide of a view. A question's texts are not drawn under the stage's least size while something around them
+ * can give way (views/give-way.ts): the round's picture, the row at the view's foot.
+ * @param root - the slide's view
+ */
+export function fitSlide(root: HTMLElement): void {
+  const canvas = root.querySelector<HTMLElement>(".quiz-slide-canvas");
+  const slide = canvas?.closest<HTMLElement>(".quiz-slide");
+  if (!canvas || !slide) return;
+  canvas.style.removeProperty("zoom");
+  if (slide.hasAttribute("data-reveal")) {
+    fitWhole(slide, canvas);
+    return;
+  }
+  const least = readableFit(root, canvas);
+  const besideArt = slide.querySelector(".quiz-slide-art") === null ? least : Math.max(least, BESIDE_ART_MIN);
+  giveWay(root, (isLast) => {
+    if (!isLast) return fitSlideText(slide, root.hasAttribute("data-gives") ? least : besideArt);
+    fitWhole(slide, canvas);
+    return true;
+  });
 }
 
 /**

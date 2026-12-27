@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.83.1] - 2026-12-27
+### Fixed
+- **Play online:** the row that shows who has answered lay over the questions, most of all over the Golden pyramid's on a tablet. It now has its own place on every slide, for 1 to 13 teams, on a tablet, a phone, a laptop and a big screen. When a slide is full, the pictures and the heroes get smaller first; a question is never covered.
+- The Golden pyramid's drawing no longer touches the round's title on an upright screen, also without phones.
+- "Time is up" no longer covers the last answer or question.
+
 ## [0.83.0] - 2026-12-27
 ### Added
 - **Play online: go back to the round's earlier questions.** While a round is on, the phone shows its questions as numbers. Tap one to write or change that answer, and one button takes you back to the question on the big screen, with its time left. When the round is over, the phone lists the team's answers and says whether the quizmaster has them.

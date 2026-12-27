@@ -27,6 +27,10 @@
       "types": "./marking-probe.d.ts",
       "default": "./src/play/marking-probe/index.ts"
     },
+    "./stage-probe": {
+      "types": "./stage-probe.d.ts",
+      "default": "./src/play/stage-probe/index.ts"
+    },
     "./fill-probe": {
       "types": "./fill-probe.d.ts",
       "default": "./src/wanted/fill-probe/index.ts"

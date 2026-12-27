@@ -37,6 +37,31 @@
   }
 }
 
+/* The picture gives way before the question is too small to read (views/give-way.ts). */
+.qp-slide-view[data-gives~="art-small"] .quiz-slide[data-art] {
+  & > .quiz-slide-art {
+    width: 24cqi;
+  }
+
+  & .quiz-vault {
+    width: min(100%, 19cqi);
+  }
+
+  [data-shape="tall"] & {
+    & > .quiz-slide-art {
+      width: auto;
+    }
+
+    & .quiz-vault {
+      width: 26cqi;
+    }
+  }
+}
+
+.qp-slide-view[data-gives~="art-none"] .quiz-slide-art {
+  display: none;
+}
+
 /* || A special round's opening: the picture beside the chips and the rules */
 .qp-intro {
   display: grid;
@@ -332,35 +357,82 @@
   }
 }
 
-/* || The Golden pyramid's questions: the pyramid beside all four at once, under one timer (views/pyramid.ts) */
+/* || The Golden pyramid's questions: the pyramid beside all four at once, under one timer (views/pyramid.ts). The
+   questions stand in a place of a known height, so that their fit sees every line that does not fit. A layer at the
+   view's foot (`data-foot`: who has answered, in a game with phones) stands under the pyramid, where it takes nothing from
+   the questions; upright, and when the pyramid gave way, across the foot. */
 .qp-view.qp-pyramid {
+  /* Drawn smaller together with the questions (`--qp-pyramid-fit`, views/pyramid.ts). */
+  --qp-pyramid-figure: calc(460px * var(--qp-pyramid-fit, 1));
+
   display: grid;
-  grid-template-columns: 460px minmax(0, 1fr);
-  align-items: center;
-  gap: 72px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(340px, var(--qp-pyramid-figure)) minmax(0, 1fr);
+  gap: 0 72px;
+  padding-block-end: var(--qp-cue-room);
+
+  & > [data-foot] {
+    grid-row: 2;
+    grid-column: 1;
+    margin-block-start: 28px;
+  }
 
   [data-shape="tall"] & {
+    --qp-pyramid-figure: calc(300px * var(--qp-pyramid-fit, 1));
+
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    justify-items: center;
-    gap: 28px;
+    row-gap: 28px;
+
+    & > [data-foot] {
+      grid-row: 3;
+      margin-block-start: 0;
+    }
+  }
+
+  /* What gives way before four long questions are too small to read (views/give-way.ts). */
+  &[data-gives~="art-none"] {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .qp-pyramid-figure {
+      display: none;
+    }
+
+    [data-shape="tall"] & {
+      grid-template-rows: minmax(0, 1fr) auto;
+
+      & > [data-foot] {
+        grid-row: 2;
+      }
+    }
+  }
+
+  &[data-gives~="rule-none"] .qp-pyramid-rule:not([data-solo-paper]) {
+    display: none;
   }
 }
 
 .qp-pyramid-figure {
-  width: 460px;
+  display: grid;
+  align-content: safe center;
+  justify-self: center;
+  width: var(--qp-pyramid-figure);
+  min-height: 0;
   container-type: inline-size;
-
-  [data-shape="tall"] & {
-    width: 300px;
-  }
 }
 
 .qp-pyramid-side {
   display: grid;
-  gap: 30px;
+  align-content: safe center;
+  gap: 24px;
   min-width: 0;
+  min-height: 0;
   width: 100%;
+
+  [data-shape="wide"] .qp-pyramid:not([data-gives~="art-none"]) > & {
+    grid-row: 1 / -1;
+    grid-column: 2;
+  }
 }
 
 .qp-pyramid-top {
@@ -441,9 +513,12 @@
 }
 
 .qp-pyramid-top .qp-dial {
-  width: 104px;
-  height: 104px;
-  margin: 0;
+  --qp-dial-size: max(104px, calc(var(--qp-least) * 4));
+
+  /* In the line's flow: nothing under or over it reaches into it, and it keeps the view's own margin. */
+  position: relative;
+  inset: auto;
+  flex: none;
 
   & svg {
     position: absolute;
@@ -454,10 +529,10 @@
   }
 
   & .qp-dial-number {
-    font-size: 34px;
+    font-size: max(34px, var(--qp-least));
 
     &[data-long] {
-      font-size: 24px;
+      font-size: max(24px, var(--qp-least));
     }
   }
 }

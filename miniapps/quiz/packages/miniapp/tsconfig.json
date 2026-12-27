@@ -19,6 +19,7 @@
     "test",
     "mascots.d.ts",
     "marking-probe.d.ts",
+    "stage-probe.d.ts",
     "fill-probe.d.ts"
   ],
   "references": [

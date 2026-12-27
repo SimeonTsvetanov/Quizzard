@@ -4,12 +4,31 @@
 // preview, the Preview screen, the stage and the exported quiz.
 
 /** The texts whose stylesheet rules end them in "…" after a few lines (the fallback without this fit). */
-const CLAMPED = ".quiz-slide-prompt, .quiz-slide-right, .quiz-slide-option-text, .quiz-slide-explanation span";
+const CLAMPED = ".quiz-slide-chip--points span, .quiz-slide-prompt, .quiz-slide-right, .quiz-slide-option-text, .quiz-slide-explanation span";
 /** The blocks that shrink together, so the slide keeps its order of weight. */
 const BLOCKS = ".quiz-slide-prompt, .quiz-slide-answer, .quiz-slide-explanation";
 /** The smallest the texts are drawn at, against their normal size. */
 const TEXT_FIT_MIN = 0.2;
 const TEXT_FIT_STEP = 0.05;
+
+/**
+ * Draws something at the largest size at which nothing of it is cut: from its normal size (1) down, a step at a time, to
+ * exactly the least. The least is tried first — where not even that fits, the sizes between are not worth a layout each.
+ * @param least - the smallest size allowed, up to 1
+ * @param draw - draws it at a size against the normal one
+ * @param isCut - whether something is lost at the size drawn
+ * @returns whether it fits; if not, it is left at the least
+ */
+export function fitDown(least: number, draw: (fit: number) => void, isCut: () => boolean): boolean {
+  draw(least);
+  if (isCut()) return false;
+  for (let fit = 1; fit > least; fit -= TEXT_FIT_STEP) {
+    draw(fit);
+    if (!isCut()) return true;
+  }
+  draw(least);
+  return true;
+}
 
 /** The texts in which a word is never broken over two lines while a smaller size can keep it whole (Moni 2026-11-26: "Австрали-я"). */
 const WHOLE_WORDS = ".quiz-slide-right";
@@ -96,17 +115,21 @@ function isCut(canvas: HTMLElement, blocks: readonly HTMLElement[]): boolean {
 /**
  * Makes a slide's texts fit its height without cutting any of them.
  * @param slide - a drawn slide, in the page (a slide without a size yet is left alone)
+ * @param least - the smallest the texts may be drawn at, against their normal size; left out = as small as it takes
+ * @returns whether all of them fit
  */
-export function fitSlideText(slide: HTMLElement): void {
+export function fitSlideText(slide: HTMLElement, least = TEXT_FIT_MIN): boolean {
   const canvas = slide.querySelector<HTMLElement>(".quiz-slide-canvas");
-  if (!canvas || canvas.clientHeight === 0) return;
+  if (!canvas || canvas.clientHeight === 0) return true;
   for (const text of slide.querySelectorAll<HTMLElement>(CLAMPED)) text.style.setProperty("-webkit-line-clamp", "none");
   for (const text of slide.querySelectorAll<HTMLElement>(WHOLE_WORDS)) keepWordsWhole(text);
   const blocks = [...slide.querySelectorAll<HTMLElement>(BLOCKS)];
-  for (const block of blocks) block.style.removeProperty("zoom");
-  for (let fit = 1 - TEXT_FIT_STEP; isCut(canvas, blocks) && fit >= TEXT_FIT_MIN - 0.001; fit -= TEXT_FIT_STEP) {
-    for (const block of blocks) block.style.setProperty("zoom", fit.toFixed(2));
-  }
+  const draw = (fit: number): void => {
+    for (const block of blocks) {
+      if (fit === 1) block.style.removeProperty("zoom"); else block.style.setProperty("zoom", fit.toFixed(3));
+    }
+  };
+  return fitDown(least, draw, () => isCut(canvas, blocks));
 }
 
 /** The slides kept fitted, held weakly: a slide that left the page is forgotten with it. */

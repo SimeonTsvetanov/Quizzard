@@ -42,12 +42,15 @@ function withLobby(entry: ViewEntry, ui: HostUi): ViewEntry {
   };
 }
 
-/** A view with the row of who has answered at its foot, kept in step by the view's own sync. */
+/**
+ * A view with the row of who has answered at its foot, kept in step by the view's own sync. The row takes its room from
+ * the view, so the view is fitted again whenever the row comes, goes or changes its teams.
+ */
 function withRow(view: DrawnView, context: ViewContext): DrawnView {
   const row = answeredRow(context.env, context.state);
   view.element.append(row.element);
   const sync = view.sync;
-  return { ...view, sync: (state) => { sync?.(state); row.sync(state); } };
+  return { ...view, sync: (state) => { sync?.(state); if (row.sync(state)) view.layout?.(); } };
 }
 
 /** A screen the phones answer on: the row on a live stage (the host's and the room's), never in a preview. */

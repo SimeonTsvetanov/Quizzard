@@ -109,7 +109,7 @@
     color: var(--quiz-stage-dim);
     font-size: max(2.3cqi, var(--qp-least, 0px));
     font-weight: var(--weight-semibold);
-    line-height: 1.2;
+    line-height: 1.28;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

@@ -38,6 +38,8 @@
   --qp-dial-size: max(7.4cqi, calc(var(--qp-least) * 3.2));
 
   position: relative;
+  /* On a phone the dial is higher than the line (its number keeps the least size): the question starts under it. */
+  margin-block-end: max(0px, (var(--qp-dial-size) - 6.4cqi) / 2 - 0.8cqi);
   padding-inline-end: calc(var(--qp-dial-size) + 1.8cqi);
 }
 
@@ -95,6 +97,24 @@
 
   &[data-status="done"] .qp-cue-bar {
     display: none;
+  }
+}
+
+/* Over a question it stays until the host moves on: a smaller pill in the room those views keep free at their foot, from
+   the start, so it covers no word and nothing moves when it comes (Moni 2026-12-27). */
+.qp-canvas {
+  --qp-cue-size: max(28px, var(--qp-least));
+  --qp-cue-room: calc(var(--qp-cue-size) * 1.25 + 31px);
+}
+
+.qp-canvas:has(> :is(.qp-slide-view, .qp-pyramid)) > .qp-cue {
+  inset-block-end: 8px;
+  gap: 2px;
+  padding: 5px 28px 6px;
+  font-size: var(--qp-cue-size);
+
+  & .qp-cue-bar {
+    height: 5px;
   }
 }
 

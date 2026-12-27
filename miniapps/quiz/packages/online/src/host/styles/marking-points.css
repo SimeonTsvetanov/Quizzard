@@ -72,6 +72,9 @@
 }
 
 .qp-checking-teams {
+  /* The size a team's number follows where the heroes are off (stage.css). */
+  --qp-answered-hero: 128px;
+
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -91,6 +94,8 @@
   }
 
   [data-shape="tall"] & {
+    --qp-answered-hero: 74px;
+
     gap: 16px 20px;
 
     & .qp-answered-team {

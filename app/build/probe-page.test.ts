@@ -1,4 +1,4 @@
-// The marking probe page (online PLAN ON-07a) and the fill probe page (agents media PLAN MD-05) live in the e2e build
+// The marking probe page (online PLAN ON-07a), the stage probe page (DECISIONS 2026-12-27) and the fill probe page (agents media PLAN MD-05) live in the e2e build
 // only: app/test/vite.e2e.config.ts builds them into app/test/dist/probe/. These tests pin that the production build never has them — no production config or shell module
 // names it, and a production build on disk (app/dist, when one exists) holds no probe folder and no probe code.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -10,7 +10,7 @@ const APP = fileURLToPath(new URL("../", import.meta.url));
 const DIST = join(APP, "dist");
 
 /** Strings only the probes have: their modules' exports, their pages' markers and the attributes they set. */
-const PROBE_MARKS = ["marking-probe", "data-probe-ready", "mountMarkingProbe", "fill-probe", "data-fill-slot", "mountFillProbe"] as const;
+const PROBE_MARKS = ["marking-probe", "data-probe-ready", "mountMarkingProbe", "stage-probe", "mountStageProbe", "fill-probe", "data-fill-slot", "mountFillProbe"] as const;
 
 /** Every file under a folder, as full paths. */
 function filesUnder(dir: string): string[] {

@@ -2,34 +2,102 @@
    never what it wrote — along the stage's foot, under the question with its own dial. Canvas px like the player
    (player styles/stage.css). */
 
-/* || Components: who has answered — a row of the teams' heroes along the stage's foot */
-.qp-view.qp-slide-view:has(> .qp-answered:not([hidden])) {
-  padding-block-end: 250px;
+/* || Components: who has answered — a part of the view's layout, in the place the view gives it (`data-foot`): the
+   question ends where it begins, however high it is (Moni 2026-12-27: it lay over the last question). Two arrangements —
+   the count beside the teams (`flex-direction: row`) or over them — and three forms: the heroes with their names; crowded
+   (`foot-small`, player views/give-way.ts), smaller heroes without them; and the count alone (`foot-line`). */
+.qp-answered {
+  --qp-answered-hero: 100px;
+  --qp-answered-item: 150px;
+  --qp-answered-gap: 18px;
+
+  display: flex;
+  flex: none;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px 40px;
+  min-width: 0;
+
+  &[data-crowd="many"] {
+    --qp-answered-hero: 84px;
+    --qp-answered-gap: 12px;
+
+    flex-direction: column;
+    align-items: stretch;
+  }
 
   [data-shape="tall"] & {
-    padding-block-end: 210px;
+    --qp-answered-hero: 72px;
+    --qp-answered-item: 104px;
+    --qp-answered-gap: 12px;
+
+    &:not([data-crowd="few"]) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  /* Under the pyramid on a wide stage: a narrow place with height to spare. */
+  [data-shape="wide"] .qp-pyramid:not([data-gives~="art-none"]) > & {
+    --qp-answered-hero: 72px;
+    --qp-answered-item: 104px;
+    --qp-answered-gap: 14px;
+
+    flex-direction: column;
+    align-items: stretch;
+
+    &[data-crowd="many"] {
+      --qp-answered-hero: 60px;
+      --qp-answered-gap: 10px;
+    }
+  }
+
+  [data-gives~="foot-small"] > &[data-crowd] {
+    --qp-answered-hero: 56px;
+    --qp-answered-item: 56px;
+    --qp-answered-gap: 10px;
+
+    flex-direction: row;
+    align-items: center;
+  }
+
+  /* Thirteen heroes and the count do not share an upright screen's line. */
+  [data-shape="tall"] [data-gives~="foot-small"] > &[data-crowd="many"] {
+    --qp-answered-hero: 48px;
+    --qp-answered-item: 48px;
+
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Under a slide, which has its own margins: the same ones, and air over the row. */
+  .qp-slide-view > & {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+    padding: 22px 88px 0;
+
+    [data-shape="tall"] & {
+      padding-inline: 44px;
+    }
   }
 }
 
-.qp-answered {
-  position: absolute;
-  inset: auto 88px 78px;
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 40px;
+/* A slide that shares the stage with the row stands a little closer together, so its texts keep their size longer. */
+.qp-slide-view:has(> .qp-answered:not([hidden])) {
+  & .quiz-slide-canvas {
+    gap: 1.4cqi;
+    padding-block-start: 2.6cqi;
+  }
 
-  [data-shape="tall"] & {
-    inset: auto 44px 64px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
+  /* Seven or eight options under each other: lower tiles before smaller words. */
+  [data-shape="tall"] & :is([data-count="7"], [data-count="8"]) > .quiz-slide-option {
+    padding-block: 1cqi;
   }
 }
 
 .qp-answered-count {
   flex: none;
-  padding-block-end: 22px;
   color: var(--qp-dim);
   font-size: max(30px, var(--qp-least));
   font-weight: 700;
@@ -44,28 +112,47 @@
   &[data-all] {
     color: var(--qp-gold);
   }
-
-  [data-shape="tall"] & {
-    padding-block-end: 0;
-  }
 }
 
+/* One line of teams, each as wide as the others; more than one where the place is narrow. */
 .qp-answered-teams {
-  display: flex;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(var(--qp-answered-count), minmax(0, var(--qp-answered-item)));
+  gap: 8px var(--qp-answered-gap);
   min-width: 0;
 
-  [data-shape="tall"] & {
-    flex-wrap: wrap;
-    gap: 8px 12px;
+  [data-crowd="many"] > & {
+    justify-content: space-between;
+  }
+
+  /* Upright, more than seven stand on two lines (`--qp-answered-half`, answered.ts). */
+  [data-shape="tall"] [data-crowd="many"] > & {
+    grid-template-columns: repeat(var(--qp-answered-half), minmax(0, var(--qp-answered-item)));
+  }
+
+  [data-shape="wide"] .qp-pyramid:not([data-gives~="art-none"]) > .qp-answered > & {
+    grid-template-columns: repeat(4, minmax(0, var(--qp-answered-item)));
+  }
+
+  [data-shape="wide"] .qp-pyramid:not([data-gives~="art-none"]) > .qp-answered[data-crowd="many"] > & {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  [data-gives~="foot-small"] > .qp-answered[data-crowd] > & {
+    grid-template-columns: repeat(var(--qp-answered-count), minmax(0, var(--qp-answered-item)));
+  }
+
+  [data-gives~="foot-line"] > .qp-answered > & {
+    display: none;
   }
 }
 
 .qp-answered-team {
+  --qp-answered-tick: calc(var(--qp-answered-hero) * 0.32);
+
   display: grid;
   justify-items: center;
   gap: 4px;
-  width: 150px;
   min-width: 0;
   color: var(--qp-dim);
   font-size: max(20px, var(--qp-least));
@@ -73,15 +160,15 @@
   text-align: center;
 
   & .qh-figure {
-    --qh-size: 128px;
+    --qh-size: var(--qp-answered-hero);
 
     filter: grayscale(1);
     opacity: 0.35;
   }
 
   & .qp-team-number {
-    width: 96px;
-    height: 96px;
+    width: calc(var(--qp-answered-hero) * 0.76);
+    height: calc(var(--qp-answered-hero) * 0.76);
     opacity: 0.35;
   }
 
@@ -100,19 +187,6 @@
       transition: filter 240ms ease-out, opacity 240ms ease-out;
     }
   }
-
-  [data-shape="tall"] & {
-    width: 96px;
-
-    & .qh-figure {
-      --qh-size: 72px;
-    }
-
-    & .qp-team-number {
-      width: 56px;
-      height: 56px;
-    }
-  }
 }
 
 .qp-answered-name {
@@ -120,6 +194,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  /* Small heroes stand alone: the names stay for a screen reader (and in the title). */
+  [data-gives~="foot-small"] & {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 /* The tick on an answered hero: a small green disc at its feet, the same green as a right answer. */
@@ -127,40 +209,20 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-block: -36px -4px;
+  width: var(--qp-answered-tick);
+  height: var(--qp-answered-tick);
+  margin-block: calc(var(--qp-answered-tick) * -0.9) -4px;
   border-radius: 50%;
   background: var(--qp-right);
   color: var(--quiz-stage-on-right);
   visibility: hidden;
 
   & svg {
-    width: 26px;
-    height: 26px;
+    width: 66%;
+    height: 66%;
   }
 
   [data-answered] > & {
     visibility: visible;
   }
-
-  /* The small heroes of an upright stage keep their faces clear of the tick. */
-  [data-shape="tall"] & {
-    width: 28px;
-    height: 28px;
-    margin-block: -22px -2px;
-
-    & svg {
-      width: 18px;
-      height: 18px;
-    }
-  }
-}
-
-/* "Time is up" while the phones may still answer stays until the host moves on (EARLIER-ANSWERS E3): under the row, so it
-   covers no team's name or tick. */
-.qp-canvas:has(.qp-answered:not([hidden])) > .qp-cue[data-status="done"] {
-  inset-block-end: 8px;
-  padding: 5px 28px 6px;
-  font-size: max(28px, var(--qp-least));
 }
