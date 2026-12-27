@@ -114,3 +114,32 @@ The same steps as today. Taken over: one filled button per screen, selected opti
 - Typing 200 characters fast while the slide redraws loses none and keeps the caret; 30 rounds × 20 questions stay quick
   (selecting < 100 ms on this machine).
 - Every line of the audit's inventory is walked by a test in the new place. No budget raised: quiz first open ≤ 75 KB.
+
+## 7. As built
+**Two arrangements of the same parts.** `screens/deck.ts` gives the routes quiz, round and editor to `screens/workspace/`
+when the window has room (`app/room.ts`: `width >= 1100px`), else to the phone's steps. The parts both draw — a question's
+fields (`screens/question-parts.ts`), a round's settings (`screens/round-parts.ts`), the live slide (`screens/live-slide.ts`),
+the media pickers, sheets and dialogs — exist once; each arrangement only places them.
+
+**Modules** (`screens/workspace/`, in the lazy deck chunk, with its own lazy English texts `i18n/en-desk.ts` and CSS
+`styles/workspace*.css`): `index` the frame, the redraw and the breakpoint · `selection` what is selected ↔ the route ·
+`bar` name, totals, "to finish", Preview, ⋯, Play in the shell's header · `quiz-menu` + `windows` the quiz's ⋯ and the windows it
+opens · `outline*` rows, keys, find, eye, foot, ⋯ of a row · `question-pane`, `round-pane`, `start-pane` the middle with its
+right column · `rows` the right column's rows. The shell gives one more optional place, `slots.headerTitle`, beside its logo.
+
+**Redraw.** `App.draw()` asks the workspace first (`view.workspace.redraw`): while it is on show for the same quiz and
+language nothing is replaced; each pane decides by itself.
+- *Bar and outline* are brought up to date row by row: a row is drawn anew only when what it says changed, so scroll and focus stay.
+- *Form and right column* are drawn anew when something else is selected, or when the question or round changed from outside.
+  Typing changes the quiz without a draw: only the slide, that row's text, the totals and Play follow. A change from outside
+  while the person is in a text field of the pane waits until the field is left.
+- *Windows* opened from ⋯ stay open over a redraw and show the new state.
+
+**Selecting and history.** Every move between a quiz's quiz, round and editor routes replaces the entry (`app/moves.ts`), through
+`App.open`, so a waiting new version may still ride on it. The route `quiz` selects: open last in this visit of the page, else the
+first question, else the first round. Back over an entry of the same quiz goes on to the library (`mount.ts`). Crossing 1100 px draws
+the same route in the other arrangement; made narrower, the entries of the steps above it are laid under it, so Back walks up.
+
+**Undo** acts on the quiz as before and then selects what came back. **The assistant's edits and downloaded files** come through
+the same keeper as before (`agent/screen.ts`), whose `App.draw` is now the pane-wise redraw. **Updates** wait as before: a clip
+playing, answers kept under another answer type, a file being picked, a note that must be read.
