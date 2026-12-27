@@ -161,6 +161,7 @@ file being picked, a note that must be read.
   round's own head.
 - *The note to the points* is a row of its own; steppers stay short. "From the round" is words only where the column has room for
   them; the way back to the round's value is always there.
+- *The assistant's mark* (§2) stands first among the bar's buttons, whichever is drawn first: Play is always the last.
 - *"To finish" is amber* in both themes; red is an error, or deleting. *"8 options at most"* is muted text, not a button.
 - *Music* is a row like the others, also in a task round: one press shows the field (the phone keeps its fold). An opened row comes
   into view, and "With the answer" is open by itself while its file is waited for.

@@ -1,7 +1,7 @@
 // What a special round (SPEC §10) shows in its settings instead of the points fields: its rule in a
 // line, and — for a Safe — the bonus for the whole code, a stepper 0–20 with what it adds up to. Each is a value with
 // its name and its line, put together by the phone's strip (round-settings.ts) or the workspace's rows.
-import { ROUND_VALUE_MAX, ROUND_VALUE_MIN, type Round, SAFE_BONUS_MAX, SAFE_BONUS_MIN, roundMaxPoints, safeBonus, setRoundBonus, setRoundValue, shapeOf } from "@simeonts/quizzard-quiz-core";
+import { ROUND_VALUE_MAX, ROUND_VALUE_MIN, type Round, SAFE_BONUS_MAX, SAFE_BONUS_MIN, safeBonus, setRoundBonus, setRoundValue, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
@@ -92,10 +92,9 @@ export function specialPoints(app: App, round: Round, onChange: () => void): rea
   const rule = shape ? roundKindUis.get(round.kind)?.points : undefined;
   if (rule === undefined) return null;
   const { t } = app;
-  const most = app.t("unit.points", { count: roundMaxPoints(round), n: String(roundMaxPoints(round)) });
   // A kind that keeps a bonus in its own data (the Safe) offers it here; its line under the bonus says the whole.
   const hasBonus = shape?.defaultData?.()["bonus"] !== undefined;
-  const points: RoundValue = { label: t("roundKind.pointsLabel"), control: h("p", { class: "quiz-fixed-value", "data-points-fixed": "" }, t(rule)), note: hasBonus ? null : h("p", { class: "quiz-hint" }, most) };
+  const points: RoundValue = { label: t("roundKind.pointsLabel"), control: h("p", { class: "quiz-fixed-value", "data-points-fixed": "" }, t(rule)), note: null };
   const values = (roundKindUis.get(round.kind)?.values ?? []).map((value) => valueField(app, round, value, onChange));
   return hasBonus ? [points, bonusField(app, round, onChange)] : [points, ...values];
 }

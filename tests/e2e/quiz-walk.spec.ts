@@ -153,7 +153,7 @@ const DESK: readonly Place[] = [
   { name: "“With AI”", scope: "[data-sheet]", open: async (page) => { await fresh(page, QUIZ); await root(page).locator("[data-ai-menu]").click(); await expect(root(page).locator("[data-sheet]")).toBeVisible(); } },
   { name: "a quiz without a round", scope: DESK_FORM, open: async (page) => { await fresh(page, pubNight({ rounds: [] })); await expect(root(page).locator("[data-start-kinds]")).toBeVisible(); } },
   { name: "the tiebreak", scope: `${DESK_FORM}, ${DESK_SIDE}`, open: (page) => deskAt(page, TIEBREAK_QUIZ, "round:tb") },
-  { name: "a number question", scope: DESK_FORM, open: (page) => deskAt(page, TIEBREAK_QUIZ, "question:tq2") },
+  { name: "a number question", scope: DESK_FORM, open: async (page) => { await deskAt(page, TIEBREAK_QUIZ, "round:tb"); await root(page).locator('[data-focus="question:tq2"]').click(); await expect(root(page).locator("[data-number-answer]")).toBeVisible(); } },
   { name: "preview", scope: '[data-screen="preview"]', open: async (page) => { await fresh(page, QUIZ); await tool(page).locator("[data-preview-quiz]").click(); await expect(screen(page, "preview")).toBeVisible(); await root(page).locator("[data-next]").click(); } },
 ];
 

@@ -271,7 +271,7 @@ async function drag(page: Page, from: string, to: string): Promise<void> {
 test("S3–S5: rounds and questions have the same row of actions, and both are reordered by dragging the handle", async ({ page }) => {
   // A tall window: every card of the round is on screen, so the pointer never reaches the edge that scrolls the page while dragging.
   const narrow = (page.viewportSize()?.width ?? 0) < 700;
-  if (narrow) await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 2400 });
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: narrow ? 2400 : 1100 });
   await openQuiz(page, longRound(5));
   if (narrow) await root(page).locator('[data-focus="round:r1"]').click();
   const hooks = (scope: string): Promise<string[]> => root(page).locator(`${scope} [data-card-actions] button`).evaluateAll((buttons) => buttons.map((button) => ["data-drag", "data-move", "data-duplicate", "data-delete", "data-more"].find((name) => button.hasAttribute(name)) ?? "?"));
@@ -524,20 +524,19 @@ test("T11: “Play from here” starts the game at that question; a reload of Pl
 });
 
 // Moni 2026-11-26: the players may be watching the host's screen before Play.
-test("a round's questions are blurred until the eye in its header is pressed, and blurred again with it", async ({ page }) => {
+test("a round's questions are blurred until the line over them is pressed, and blurred again with it", async ({ page }) => {
   await openQuiz(page);
   await root(page).locator(".quiz-round-open").first().click();
   const pane = root(page).locator(".quiz-pane--round");
-  const eye = pane.getByRole("button", { name: "Show the questions" });
+  const line = pane.getByRole("button", { name: "Questions hidden — tap to show" });
+  const shown = pane.getByRole("button", { name: "Questions shown — tap to hide" });
   await expect(pane).toHaveAttribute("data-questions-hidden", "");
-  await expect(eye).toHaveAttribute("aria-pressed", "false");
   await expect(pane.locator(".quiz-thumb").first()).toHaveCSS("filter", /blur/);
-  await eye.click();
+  await line.click();
   await expect(pane).not.toHaveAttribute("data-questions-hidden");
-  await expect(eye).toHaveAttribute("aria-pressed", "true");
   await expect(pane.locator(".quiz-thumb").first()).toHaveCSS("filter", "none");
   if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/eye-on.png` });
-  await eye.click();
+  await shown.click();
   await expect(pane).toHaveAttribute("data-questions-hidden", "");
   if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/eye-off.png` });
 });

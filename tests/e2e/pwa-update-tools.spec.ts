@@ -127,7 +127,7 @@ test("a version that arrives while a field has focus waits, also past a tool's q
   await expect(quizRoot(page).locator('[data-focus="prompt"]')).toHaveValue("Which river flows through Rome?");
 });
 
-test("moves inside Quizzes carry it: the list → a quiz → a round → a question each open in the new version, never in the old page, and Back still walks up", async ({ page }) => {
+test("moves inside Quizzes carry it: the list → a quiz → a round → a question each open in the new version, never in the old page, and Back leaves the quiz for the list", async ({ page }) => {
   test.setTimeout(90_000);
   await openLibrary(page);
   const entries = await page.evaluate(() => history.length);
@@ -147,8 +147,9 @@ test("moves inside Quizzes carry it: the list → a quiz → a round → a quest
   await deployWhileInUse(page);
   await tapMoveThatTakesIt(page, quizRoot(page).locator('[data-focus="question:q2"]'), "editor");
   await expect(quizRoot(page).locator('[data-focus="prompt"]')).toHaveValue("Which river flows through Vienna?");
-  await page.goBack();
-  await expect(quizRoot(page).locator('[data-focus="question:q2"]')).toBeVisible();
+  await page.goBack(); // on a computer the quiz, its rounds and its questions are one place (WORKSPACE.md §3)
+  await expect(quizRoot(page).locator(".quiz-card")).toBeVisible();
+  await expect(quizRoot(page).locator('[data-focus="question:q2"]')).toHaveCount(0);
 });
 
 test("Play carries it: the game opens in the new version on its title, as in the page, and Back leaves it for the quiz's page", async ({ page }) => {

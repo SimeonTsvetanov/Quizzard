@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { axe, focused, onQuiz, openQuiz, pubNight, root, screen, seed, stage, type SeedFile, unfinishedNight } from "./support/quiz-ux.ts";
+import { quizPage, tool } from "./support/quiz-desk.ts";
 
 // The library's arrangement (WORKSPACE.md §1 and §2, DECISIONS 2026-12-27), measured: one filled button on the screen,
 // the start tile in the same place whatever the library holds, everything from one left edge, nothing over anything
@@ -181,7 +182,7 @@ test("one quiz: its card spans the free columns with its first slide drawn in, a
   expect(Math.abs(card.height - tile.height)).toBeLessThanOrEqual(1);
   expect(Math.abs(card.x + card.width - (end.x + end.width))).toBeLessThanOrEqual(1);
   await slide.click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 });
 
 test("one quiz while the slide's code cannot be loaded: the card stands without it, whole and usable", async ({ page }) => {
@@ -192,7 +193,7 @@ test("one quiz while the slide's code cannot be loaded: the card stands without 
   await expect(root(page).locator(".quiz-card")).toHaveCount(1);
   await expect(root(page).locator("[data-first-slide]")).toBeHidden();
   await root(page).locator("[data-card-edit]").click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 });
 
 test("a card: Play starts the game at once, Back leads to the card; Edit and the card's head open the quiz", async ({ page }) => {
@@ -204,10 +205,10 @@ test("a card: Play starts the game at once, Back leads to the card; Edit and the
   await expect(screen(page, "library")).toBeVisible();
   expect(await focused(page)).not.toBe("BODY");
   await card.getByRole("button", { name: "Edit: Friday pub quiz" }).click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await page.goBack();
   await card.locator(".quiz-card-open").click();
-  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
 });
 
 test("Play on a card of an unfinished quiz asks as the quiz's own Play does; one with nothing to play says why and opens the quiz", async ({ page }) => {
@@ -220,8 +221,8 @@ test("Play on a card of an unfinished quiz asks as the quiz's own Play does; one
   await expect(list).toHaveCount(0);
   await expect(screen(page, "library")).toBeVisible();
   await root(page).getByRole("button", { name: "Play: Only a name" }).click();
-  await expect(screen(page, "quiz")).toBeVisible();
-  await expect(root(page).locator("[data-play-hint]")).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
+  await expect(tool(page).locator("[data-play-hint]")).toBeVisible();
 });
 
 test("the list behind a card's \"…\": Escape gives the focus back; Rename, Duplicate and Delete with Undo", async ({ page }) => {
@@ -256,7 +257,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("Preview: the slide, Previous, Show answer and Next are in sight without a scroll in every window", async ({ page }) => {
   await openQuiz(page);
-  await root(page).locator("[data-preview-quiz]").click();
+  await tool(page).locator("[data-preview-quiz]").click();
   await expect(screen(page, "preview")).toBeVisible();
   const problems: string[] = [];
   for (const [width, height] of [[1440, 810], [1280, 720], [1024, 640], [1920, 1080], [768, 1024], [390, 844], [360, 640], [844, 390], [667, 375]] as const) {

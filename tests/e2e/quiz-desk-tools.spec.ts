@@ -65,7 +65,7 @@ test("a round and the tiebreak: added, named, moved, duplicated, deleted with Un
   await expect(root(page).locator("[data-round-card]")).toHaveCount(3);
   await name.fill("The vault");
   await expect(root(page).locator("[data-round-card-name]").nth(2)).toHaveText("The vault");
-  await expect(form(page).locator("[data-bonus]")).toHaveValue("3");
+  await expect(side(page).locator("[data-bonus]")).toHaveValue("3");
 
   const history = root(page).locator('[data-round-card="r1"] .quiz-desk-row--round');
   await fromMenu(history, "data-move-down");

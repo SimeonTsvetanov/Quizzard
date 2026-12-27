@@ -36,6 +36,11 @@
     }
   }
 
+  /* Under the title, from its edge, while there is no round to list. */
+  .quiz-desk-outline > .quiz-desk-empty {
+    padding: var(--space-1) var(--space-3);
+  }
+
   .quiz-desk-find {
     padding: 0 var(--space-1) var(--space-2);
 
