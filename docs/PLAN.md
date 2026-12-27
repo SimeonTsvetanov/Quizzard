@@ -2,6 +2,8 @@
 
 > Status: **approved 2026-11-22 by Moni** · Phase 2 output. Based on SPEC approved 2026-11-22.
 > Task ids: `T-` = this repo · `TS-` = repo `teamsync-random-team-generator` · `GG-` = repo `gg-counter`.
+> **A record of how the app was built (2026-11), not of how it is now.** Since 2026-11-23 the mini-apps live in `miniapps/`, not in
+> submodules, and the app is called Quizmage on its own domain. Today: [ARCHITECTURE.md](ARCHITECTURE.md), `STATUS.md`, DECISIONS.
 
 ## 1. Architecture
 

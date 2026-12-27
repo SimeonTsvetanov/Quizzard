@@ -25,11 +25,29 @@ export function areaSize(area: StorageArea): number {
 }
 
 /**
- * Returns the area's saved entries as they are stored (full key → raw string).
+ * Returns an entry as an export file may hold it: `null` for one that stays on this device, without the parts that do
+ * (`StorageArea.deviceOnly`: the keys of a server's session), or as it is stored.
+ */
+function portable(area: StorageArea, key: string, value: string): string | null {
+  const own = area.deviceOnly;
+  if (own === undefined) return value;
+  if (own.keys.some((short) => key === area.prefix + short)) return null;
+  if (!own.parts.some((part) => value.includes(`"${part}"`))) return value;
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch { return value; }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return value;
+  return JSON.stringify(Object.fromEntries(Object.entries(parsed).filter(([part]) => !own.parts.includes(part))));
+}
+
+/**
+ * Returns the area's saved entries for an export file (full key → raw string), without what stays on this device.
  * @param area - the storage area to copy
  */
 export function readArea(area: StorageArea): Record<string, string> {
-  return Object.fromEntries(entries().filter(([key]) => ownsKey(area, key)));
+  return Object.fromEntries(entries().flatMap(([key, value]) => {
+    const copy = ownsKey(area, key) ? portable(area, key, value) : null;
+    return copy === null ? [] : [[key, copy] as const];
+  }));
 }
 
 /**
@@ -65,7 +83,8 @@ export function planArea(area: StorageArea, data: unknown): AreaImport {
   if (typeof data === "object" && data !== null && !Array.isArray(data)) {
     for (const [key, value] of Object.entries(data)) {
       const isOwn = (area.extraKeys?.includes(key) ?? false) || (key.startsWith(area.prefix) && isPrefKey(key.slice(area.prefix.length)));
-      if (isOwn && typeof value === "string" && value.length <= MAX_VALUE_LENGTH) entries.push([key, value]);
+      const copy = isOwn && typeof value === "string" && value.length <= MAX_VALUE_LENGTH ? portable(area, key, value) : null;
+      if (copy !== null) entries.push([key, copy]);
     }
   }
   return {

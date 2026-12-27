@@ -46,6 +46,11 @@ export interface StorageArea {
   readonly databases?: readonly string[];
   /** Own folder under the OPFS root. */
   readonly opfsDir?: string;
+  /**
+   * What stays on this device: secrets of a server's session, never written to an export file nor taken from one.
+   * `keys` = whole entries (short keys after the prefix); `parts` = members left out of any entry that is a JSON object.
+   */
+  readonly deviceOnly?: { readonly keys: readonly string[]; readonly parts: readonly string[] };
 }
 
 /**

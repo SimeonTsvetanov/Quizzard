@@ -28,7 +28,7 @@ Quizmage opens in English at `https://quizmage.com/` until you choose another la
 
 The stage of a quiz you play in Quizmage follows this theme too. A quiz exported to one file follows the light or dark setting of the device that opens it.
 
-On a window wider than 600 pixels, the header has a theme button that goes through **System**, **Light** and **Dark** each time you select it. On a phone, **Settings** is the only place for the theme.
+On a window wider than 600 pixels, the header has a theme button that goes through **System**, **Light** and **Dark** each time you select it. On a phone, and on a quiz open on a computer, change the theme in **Settings**.
 
 ## Related
 

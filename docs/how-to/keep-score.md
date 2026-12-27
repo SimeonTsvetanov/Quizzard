@@ -47,7 +47,7 @@ The **Leaderboard** card at the end of the page ranks the players by score, high
 
 ## See and take back changes
 
-Each card shows its most recent changes in a small line between the name and the score, for example `+5 −2 +12`. Several selections of **+** or **−** in a row within 3 seconds count as one change.
+Each card shows its most recent changes in a small line between the name and the score, for example `+5 −2 +12`. Several selections of **+**, or of **−**, in a row within 3 seconds count as one change.
 
 1. To see every change, select that line in the card.
 2. In the window, select the **×** next to a change to take it back. The total changes at once.

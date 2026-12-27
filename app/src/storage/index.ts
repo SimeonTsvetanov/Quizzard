@@ -79,13 +79,16 @@ interface ExportData {
   tools: Record<string, Record<string, string>>;
 }
 
+/** Preferences that stay on this device: a team's place in an online room, with its token (online phone/storage.ts). */
+const DEVICE_ONLY_PREFS: ReadonlySet<string> = new Set(["join"]);
+
 /**
  * Export my data: the shell's preferences and every mini-app's saved entries as one JSON file.
  * @param tools - mini-app id → its raw entries (storage/areas.ts `readArea`)
  */
 export function exportAll(tools: Record<string, Record<string, string>> = {}): Blob {
   const prefsData: Record<string, unknown> = {};
-  for (const k of prefs.keys()) prefsData[k] = prefs.get<unknown>(k, null);
+  for (const k of prefs.keys()) if (!DEVICE_ONLY_PREFS.has(k)) prefsData[k] = prefs.get<unknown>(k, null);
   const data: ExportData = { app: app.id, schemaVersion: 1, exportedAt: new Date().toISOString(), prefs: prefsData, tools };
   return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
 }
@@ -146,7 +149,7 @@ export async function readImport(file: File, planTool: (id: string, data: unknow
   if (plans.reduce((sum, plan) => sum + plan.size, 0) > MAX_TOOLS_IMPORT_LENGTH) throw new Error("IMPORT_TOO_BIG");
   const prefsOk = Object.entries(prefsIn).filter(([k, v]) => {
     const check = prefChecks.get(k) ?? (k.startsWith("draft:") ? isRecord : undefined);
-    return k.length <= 100 && JSON.stringify(v).length <= MAX_PREF_BYTES && (check === undefined || check(v));
+    return !DEVICE_ONLY_PREFS.has(k) && k.length <= 100 && JSON.stringify(v).length <= MAX_PREF_BYTES && (check === undefined || check(v));
   });
   return {
     write: () => {

@@ -35,7 +35,7 @@ If you don't like the split, select **Shuffle again**. The same names are split 
 - To copy the teams as text, select **Copy**. Quizmage shows "Teams copied ✓".
 - To send the teams to a chat, select **Share**. If your device has a share sheet, choose the app there. If it has none, which is common on computers, a **Share** window opens with **WhatsApp** and **Copy**.
 
-The text has a heading, one block per team and a last line "— Made with Quizmage" with a link, as in the following example. A number follows the name. It counts how many times in a row you made teams from the same list: `Quizmage1` the first time, `Quizzard2` after one **Shuffle again**.
+The text has a heading, one block per team and a last line "— Made with Quizmage" with a link, as in the following example. A number follows the name. It counts how many times in a row you made teams from the same list: `Quizmage1` the first time, `Quizmage2` after one **Shuffle again**.
 
 ```text
 ✨ TEAMS GENERATED ✨

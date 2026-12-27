@@ -142,7 +142,7 @@ The following rules apply while you play:
 
 ## Play with heroes
 
-A new game starts with the heroes on: every team has a hero. You can switch them off at any time. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The ten heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
+A new game starts with the heroes on: every team has a hero. You can switch them off at any time. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The thirteen heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
 
 ### Turn the heroes on
 
@@ -256,7 +256,7 @@ Removing a team that already has points asks first too.
 
 ## Play on a TV or projector
 
-1. On the quiz, select **Export**. Quizmage saves one `.html` file.
+1. On a phone, select **Export** on the quiz. On a computer, select the three dots at the top, then **Export to play**, then **Export**. Quizmage saves one `.html` file.
 2. Copy the file to the computer connected to the TV or projector and open it in a browser. It needs no internet and no Quizmage.
 3. Select **Full screen** or press F.
 

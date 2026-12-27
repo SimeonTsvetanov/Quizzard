@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.85.1] - 2026-12-27
+### Changed
+- Help, the questions and answers, the quiz maker's page and the user guide say what the app does today, in English, Bulgarian and German: a number as an answer, the invitation link of an online game, changing the round's earlier answers, Quizmage's own music, and what needs a connection.
+- The privacy notice, terms and support page say more exactly what stays on the quizmaster's and the teams' devices after an online game, and what the instructions for an AI assistant can contain.
+### Security
+- **Export my data** no longer puts the secret keys of an online room or of a connected assistant in the file, and **Import data** does not take them from an older one. A room's key stops working when the room ends; if you gave someone such a file while an assistant was connected, press **Disconnect** and connect it again.
+
 ## [0.85.0] - 2026-12-27
 ### Changed
 - **Making a quiz on a computer is one screen.** The rounds and questions are at the left, the question or round you write is in the middle, and its slide is at the right with time, points and everything rarely set under it. Select anything and it opens beside the list; there is no **Done**, and Back returns to your quizzes at once.

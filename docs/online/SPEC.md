@@ -1,6 +1,6 @@
 # Play online (teams answer on their phones) — SPEC
 
-Status: **approved to start by Moni on 2026-12-15**; §7 answered "as recommended" (DECISIONS). No app code yet. Plan: [PLAN.md](PLAN.md).
+Status: **approved to start by Moni on 2026-12-15**; §7 answered "as recommended" (DECISIONS). **Built; public since 0.68.0 (Beta)**. Plan: [PLAN.md](PLAN.md).
 Source: Moni, 2026-12-15 (voice, then "направи плана за всичко това"): a quiz started with "Play online" opens a
 room with a PIN; teams join from their phones, pick a team name and one of our heroes, write their answers on the
 phone; after each round the quizmaster decides the points for written answers ("Буш" for "Джордж Буш" cannot be

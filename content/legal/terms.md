@@ -3,7 +3,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 ---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no AI features; Play online added 2026-12-16; Connect an assistant (Beta, behind its switch; the relay is an MCP server) added 2026-12-23. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 25 December 2026
+**Terms & Conditions** — Last updated: 27 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
@@ -23,10 +23,10 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    in your browser on this device** — the author cannot see, access, back up or recover it.
    Clearing your browser data, uninstalling the app, or the browser freeing up space can delete it
    permanently; **Export my data** in Settings saves {App}'s settings and the data of every tool
-   (Teams, Scores, Answer sheet) in one file on your device — keep it as your backup. Anyone with access to this device and browser may be able to see
+   (Teams, Scores, Answer sheet) in one file on your device — keep it as your backup. Your quizzes are not in that file: save each one with **Save quiz file**. Anyone with access to this device and browser may be able to see
    it. Nothing you enter is sent to the author unless you choose to submit a
    problem report or send an email. Two exceptions: in a game played with **Play online**, team names,
-   answers and the question on show pass through {App}'s room server and are deleted with the room; and when you connect an
+   answers and the questions shown pass through {App}'s room server and are deleted with the room; and when you connect an
    AI assistant with **Connect an assistant**, what it reads and changes in your quizzes passes through {App}'s relay without
    being kept there — except a new quiz it makes while {App} is closed, which waits there encrypted for this device for at most 7 days — and goes to the company that runs the assistant (see the Privacy notice). The pictures, audio and video you add to a quiz, and the quiz
    files and exported quizzes you make and pass on, are your own responsibility: add and share only

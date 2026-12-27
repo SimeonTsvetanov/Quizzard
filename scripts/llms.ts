@@ -15,7 +15,8 @@ type Feature = AppConfig["help"]["features"][number];
 export function privacySummary(app: AppConfig): string {
   // "files" only for apps that take files (limits.maxFileMB set); otherwise what people type or paste.
   const what = app.limits.maxFileMB ? "files never leave the device" : "what you type or paste is processed on the device and never uploaded";
-  return `In the browser, ${what}. No accounts, cookies, tracking or analytics.`;
+  const online = app.online ? " unless a person plays a quiz online or shares it" : "";
+  return `In the browser, ${what}${online}. No accounts, cookies, tracking or analytics.`;
 }
 
 /**

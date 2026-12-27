@@ -2,12 +2,12 @@
 title: Kostenlos Quiz erstellen für deinen Quizabend — Quizmage
 description: Erstelle dein Kneipenquiz im Browser oder lass es deinen KI-Assistenten schreiben und spiel es am Fernseher mit Timer und Rangliste. Kostenlos, ohne Konto.
 h1: Quiz erstellen: Quiz-Maker fürs Kneipenquiz
-lead: „Quizze“, der Quiz-Maker von Quizmage, lässt dich ein Kneipenquiz mit bis zu 20 Runden erstellen: mit offenen Fragen, Multiple Choice oder Wahr / Falsch, mit Bildern, Ton und Video. „Quizze“ ist kostenlos, braucht kein Konto, funktioniert offline und speichert deine Quizze auf deinem Gerät.
+lead: „Quizze“, der Quiz-Maker von Quizmage, lässt dich ein Kneipenquiz mit bis zu 20 Runden erstellen: mit offenen Fragen, Multiple Choice, Wahr / Falsch oder Zahlen, mit Bildern, Ton und Video. „Quizze“ ist kostenlos, braucht kein Konto, funktioniert offline und speichert deine Quizze auf deinem Gerät.
 button: Quiz-Maker öffnen
 route: #/quiz
 picture: stage-de
 pictureAlt: Eine Frage der Runde „Geschichte“ auf einem großen Bildschirm: „Welcher Fluss fließt durch Paris?“, mit 30 Sek. auf dem Timer, 1 Punkt und der Schaltfläche „Weiter“.
-lastUpdated: 2026-12-20
+lastUpdated: 2026-12-27
 ---
 
 ## So erstellst und leitest du ein Kneipenquiz
@@ -27,7 +27,7 @@ lastUpdated: 2026-12-20
 | Rundenarten | Standardrunde, Goldene Pyramide, Der Tresor, Lachrunde und Freies Spiel |
 | Zeit und Punkte | 5–600 Sek. und 0–100 Punkte für eine Frage |
 | Bilder, Ton und Video | Bis zu 250 MB für ein Quiz: ein Bild oder ein Ton bis zu 15 MB, ein Video bis zu 50 MB |
-| Teams in einem Spiel | 1–13 |
+| Teams in einem Spiel | 1–13; mit „Online spielen (Beta)“ antwortet jedes auf seinem eigenen Handy und tritt per Link, QR-Code oder PIN bei |
 | Allein spielen | Ein Team: Tippe deine Antworten auf der Folie an oder gib sie ein; angetippte Antworten werden für dich gewertet, eingegebene markierst du nach jeder Runde als richtig oder falsch |
 | Wo die Quizze gespeichert sind | In diesem Browser auf deinem Gerät; „Quizdatei speichern“ macht eine Kopie |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline; „Zum Spielen exportieren“ macht eine einzige HTML-Datei, die sich in jedem Browser spielen lässt |
@@ -70,8 +70,8 @@ Ja, dein eigener Assistent kann das. Tippe auf „Quiz mit KI erstellen“, wäh
 
 ### Wo werden meine Quizze gespeichert?
 
-Deine Quizze werden in diesem Browser auf deinem Gerät gespeichert und nie hochgeladen. „Quizdatei speichern“ macht eine Datei mit dem Quiz und seinen Bildern, Tönen und Videos, als Sicherung oder um das Quiz auf ein anderes Gerät zu bringen.
+Deine Quizze werden in diesem Browser auf deinem Gerät gespeichert und nie hochgeladen; nur mit „Online spielen (Beta)“ laufen die gezeigten Fragen, die Teamnamen und ihre Antworten über den Raum-Server, bis der Raum gelöscht wird. „Quizdatei speichern“ macht eine Datei mit dem Quiz und seinen Bildern, Tönen und Videos, als Sicherung oder um das Quiz auf ein anderes Gerät zu bringen.
 
 ### Funktioniert der Quiz-Maker offline?
 
-Ja. Nach dem ersten Besuch funktioniert „Quizze“ ohne Verbindung, auch wenn Quizmage installiert ist. Nur „Quiz mit KI erstellen“ braucht eine: für deinen Assistenten und um die Bilder herunterzuladen, die seine Antwort nennt.
+Ja. Nach dem ersten Besuch funktioniert „Quizze“ ohne Verbindung, auch wenn Quizmage installiert ist. Drei Dinge brauchen eine: „Quiz mit KI erstellen“ (für deinen Assistenten und um die Bilder herunterzuladen, die seine Antwort nennt), das Herunterladen von Quizmages eigener Musik und „Online spielen“.

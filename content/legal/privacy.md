@@ -70,9 +70,11 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **Separate from the author's other apps:** {App} is on its own web address (`quizmage.com`).
     The TeamSync and GG Counter sites are on another address, so your browser keeps their data apart:
     {App} cannot read, change or delete what they saved, and they do not see {App}'s data.
-  - When the app reloads itself — to put a new version in at a quiet moment, or because part of a
-    new version cannot load — this tab's session storage keeps the time of that reload until the tab
-    is closed, so the app never reloads in a loop.
+  - This tab's session storage keeps, until the tab is closed: that the opening animation was shown, the time when
+    the app last reloaded itself (to put a new version in at a quiet moment, or because part of a new version could
+    not load), and on `quizmage.com/join` that the page reloaded once for a newer room, so nothing reloads in a loop.
+    What you type in **Search your quizzes** or **Find a question**, and the name and size of the file you last
+    exported, stay in this tab's history, so they are still there after a reload.
   - **The earlier address:** until December 2026 {App} was called Quizzard and lived at
     `simeontsvetanov.github.io/Quizzard/`, which now leads to `quizmage.com`. What you saved there
     stays in your browser under that address; {App} at `quizmage.com` cannot read, change or delete
@@ -81,8 +83,11 @@ description: How {App} handles your data: what stays in your browser, what leave
     deletes the data of the author's other apps on that address.
 
   - **Play online:** the device of the quizmaster keeps, with the saved game, the room's PIN and its secret key, the
-    teams' names and heroes and their answers; a team's phone keeps the PIN, its seat and a secret
-    token, so it comes back to the same room after a reload, until the room has ended (ten hours at most). If
+    teams' names and heroes and their answers. The key and the phones' answers go when that device next learns that the
+    room is gone, and at the latest when a new game of the quiz is started or the quiz is deleted; the team names and
+    points stay with the saved game until then. A team's phone keeps the PIN, its seat and a secret token, so it comes
+    back to the same room after a reload. They are deleted when the room tells the phone that it has ended, or when
+    `quizmage.com/join` is next opened more than ten hours after the team joined. If
     you open Quizzes with `?online=off` in the address, the choice to hide **Play online** is kept too.
   - **Connect an assistant (Beta):** nothing, unless you open Quizzes with `?agent=on` in the address: then the choice
     to show **Connect an assistant** is kept. Once you connect an assistant, local storage also keeps whether the
@@ -96,7 +101,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     **What the assistant did** is a list in the page's memory only: it is gone when you leave Quizzes or reload.
     When an assistant changes or takes off the file of a question, the question as it was and the file it had before stay
     on this device for 7 days (at most the last 40 such changes, each with the quiz's name and what was done), so that
-    **Restore** under **Changes you can take back** can bring them back; local storage notes that such a change is kept.
+    **Restore** under **Changes you can take back** can bring them back; local storage notes that such a change is kept, and which
+    earlier files stay for it and until when.
     After that the change is deleted when Quizzes next opens with an internet connection — also after you turned the
     beta off — and the old file when you next open that quiz. **Disconnect** does not delete them, because they are there
     for you; deleting the quiz deletes them with its files (**Undo** right after brings them back; without an internet
@@ -106,7 +112,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   Apart from a game played online and an assistant you connect yourself (both below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
   **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
-  Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
+  Quizzes; and never the secret keys of an online room, of a team's place in one or of **Connect an assistant**, which
+  stay on this device), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
   {App} saved.
 - **Offline copy:** so {App} works without internet, your browser keeps an offline copy of the
   app's own files (not your data) in its Cache Storage, managed by a service worker. If you tap
@@ -226,7 +233,9 @@ description: How {App} handles your data: what stays in your browser, what leave
   an assistant of your choice and paste its answer back; the text is read and checked on your
   device. **Copy and open** opens the assistant's own website in a new tab; for ChatGPT the
   instructions are in that page's address, so ChatGPT receives them when the page opens, before you
-  send them. **Paste** reads your clipboard when you press it. In browsers where you have allowed {App}
+  send them. The instructions can contain your quiz: **Check the answers with AI** puts in its name and every question
+  with its answer, your host note and the explanation; the windows that add a round or questions put in the questions it
+  already has. **Share to an app** hands the instructions to the app you choose in your device's share menu. **Paste** reads your clipboard when you press it. In browsers where you have allowed {App}
   to see what you copy (Chrome, Edge), an AI window that waits for an answer also reads the clipboard
   when you come back to the page, and takes only an assistant's answer from it, never over text you
   typed; {App} never asks for that permission by itself. What you type into the assistant is covered
@@ -248,8 +257,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **the Art Institute of Chicago** (api.artic.edu, www.artic.edu) for public-domain artworks, under
     its own [privacy policy](https://www.artic.edu/privacy-policy).
 
-  Each of them receives the usual data of a web request — your IP address, your browser's user agent
-  and the titles, codes or file names asked for — and nothing else. When Wikimedia does not answer a request in a way the
+  Each of them receives the usual data of a web request — your IP address, your browser's user agent,
+  the address of this site (`quizmage.com`) and the titles, codes or file names asked for — and nothing else. When Wikimedia does not answer a request in a way the
   app can read, the app asks the same address once more for the answer's headers only (a `HEAD` request), to tell "please
   wait" from "no connection". The pictures are stored in your
   quiz with their author and licence, which the question's editor shows.
@@ -303,7 +312,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   browser's user agent, whether the app is installed and the time to your clipboard.
 - **Links to other sites:** links to other sites, such as GitHub, LinkedIn, WhatsApp, Buy Me a Coffee and the sources named on the pages of the tools, open those
   sites, which have their own privacy policies. In a quiz exported to one file, the Quizmage logo is a link
-  to the Quizmage site; it opens only when someone selects it.
+  to the Quizmage site, and **Credits** links to the licences and to the files' pages on Wikimedia Commons; each opens
+  only when someone selects it.
 - **Hosting:** the site is hosted on GitHub Pages. GitHub logs visitor IP addresses for security
   purposes — see the GitHub Privacy Statement. The name `quizmage.com` is registered with Cloudflare,
   which also answers the lookups of that name (DNS); the pages themselves come from GitHub, not

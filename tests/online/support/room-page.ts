@@ -112,7 +112,7 @@ export async function openTeamsScreen(page: Page, quiz: object = QUIZ): Promise<
   await putInLibrary(page, [quiz]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
-  await root(page).locator("[data-play-quiz]").click();
+  await page.locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");

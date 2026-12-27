@@ -19,5 +19,9 @@ export const meta: MiniAppMeta = {
   icon: "miniapps/quiz.svg",
   languages: LANGUAGES,
   status: "ready",
-  storage: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz", "quizzard-quiz-agent"] },
+  storage: {
+    prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz", "quizzard-quiz-agent"],
+    // The device's key at the relay (storage/agent-switch.ts) and a saved game's room with its host key (online game/saved.ts).
+    deviceOnly: { keys: ["agent.remote"], parts: ["online"] },
+  },
 };

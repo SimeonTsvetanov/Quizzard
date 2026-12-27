@@ -18,7 +18,7 @@ and the impact you expect.
   unless you prefer not to be.
 
 ## Scope
-In scope: this repository's code — the web app, the core library and the GitHub Actions
-workflows. Out of scope: GitHub Pages and other third-party platforms themselves,
+In scope: this repository's code — the web app, the core library, the two servers in `services/`
+(`rooms.quizmage.com`, `agents.quizmage.com`) and the GitHub Actions workflows. Out of scope: GitHub Pages, Cloudflare and other third-party platforms themselves,
 denial of service by volume, findings that need a compromised device or browser, and reports from
 automated scanners without a demonstrated impact.

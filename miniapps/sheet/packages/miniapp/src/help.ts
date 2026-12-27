@@ -24,7 +24,7 @@ const HELP_EN: HelpSection = {
     { name: "Round names", text: "A round can have a name such as “History”; it is optional." },
     { name: "Earlier rounds", text: "Each round is a number at the top with its points under it. Tap it to open that round and fix an answer, a mark or the points; the total follows at once." },
     { name: "Move an answer", text: "Hold a line's number and drag it up or down to move the whole answer; the numbers follow. You can also tap a number, then the number of the place where it should go, or press Arrow Up or Arrow Down on it." },
-    { name: "Hide your answers", text: "Tap the eye next to “Answers” to blur what you wrote, so nobody next to you can read it; marks and points stay readable. Tap it again to show the answers. This device remembers your choice." },
+    { name: "Hide your answers", text: "Tap the eye at the top of the round (“Hide answers”) to blur what you wrote, so nobody next to you can read it; marks and points stay readable. Tap it again to show the answers. This device remembers your choice." },
     { name: "Saved on this device", text: "The game stays in this browser until you clear it, also when you close the app or lose the connection." },
   ],
   faq: [

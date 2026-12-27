@@ -21,6 +21,7 @@ import { stackOf } from "../src/screens/library.ts";
 import { matches } from "../src/screens/library-search.ts";
 import { LIST_MODE_KEY, readListMode, writeListMode } from "../src/storage/view-prefs.ts";
 import { playOrder } from "../src/screens/preview.ts";
+import { AGENT_REMOTE_KEY } from "../src/storage/agent-switch.ts";
 import { DB_NAME } from "../src/storage/db.ts";
 import { INBOX_DB_NAME } from "../src/storage/agent-inbox.ts";
 import { answerChoices, canShow, createUiRegistries, kindChoices } from "../src/ui-registry.ts";
@@ -299,6 +300,6 @@ describe("texts and meta", () => {
   // Changed on purpose 2026-12-23: the inbox of "Connect an assistant" keeps its key pair in a database of its own (agents SPEC §4d).
   it("meta declares the databases the storage modules open, so Settings can measure and clear them", () => {
     expect(meta).toMatchObject({ id: "quiz", status: "ready", contract: 1, languages: ["en", "bg", "de"] });
-    expect(meta.storage).toEqual({ prefix: "quizzard-quiz:v1:", databases: [DB_NAME, INBOX_DB_NAME] });
+    expect(meta.storage).toEqual({ prefix: "quizzard-quiz:v1:", databases: [DB_NAME, INBOX_DB_NAME], deviceOnly: { keys: [AGENT_REMOTE_KEY], parts: ["online"] } });
   });
 });

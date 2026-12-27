@@ -37,7 +37,7 @@ On a phone and in a smaller window the quiz, the round and the question are thre
      <img src="../images/make-a-quiz/new-quiz-light.png" alt="The New quiz window on a phone: the wizard asks What is your quiz called?, Quiz name Friday quiz, Quiz language English, and Cancel and Create." width="390">
    </picture>
 4. Select **Create**, or press Enter in **Quiz name**. The quiz is kept at once, with one empty **Standard** round, **Round 1**.
-5. **What kind is the first round?** Select a kind. **Standard** suits most quizzes; you can add the other kinds later with **Add round**. Another kind takes the place of **Round 1**, so the quiz still has one round. The round opens: for **Standard**, select **Add question**; a special round comes ready to fill in.
+5. **What kind is the first round?** Select a kind. **Standard** suits most quizzes; you can add the other kinds later with **Add round** (on a computer, **Round**). Another kind takes the place of **Round 1**, so the quiz still has one round. The round opens: for **Standard**, select **Add question**; a special round comes ready to fill in.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/first-round-dark.png">
      <img src="../images/make-a-quiz/first-round-light.png" alt="Step 2 of the New quiz window: What kind is the first round?, a hint, Standard marked, the four other kinds, and Back." width="390">
@@ -50,9 +50,9 @@ To close the window without making a quiz, select **Cancel** or **✕**, press E
 
 ### Your first quiz
 
-The first time you make a quiz on this device and choose **Standard**, its first question opens at once in a simpler form: the wizard asks for a question and its answer, and only the kind, the question and the answer are shown. On a computer, that question opens in the workspace with the wizard's line over it, and everything else is where it always is. On a phone, time, points, music, the explanation, a file for the answer and the note for the host are under **More settings**. Select **Done**: the quiz's page opens, and the wizard points at **Round 1** for more questions (on a wide screen, where the round is already open beside the list, at **Add question**). **Skip for now** opens the quiz's page with the round still empty; so does leaving the question with nothing typed in it. After that, every question opens with all its settings. To get this help again, select **Show the tips again** in Help.
+The first time you make a quiz on this device and choose **Standard**, its first question opens at once in a simpler form: the wizard asks for a question and its answer, and only the kind, the question and the answer are shown. On a computer, that question opens in the workspace with the wizard's line over it, and everything else is where it always is. There is no **Done**: once the question has its text and its answer, **Play** at the top is ready. On a phone and in a smaller window, time, points, music, the explanation, a file for the answer and the note for the host are under **More settings**. Select **Done**: the quiz's page opens, and the wizard points at **Round 1** for more questions (in a window at least 700 pixels wide, where the round is already open beside the list, at **Add question**). **Skip for now** opens the quiz's page with the round still empty; so does leaving the question with nothing typed in it. After that, every question opens with all its settings. To get this help again, select **Show the tips again** in Help.
 
-Until a question has its text and its answer, **Play** on a computer is quiet and leads to what is missing, and on a phone the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
+Until a question has its text and its answer, **Play** on a computer is quiet and leads to what is missing, and on a phone the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page (on a phone and in a smaller window) says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 
 To start from a ready-made quiz instead, pick one under **Try a sample quiz**, below your quizzes, and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
 
@@ -61,7 +61,7 @@ To start from a ready-made quiz instead, pick one under **Try a sample quiz**, b
   <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes: New quiz, Make a quiz with AI, Open a quiz file, then the card of Pub night with Play, Edit and three dots, and sample quizzes." width="390">
 </picture>
 
-Select the name on a quiz's card, or **Edit**, to open the quiz. **Play** starts it; if it has nothing to play yet, a line says why and the quiz opens. The three dots at the end of the card open a list: **Rename**, **Duplicate** and **Delete**. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, a search above the cards finds a quiz by its name (on a phone, under the box with **New quiz**).
+Select the name on a quiz's card, or **Edit**, to open the quiz. **Play** starts it; if it has nothing to play yet, a line says why and the quiz opens. The three dots at the end of the card open a list: **Rename**, **Duplicate** and **Delete**. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, a search above the cards finds a quiz by its name (on a phone, under the box with **New quiz**). On a computer you can also drop a quiz file onto **Your quizzes** to open it.
 
 ## Let your AI assistant write the quiz
 
@@ -74,7 +74,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
      <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, who plays, More options, closed, and Copy and open ChatGPT under it." width="390">
    </picture>
 
-   Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
+   Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
 3. Select **Copy and open ChatGPT**, or the assistant you chose under **More options** (Gemini, Claude; **Copy the instructions** for another assistant). ChatGPT opens in another tab with the instructions already typed in: send them. Gemini and Claude open in another tab too: start a chat, paste the instructions and send them. The instructions are always copied as well, in case the assistant's box stays empty. On a phone, **Share to an app** under **More options** sends them straight to the assistant's app.
 4. Copy the assistant's answer with its Copy button, under the answer or on its block of code. Come back to Quizmage and select **Paste**: the quiz is made at once.
 
@@ -118,9 +118,11 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 ### More rounds, more questions, a check of the answers
 
+On a phone, these buttons are on the quiz's page and in its rounds. On a computer, they are under **With AI** at the foot of the list, and **Check the answers with AI** is under the three dots at the top.
+
 - In a quiz, **Add a round with AI** asks your assistant for one more round. First choose its **Kind of round** — **Standard**, **Golden pyramid**, **Safe**, **Make the quizmaster laugh** or **Free game**, as in **Add round** — then its topic and the settings of that kind, such as the number of questions and the time (the last choice of a time list, **Custom…**, lets you type your own, up to 10 minutes); you can change the kind at any time without losing what you typed. The assistant sees the questions the quiz already has, so it does not repeat them. The round is added after the quiz's rounds and before its tiebreak questions, together with 3 more tiebreak questions after the ones the quiz has; **Undo** takes back the round and exactly those questions. See [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
-- In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points.
-- **Write tiebreak questions with AI** asks your assistant for tiebreak questions only. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play, and in the tiebreak questions next to **Add question**.
+- In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points. On a computer, select the round first; the line reads **Write questions for “History” with AI**, with the round's name.
+- **Write tiebreak questions with AI** asks your assistant for tiebreak questions only. It shows while the quiz has fewer than 5 tiebreak questions it can play, and also while the tiebreak questions are open.
 - **Check the answers with AI** gives your assistant every question with its answer. Copy its answer and select **Paste**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
 
 ### Tiebreak questions from the assistant
@@ -139,12 +141,20 @@ With Quizmage installed on an Android phone, you can also select **Share** on th
 
 A new quiz starts with **Round 1**. To add another round:
 
-1. Select **Add round**. The **Add a round** window opens.
+1. Select **Add round**; on a computer, **Round** under the list of rounds and questions. The **Add a round** window opens.
 2. Select the kind of round: **Standard**, **Golden pyramid**, **Safe**, **Make the quizmaster laugh** or **Free game**. A standard round opens with its name selected; any other kind opens on its questions, and **Make the quizmaster laugh** on its one screen.
 3. Enter the name of the round, for example "History". A round you leave without a name is called by its place, such as **Round 2**, and the empty field shows that name.
-4. Optional: open **Round settings** to set **Time per question** and **Points per question**, whether to **Show the answers one by one** (off: all answers at once with the score entry) and whether **Questions follow by themselves** (off: you move on with **Next**), what **New questions are** and what **New questions are answered with**, and the **Rules shown before the round (optional)**.
+4. Optional: change the round's settings. On a phone, open **Round settings**. On a computer, select the round in the list: its settings are in the middle and in the rows under its slide.
 
-If some questions of the round have their own time or points, **Apply time and points to all questions** in **Round settings** gives all of them the round's values. It says how many questions change first, and **Undo** brings their own values back.
+The settings of a standard round are:
+
+- **Time per question** and **Points per question**.
+- **Show the answers one by one** (off: all answers at once with the score entry).
+- **Questions follow by themselves** (off: you move on with **Next**).
+- **New questions are** and **New questions are answered with**.
+- The rules the room sees before the round: **Rules shown before the round (optional)**, on a computer the row **Rules for the teams**.
+
+If some questions of the round have their own time or points, **Apply time and points to all questions** gives all of them the round's values. It says how many questions change first, and **Undo** brings their own values back.
 
 A quiz can have up to 20 rounds. The tiebreak questions are not rounds and are not counted.
 
@@ -155,10 +165,10 @@ A quiz can have up to 20 rounds. The tiebreak questions are not rounds and are n
 
 ## Add a Golden pyramid or a Safe
 
-These two special rounds come ready to fill in: their questions are already there, with their answer kind, points, time and a rules text in the quiz's language. You can change the text and, in **Round settings**, the time.
+These two special rounds come ready to fill in: their questions are already there, with their answer kind, points, time and a rules text in the quiz's language. You can change the text and, in the round's settings, the time.
 
 - **Golden pyramid**: 4 questions. Question 1 asks for 1 answer, question 2 for 2, question 3 for 3, question 4 for 4: 10 points in all. Under **Accepted answers**, list every answer that counts. You can list more than the question asks for, for example all 50 states for "Name 4 US states". **Enter** adds the next answer, and a list pasted with one answer per line is split. The counter says "asks for 3 · 7 accepted"; a question with fewer accepted answers than it asks for is not finished. A team scores 1 point for each of its answers on the list. A team that writes more answers than asked scores 0 for that question.
-- **Safe**: 5 questions, each answered with one digit from 0 to 9; the five digits are the code of the safe. Pick the digit on the ten keys. A team scores 1 point per right digit, and all five add the **Bonus for all 5 digits** from **Round settings**: 3 unless you change it (0 to 20), so 5 + 3 = 8.
+- **Safe**: 5 questions, each answered with one digit from 0 to 9; the five digits are the code of the safe. Pick the digit on the ten keys. A team scores 1 point per right digit, and all five add the **Bonus for all 5 digits** from the round's settings: 3 unless you change it (0 to 20), so 5 + 3 = 8.
 
 A special round always has its number of questions: there is no **Add question**, and its questions can't be duplicated, deleted or moved to another round. A line in the round says why. The questions of a Safe can change places; those of a Golden pyramid can't, because the place says how many answers a question asks for. Each question can still be text, a picture, audio or video.
 
@@ -168,18 +178,18 @@ A special round always has its number of questions: there is no **Add question**
 
 **Make the quizmaster laugh** needs nothing from you: add the round as in [Add rounds](#add-rounds) and it is ready.
 
-- **What the teams see** shows the round's screen. Its explanation is built in and is shown in the language the quiz is played in.
+- The round shows its one screen: on a phone under **What the teams see**, on a computer at the right. Its explanation is built in and is shown in the language the quiz is played in.
 - Optional: in **More text on the screen**, add a line of your own, for example a theme for the jokes. It is shown under the explanation.
-- In **Round settings**, change **Time** (5 minutes to start with; **−** and **+** change it by half a minute) and the two prizes.
+- In the round's settings, change the time (5 minutes to start with; **−** and **+** change it by half a minute) and the two prizes.
 
 **Free game** is your own task:
 
 1. Add the round as in [Add rounds](#add-rounds).
-2. In the round, select its one screen. The editor opens.
+2. In the round, select its one screen. On a phone the editor opens; on a computer the screen's fields are in the middle.
 3. In **Question**, enter what the teams see, for example "Draw the quizmaster". Until it has a text, the screen is **Not finished**.
 4. Optional: under **Kind of question**, select **Picture**, **Audio** or **Video** and add a file that helps with the task.
-5. Select **Done**.
-6. Optional: in **Round settings**, change **Time** (in minutes, as for **Make the quizmaster laugh**; **−** and **+** change it by half a minute) and the points.
+5. On a phone, select **Done**.
+6. Optional: in the round's settings, change the time (in minutes, as for **Make the quizmaster laugh**; **−** and **+** change it by half a minute) and **Most points for a team**.
 
 The two rounds differ in their points:
 
@@ -192,19 +202,19 @@ For another task, add another **Free game**.
 
 Tiebreak questions are played only if two or more teams finish level on first place after the last round. They are asked one at a time, only to the level teams, and the team with the closest answer wins. To see how a shootout is decided, see [Tiebreak questions](../reference/tiebreak.md); to run one, see [Play a tiebreak](play-a-quiz.md#play-a-tiebreak).
 
-1. On the quiz, go to **Tiebreak questions** under the rounds and select **Add tiebreak questions**. The section shows once the quiz has a round. Three questions with the answer kind **Number** are added, and their page opens.
+1. On a phone, go to **Tiebreak questions** under the rounds of the quiz and select **Add tiebreak questions**. On a computer, select **Round** under the list, then **Add tiebreak questions**. Both show once the quiz has a round. Three questions with the answer kind **Number** are added, and they open.
 2. Select a question. In **Question**, enter what the teams are asked, for example "How many bones has an adult human?".
 3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizmage understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark; Deutsch reads `1.000,5` as a thousand and a half, with `,` as the decimal mark.
 4. Optional: in **Unit (optional)**, enter a unit such as `m`.
-5. Optional: enter an **Explanation shown with the answer (optional)**, add a picture, audio or video, or change the **Time**.
-6. Select **Done**, and do the same for each of the other questions.
+5. Optional: enter an explanation shown with the answer, add a picture, audio or video, or change the **Time**.
+6. Do the same for each of the other questions. On a phone, select **Done** to go back from a question; on a computer, select **Next question**.
 7. Optional: select **Add question** for more. A tiebreak can have up to 50 questions.
 
 To let your AI assistant write them instead, select **Write tiebreak questions with AI**; see [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/tiebreak-dark.png">
-  <img src="../images/make-a-quiz/tiebreak-light.png" alt="The Tiebreak questions section of a quiz: a card named Tiebreak with 3 questions and 2 min, a bin and the More button." width="390">
+  <img src="../images/make-a-quiz/tiebreak-light.png" alt="The Tiebreak questions section of a quiz on a phone: a card named Tiebreak with 3 questions, 2 min and the three dots." width="390">
 </picture>
 
 <picture>
@@ -214,28 +224,28 @@ To let your AI assistant write them instead, select **Write tiebreak questions w
 
 The tiebreak questions stand apart from the rounds:
 
-- Their card is always last. It has no handle or arrows and cannot be duplicated, and it is not in **Add a round**. A round you add goes before it.
-- They have no points, and they are not counted in the rounds, the questions or the play time of the quiz. Their page has the time and a rules text for the stage. Left empty, the rules text is the stage's own, in the language of the game.
-- The last question stays: its bin is off and a line says to keep at least one question, or remove all of them.
+- They are always last. They have no handle and cannot be duplicated, and they are not a kind of round. A round you add goes before them.
+- They have no points, and they are not counted in the rounds, the questions or the play time of the quiz. Their settings are the time and a rules text for the stage. Left empty, the rules text is the stage's own, in the language of the game.
+- The last question stays: it can't be deleted, and a line says to keep at least one question or remove them all.
 - A question that is not finished (no text or picture, or no answer, for a **Number** no number) is marked **Not finished**. The game leaves it out, so the teams are asked only finished questions.
-- **In round** on a question's page moves it between the rounds and the tiebreak. A tiebreak question can become a question of a round, and a question of a round can join the tiebreak.
+- **In round** on a question's page (on a computer, **Move to round…** under its three dots) moves it between the rounds and the tiebreak. A tiebreak question can become a question of a round, and a question of a round can join the tiebreak.
 - A question can have any kind of answer. With **Open answer**, **Multiple choice** or **True / false**, the host marks each team right or wrong while playing.
 - A question of the tiebreak has no **Play from here** and is not listed among the questions without music.
 
-To take them out, select **Remove tiebreak questions** (the bin) on the card. A tiebreak whose questions have no text is removed at once; otherwise Quizmage asks first. **Undo** brings it back. **Print answers** lists the tiebreak questions after the rounds.
+To take them out, select the three dots of the tiebreak questions, then **Remove tiebreak questions**. A tiebreak whose questions have no text is removed at once; otherwise Quizmage asks first. **Undo** brings it back. **Print answers** lists the tiebreak questions after the rounds.
 
 ## Add questions
 
-1. In the round, select **Add question**. The editor opens.
+1. In the round, select **Add question**. On a phone the editor opens; on a computer the question is in the middle and its slide at the right.
 2. Under **Kind of question**, select **Text**, **Picture**, **Audio** or **Video**.
 3. Enter the question in **Question**.
 4. For a picture, audio or video question, select **Choose a picture**, **Choose an audio file** or **Choose a video**. On a computer you can also drop a file on the area or paste one. If an audio or video file is too big, or in a format a quiz doesn't take, the cut window opens and says which; see [Cut and shrink a clip](#cut-and-shrink-a-clip).
-5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and mark every correct one: on a computer select its letter, on a phone tick it in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
+5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number** (on a computer the first two read **Open** and **Choice**), and enter the answer. For **Multiple choice**, enter 2 to 8 options and mark every correct one: on a computer select its letter, on a phone tick it in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
 6. Optional: change **Time** and **Points** for this question.
-7. Optional: enter an **Explanation shown with the answer (optional)**. It can be up to 700 characters, and the stage shows all of it with the answer.
-8. Optional: under **Picture, audio or video with the answer (optional)**, select **File for the answer** and choose a picture, an audio clip or a video. It is shown or played when the answer is revealed, in place of the question's own picture or clip. A clip that is too long or too big opens the cut window, as in a question.
-9. Optional: enter a **Host note (optional)**. The host note is for you alone: it shows in the editor and on the host panel, never on the stage.
-10. On a computer, select **Next question** or **Add question** at the foot of the question. On a phone, select **Add another** to go straight to the next question, or **Done** to go back to the round. The two stay at the bottom of the screen while you scroll, also on a phone turned on its side. On a narrow screen a button whose words don't fit shows only its mark; its name stays the same for a screen reader.
+7. Optional: enter an **Explanation shown with the answer (optional)**, on a computer the row **Explanation**. It can be up to 700 characters, and the stage shows all of it with the answer.
+8. Optional: under **Picture, audio or video with the answer (optional)**, on a computer the row **With the answer**, select **File for the answer** and choose a picture, an audio clip or a video. It is shown or played when the answer is revealed, in place of the question's own picture or clip. A clip that is too long or too big opens the cut window, as in a question.
+9. Optional: enter a **Host note (optional)**, on a computer the row **Host's note**. The note is for you alone: it shows in the editor and on the host panel, never on the stage.
+10. On a computer, select **Next question** or **Add question** at the foot of the question; after a special round's last question it reads **Next round** or **Add round**. On a phone, select **Add another** to go straight to the next question, or **Done** to go back to the round. The two stay at the bottom of the screen while you scroll, also on a phone turned on its side. On a narrow screen a button whose words don't fit shows only its mark; its name stays the same for a screen reader.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/editor-dark.png">
@@ -264,26 +274,26 @@ The cut happens on your device; nothing is uploaded. It needs a browser that can
 
 ## Put rounds and questions in order
 
-A round and a question have the same two controls:
+A round and a question have the same two controls. On a computer they are on the rows of the list.
 
 | Control | What it does |
 |---|---|
-| Handle (six dots) | Drag the card to another place. On a computer you can drag the whole row; the handle shows in place of its number. |
+| Handle (six dots) | Drag the card or the row to another place. On a computer you can drag the whole row; the handle shows in place of its number. |
 | Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move up**, **Move down**, **Move to the top**, **Move to the bottom**, **Duplicate** and **Delete**. For a question: the same with **Preview** and **Play from here**, and **Move to round…**. |
 
 A round with questions asks before it is deleted. **Undo** brings a deleted card back.
 
 With a keyboard on a computer, the list of rounds and questions is one stop of the Tab key. The up and down arrow keys walk it and open what they reach, the left and right arrow keys close and open a round, Alt + ↑ and Alt + ↓ move the row, Enter goes into the question's text, and Tab goes to the row's three dots. In a smaller window, the up and down arrow keys on a card's handle move the card, and the first Tab after the quiz's title shows **Skip to the questions**. Enter in the name of the quiz or of a round keeps you in the field.
 
-On a phone a round shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. On a larger screen it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device.
+On a phone, a round's page shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. In a window at least 700 pixels wide it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device. A computer window has neither: the questions are in the list at the left.
 
 A round with 13 questions or more has **Find a question** over them; on a computer it searches the whole quiz, from 13 questions on. Type a question's number to go to it, or words from its text to keep only the questions that have them; Enter opens the first one. While the list is filtered, the handles to drag questions are hidden.
 
 ## Check the quiz
 
-- A question without a text, a file or an answer is marked **Not finished**, and its card has a red edge and a red light. The round and the quiz show how many there are; select the message to open the first one. Point at **Not finished** to read what is missing, for example *Not finished: no option is marked correct.* The editor says the same at the top of the question until it is done.
+- A question without a text, a file or an answer is not finished. On a phone it is marked **Not finished**, and its card has a red edge and a red light. On a computer it has an orange dot in the list. To open the first one, select the message with the count, on a computer **2 to finish** at the top. Point at the mark to read what is missing, for example *Not finished: no option is marked correct.* The question says the same until it is done.
 - **Time** takes 5 to 600 seconds and **Points** 0 to 100. A number outside that is set to the nearest limit, and a line under the field says so, for example *A time is 5 to 600 seconds, so it is 600.*
-- A long question, answer or explanation is never cut: the slide draws the texts smaller until all of them fit. The preview beside the editor shows the result.
+- A long question, answer or explanation is never cut: the slide draws the texts smaller until all of them fit. The slide beside the question shows the result.
 - Select **Preview** to see the questions as they will be played. **Show answer** shows the reveal.
 - Tiebreak questions that are not finished are counted too. The game plays only the finished ones.
 - Select **Play** to run the whole quiz. If questions are not finished, Quizmage lists them first. Select one to finish it, or select **Play anyway**.
@@ -300,7 +310,7 @@ Music plays while a question's time runs, so the teams can talk without the next
 
 To give one question a song:
 
-1. Open the question and select **Music while the time runs (optional)**; on a computer, the row **Music** under the slide.
+1. Open the question and go to **Music while the time runs (optional)**; on a computer, select the row **Music** under the slide.
 2. Select **Song for this question** and choose an MP3 or M4A file. A longer song opens the cut window, as any audio clip.
 
 To add music to the whole quiz:
@@ -325,16 +335,15 @@ The question shows the song's title, artist and licence under its name, for exam
   <img src="../images/make-a-quiz/music-light.png" alt="The quiz's tools: Save quiz file, Print answers, Choose a folder of songs, Choose single songs and Use Quizmage's music." width="390">
 </picture>
 
-When you add questions later, the quiz shows how many have no music, for example **2 questions have no music**. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** or **Use Quizmage's music** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
+When you add questions later, Quizmage shows how many have no music, for example **2 questions have no music**: on the quiz, or on a computer under **Music for the quiz** in the three dots. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** or **Use Quizmage's music** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
 
 ## Save, share and print
 
-Select **Quiz file, printing and music** on the quiz to open these tools. On a computer they are under the three dots at the top, where **Save or share the quiz file** also shows how much room the pictures, sounds and videos take:
+On a phone, select **Quiz file, printing and music** on the quiz. On a computer, select the three dots at the top: each tool is a line of its own there.
 
-- **Choose a folder of songs**, **Choose single songs** and **Use Quizmage's music** add music to the whole quiz, see [Add music](#add-music).
-
-- **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file.
+- **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file. On a computer, it is under **Save or share the quiz file**, which also shows how much room the pictures, sounds and videos take.
 - **Print answers** prints a sheet for the host: every question with its answer, explanation, host note and points, one round to a page.
+- **Choose a folder of songs**, **Choose single songs** and **Use Quizmage's music** add music to the whole quiz; on a computer they are under **Music for the quiz**. See [Add music](#add-music).
 - **Credits** lists the free pictures, sounds and videos of the quiz with their authors and licences. It is there only when the quiz has such files. The game's menu and an exported quiz have the same list ([The Credits list](../reference/ai-pictures.md#the-credits-list)).
 
 To open a quiz file, select **Open a quiz file** in **Your quizzes**. If the quiz is already there in another version, choose **Cancel**, **Keep both** or **Replace**. **Undo** takes a replacement back.

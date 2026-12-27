@@ -9,6 +9,6 @@
   "api": null,
   "mcp": null,
   "llms": "https://quizmage.com/llms.txt",
-  "status": "draft",
-  "version": "0.26.0"
+  "status": "live",
+  "version": "0.85.1"
 }

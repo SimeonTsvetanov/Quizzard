@@ -118,8 +118,8 @@ export async function toOpenQuestion(page: Page): Promise<void> {
   }).toPass({ timeout: 15_000 });
 }
 
-/** The quiz page's Play button. */
-export const playButton = (page: Page): Locator => page.locator('[data-miniapp="quiz"] [data-play-quiz]');
+/** The quiz page's Play button (on a computer it stands in the shell's header, 0.85.0). */
+export const playButton = (page: Page): Locator => page.locator("[data-play-quiz]");
 
 /**
  * Leaves a game for the quiz's page: Back, then "Leave" in the question it asks (the final screen asks none).

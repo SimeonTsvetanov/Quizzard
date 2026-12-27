@@ -23,10 +23,10 @@ Inside a tool, the header has the following buttons from left to right. Each is 
 
 | Button | What it does |
 |---|---|
-| **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizmage logo goes straight to the home screen. |
-| The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quizzes** have none. |
+| **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. On a computer (a window at least 1100 pixels wide), a quiz is one screen, and **Back** leaves it for your quizzes. The Quizmage logo goes straight to the home screen. |
+| The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Quizzes**, with a quiz open on a computer: the quiz's name with its totals, **Preview**, the three dots (**More for this quiz**) and **Play**. **Teams** has none. |
 | **Share app** | Shares the name and address of Quizmage. Shown only on the home screen, and only when the window is wider than 600 pixels. On a phone, and inside a tool, it is in the menu. |
-| **Theme** | Goes through **System**, **Light** and **Dark**, and screen readers say the one chosen. Shown only when the window is wider than 600 pixels. |
+| **Theme** | Goes through **System**, **Light** and **Dark**, and screen readers say the one chosen. Shown only when the window is wider than 600 pixels, and not on a quiz open on a computer. |
 | **Open menu** (three lines) | Opens the menu. |
 
 ## Settings
@@ -42,7 +42,7 @@ The following options are in **Settings**, in the order of the window.
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
 | **Kept permanently** | Whether the browser promises not to clear Quizmage's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
 | **Keep data on this device** | Asks the browser to keep the data permanently. | — | — |
-| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes. Save those with **Save quiz file**. A message names the file and its size. | `quizzard-data-YYYY-MM-DD.json` | — |
+| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes and the secret keys of online rooms and of **Connect an assistant**. Save quizzes with **Save quiz file**. A message names the file and its size. | `quizzard-data-YYYY-MM-DD.json` | — |
 | **Import data** | Checks the file you choose, then replaces the data on this device with its content, after you confirm. A file that can't be used is refused at once, with the reason. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
 | **Clear my data** | Deletes everything Quizmage and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
 

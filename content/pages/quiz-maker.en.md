@@ -2,12 +2,12 @@
 title: Free pub quiz maker for your quiz night — Quizmage
 description: Make your own pub quiz in the browser, or let your AI assistant write it, then play it on a TV with a timer and a leaderboard. Free, no account.
 h1: Pub quiz maker
-lead: Quizzes, the quiz maker of Quizmage, makes a pub quiz of up to 20 rounds with open, multiple-choice or true/false questions, pictures, audio and video. Quizzes is free, needs no account, works offline and keeps your quizzes on your device.
+lead: Quizzes, the quiz maker of Quizmage, makes a pub quiz of up to 20 rounds with open, multiple-choice, true/false or number questions, pictures, audio and video. Quizzes is free, needs no account, works offline and keeps your quizzes on your device.
 button: Open the quiz maker
 route: #/quiz
 picture: play-a-quiz/stage
 pictureAlt: A question of the round History on a big screen: "Which river flows through Paris?", with 30 seconds on the timer and 1 point.
-lastUpdated: 2026-12-20
+lastUpdated: 2026-12-27
 ---
 
 ## How to make and run a pub quiz
@@ -27,7 +27,7 @@ lastUpdated: 2026-12-20
 | Kinds of round | Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game |
 | Time and points | 5 to 600 seconds and 0 to 100 points for a question |
 | Pictures, audio and video | Up to 250 MB for one quiz: a picture or a sound up to 15 MB, a video up to 50 MB |
-| Teams in a game | 1 to 13 |
+| Teams in a game | 1 to 13; with Play online (Beta) each answers on its own phone and joins by a link, a QR code or a PIN |
 | Playing alone | One team: tap or type your answers on the slide; tapped answers are scored for you, typed ones you mark right or wrong after each round |
 | Where quizzes are kept | In this browser on your device; Save quiz file makes a copy |
 | Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
@@ -70,8 +70,8 @@ Open the quiz, select Play and then Full screen. With a second screen, select Op
 
 ### Where are my quizzes saved?
 
-Your quizzes are saved in this browser on your device and are never uploaded. Save quiz file makes one file with the quiz and its pictures, audio and video, to keep as a backup or to move the quiz to another device.
+Your quizzes are saved in this browser on your device and are never uploaded; only with Play online (Beta) do the questions shown, the team names and their answers pass through the room server until the room is deleted. Save quiz file makes one file with the quiz and its pictures, audio and video, to keep as a backup or to move the quiz to another device.
 
 ### Does the quiz maker work offline?
 
-Yes. After the first visit Quizzes works without a connection, also when Quizmage is installed. Only Make a quiz with AI needs one: for your assistant, and to download the pictures its answer names.
+Yes. After the first visit Quizzes works without a connection, also when Quizmage is installed. Three things need one: Make a quiz with AI (for your assistant, and to download the pictures its answer names), downloading Quizmage's own music, and Play online.

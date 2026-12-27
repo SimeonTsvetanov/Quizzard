@@ -49,7 +49,7 @@ async function leaveAndExpectQuietReload(page: Page): Promise<void> {
   await expect.poll(() => hasReloaded(page), { timeout: 40_000 }).toBe(true);
   expect(Date.now() - leftAt).toBeGreaterThan(TOOL_QUIET_MS - 1_000);
   await expect.poll(() => isNothingWaiting(page)).toBe(true);
-  await expect(page.locator('[data-miniapp="quiz"] [data-play-quiz]')).toBeVisible();
+  await expect(page.locator("[data-play-quiz]")).toBeVisible();
 }
 
 test("after points by hand the hold ends at once; the version waits for the end of the game, then goes in by the ordinary rules", async ({ page, context, baseURL }) => {

@@ -82,7 +82,7 @@ Other rules:
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
 | Teams in a game | 1 to 13; a game starts with 4; one team plays alone |
 | Characters in a team name | 40 |
-| Heroes | 10, in 8 families; a team has one when the heroes are on (as they are to start with), and teams can share a hero |
+| Heroes | 13, of 11 kinds; a team has one when the heroes are on (as they are to start with), and every team of a new game has its own |
 | Team colours | 13, one for each team of a game |
 | Places on the hero stage | 5, and more when the team on place 5 shares a place of the podium: every team level with it stands on that block; the list beside it shows every team |
 | Points of a team in one round | 0 to 999 in halves (2.3 is counted as 2.5, and a line over the field says so); a Golden pyramid 0 to 10, a Safe 0 to 5 digits plus the bonus, a round without answers up to its prize or most points |
@@ -198,7 +198,7 @@ These limits are the same in the quiz Help, the FAQ, [Play online](../how-to/pla
 | PIN | 6 digits |
 | Characters in a team name | 40 |
 | Changes of name or hero | 10 for each team, before the quiz starts |
-| Joins in one room | 48, teams that leave and come back included |
+| Joins in one room | 52, teams that leave and come back included |
 | Rooms a day | 90 for everyone, at most 10 from one internet address. The day starts at 00:00 UTC. |
 | Tries to open a room | 5 a minute from one internet address |
 | Tries to join | 60 a minute from one internet address |

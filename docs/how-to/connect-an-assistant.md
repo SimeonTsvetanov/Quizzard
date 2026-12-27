@@ -123,11 +123,11 @@ It cannot, in this beta:
 
 An assistant cannot give you a song or a film scene. It writes down which file a question needs, and the quiz waits for it. This works in every quiz that waits for files, also one you opened from a quiz file, and with the beta switched off.
 
-1. Open the quiz. A line under its name says what is missing, for example **Add the 3 files this quiz is waiting for**. Select **Add files** (1 in the picture).
+1. Open the quiz. A line says what is missing (on a computer, across the top; on a phone, on the quiz's page), for example **Add the 3 files this quiz is waiting for**. Select **Add files** (1 in the picture).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/waiting-dark.png">
-  <img src="../images/connect-an-assistant/waiting-light.png" alt="The page of the quiz Songs and films with the line Add the 3 files this quiz is waiting for. Marked 1: its Add files button." width="640">
+  <img src="../images/connect-an-assistant/waiting-light.png" alt="The quiz Songs and films on a computer with the line Add the 3 files this quiz is waiting for. Marked 1: its Add files button." width="640">
 </picture>
 
 2. **Files to add** lists each file with its place in the quiz, the words it was asked for with, and the part to keep. Select **Choose all at once** and pick your files together: Quizmage matches them by name. Or select **Choose file** on one row.
@@ -176,7 +176,7 @@ Good to know:
 
 ## Stay in charge
 
-While an assistant is connected, the button at the top of **Quizzes** says **Assistant connected** on every screen except a game you are playing. While it does something, the button says **Assistant is working…**. Before you have let one in, it says **Waiting for an assistant**. On a phone the button is an icon with a dot. Select it to see what the assistant did, and to end the connection with **Disconnect**.
+While an assistant is connected, the button at the top of **Quizzes** says **Assistant connected** on every screen except a game you are playing. While it does something, the button says **Assistant is working…**. Before you have let one in, it says **Waiting for an assistant**. On a phone, and on a quiz opened in a window narrower than 1280 pixels, the button is an icon with a dot. Select it to see what the assistant did, and to end the connection with **Disconnect**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/working-dark.png">

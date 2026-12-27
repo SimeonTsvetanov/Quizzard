@@ -1,5 +1,7 @@
 # Play online — ARCHITECTURE
 
+> The design before the build, kept for its reasons. Built and public since 0.68.0; where it differs, the code and DECISIONS win. The servers as they run: `services/rooms/README.md`.
+
 How SPEC.md and PLAN.md are built into this repo. Read at `cc17bd9` on 2026-12-15; nothing was built, installed or run. `path:line` = read and checked; "not verified" = not read, or not provable by reading; "ON-03" after a Cloudflare name = beyond STACK.md, to check in that task. `P/` = `miniapps/quiz/packages/player/`, `C/` = `miniapps/quiz/packages/core/`, `M/` = `miniapps/quiz/packages/miniapp/`.
 
 ## 1. Packages and folders

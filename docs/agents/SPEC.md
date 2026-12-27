@@ -1,6 +1,6 @@
 # Agents (an AI assistant works in Quizmage through tools) — SPEC
 
-Status: **approved to start by Moni on 2026-12-23**; §7 answered "as recommended" (DECISIONS). No app code yet. Plan: [PLAN.md](PLAN.md). Facts and sources: [STACK.md](STACK.md).
+Status: **approved to start by Moni on 2026-12-23**; §7 answered "as recommended" (DECISIONS). **Steps 1 and 2 are built; live as a beta behind a hidden switch since 2026-12-23, step 3 (the quizmaster) is not started.** Plan: [PLAN.md](PLAN.md). Facts and sources: [STACK.md](STACK.md).
 Source: Moni, 2026-12-21 and 2026-12-23: an agent with access should do everything a person can do in the app, from
 making quizzes to hosting them as the quizmaster; first goal: it makes and changes quizzes through a direct link to
 the app (not only through the pasted prompt), adds video and audio from the person's computer or phone and cuts

@@ -1,7 +1,7 @@
 # Future plan — name, domain, search, money, email, tutorials
 
 Owner decisions and research from 2026-12-03 … 12-05, kept for when Moni is ready (he buys the domain after
-his next salary). Nothing here is built yet. Each step that costs money or is public waits for Moni.
+his next salary). **Done since:** the name Quizmage (0.54.0, §1), the domain quizmage.com (§2) and the languages and search pages (§3, docs/languages). The rest is not built. Each step that costs money or is public waits for Moni.
 
 ## 1. New name: Quizmage (decided in principle, 2026-12-05)
 - Why rename: the SEO/GEO/AEO audit by Encorp.ai (2026-12-03, Moni's PDF) found 8+ other products called

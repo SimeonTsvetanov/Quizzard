@@ -49,7 +49,7 @@ The number at the end of a line is what the line brings: 0 when it is wrong, the
 
 ## Hide your answers
 
-So that the team next to you can't read your phone, select the eye button next to **Answers** (**Hide answers**). The text of every answer is blurred, in every round. The marks, the points and the line numbers stay readable, and so does the answer you are writing. To show the answers again, select the eye button again.
+So that the team next to you can't read your phone, select the eye button at the top of the round (**Hide answers**). The text of every answer is blurred, in every round. The marks, the points and the line numbers stay readable, and so does the answer you are writing. To show the answers again, select the eye button again.
 
 This browser remembers your choice, also when you close Quizmage. **Clear game** doesn't change it.
 
