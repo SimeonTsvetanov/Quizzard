@@ -11,8 +11,8 @@ This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one
 
 Quizzes comes with six ready-made quizzes to try a game without typing anything: **Around the world** and **Pop culture 2000s–today** in English, **Около света** and **България и светът** in Bulgarian, **Quer durch Deutschland** and **Musik, Film & Sport** in German. Those in the language of Quizmage come first. Each has two rounds of five questions, a Safe or a Golden pyramid, and three tiebreak questions.
 
-1. On the home screen, select **Quizzes**. When you have no quizzes yet, select **Play a sample quiz**; otherwise select **Sample quizzes** under your quiz cards.
-2. Select a quiz. The ones in the language of the app come first.
+1. On the home screen, select **Quizzes**. Select one of the quizzes under **Try a sample quiz**, or **All 6 samples** next to it. When you have no quizzes yet, **Play a sample quiz** shows them all too. From 12 quizzes on, only **All 6 samples** is there.
+2. In the list of all samples, select a quiz. The ones in the language of the app come first.
 3. Select **Play** to start it on the stage at once. Nothing is saved: your quizzes stay as they were. Or select **Make my own copy** to add it to your quizzes, where you can change everything.
 
 <picture>
@@ -22,7 +22,7 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 
 ## Play in Quizmage
 
-1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
+1. Select **Play** on the quiz's card in **Your quizzes**, or open the quiz and select **Play** there. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**. The hint above the control bar names the button by its own words; on a narrow phone, where the button shows no words, the hint shows the button's own mark.
 3. On **Teams**, enter each team's name, or keep the names of their heroes (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 13 teams and starts with 4 teams. To play by yourself, select **Play alone**; see [Play a quiz alone](play-a-quiz-alone.md). To let the teams answer on their phones, select **Play online (Beta)**; see [Play online](play-online.md). To play without heroes, see [Turn the heroes off](#turn-the-heroes-off).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared. To send the result to someone, select **Share result** under it; see [Share the result](#share-the-result).

@@ -3,7 +3,7 @@ description: How AI relates to {App}: it was built with AI coding tools, its too
 ---
 <!-- From the forge template app-shell/templates/legal/ai-notice.md (APP-STANDARD §5, legal-pages §4, 2026-11-07): Variant A, which ships for every app. Quizmage v1 has no AI features (SPEC §8, app.config ai.usesAIFeatures: false), so Variant B (EU AI Act Art. 50) does not apply; the quiz creator gets its own AI/legal review. "Connect an assistant" (2026-12-23, beta behind its switch; docs/agents/SPEC.md §6) gives an assistant the person chose tools in the app: still no AI of Quizmage's own, so `usesAIFeatures` stays false — for a lawyer to confirm. Not legal advice. -->
 
-**AI notice** — Last updated: 25 December 2026
+**AI notice** — Last updated: 27 December 2026
 
 **Built with AI tools.** This app was designed and built by Simeon Tsvetanov with the help of AI
 coding tools (such as Claude and GitHub Copilot). The author is responsible for the code and
@@ -23,8 +23,8 @@ it acts on what you ask it, and the company that runs it receives what it reads 
 company's terms (see the Privacy notice).
 
 - **It can make mistakes.** An assistant can misunderstand you, change the wrong question or write a wrong answer.
-  While one is connected, Quizzes shows the line **An assistant is connected** with **Disconnect** on every screen
-  except a game that is being played, and **What the assistant did** lists each thing it did. Check the questions and answers before you play.
+  While one is connected, the button **Assistant connected** (on a phone an icon with a dot) stands at the top of every screen of Quizzes
+  except a game that is being played. It opens a window with **Disconnect** and **What the assistant did**, which lists each thing it did. Check the questions and answers before you play.
 - **A new quiz while {App} is closed.** An assistant you let in through the relay can make a new quiz also when
   {App} is not open on this device. It is added the next time you open Quizzes here, and a line in your list says
   so and names the assistant's web address, with **Open** and **Remove**; the line stays, also after a reload, until you use one of them or close it. Until then it waits at the relay, encrypted so that only this device can open

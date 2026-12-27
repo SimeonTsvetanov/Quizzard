@@ -36,14 +36,14 @@ The first time you make a quiz on this device and choose **Standard**, its first
 
 Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 
-To start from a ready-made quiz instead, select **Sample quizzes** (**Play a sample quiz** while you have none), pick one and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
+To start from a ready-made quiz instead, pick one under **Try a sample quiz**, below your quizzes, and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/library-dark.png">
-  <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes: New quiz, Open a quiz file, Make a quiz with AI, the card of Pub night (2 rounds, 5 questions, 3 min) and Sample quizzes under it." width="390">
+  <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes: New quiz, Make a quiz with AI, Open a quiz file, then the card of Pub night with Play, Edit and three dots, and sample quizzes." width="390">
 </picture>
 
-The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, **Search your quizzes** finds a quiz by its name.
+Select the name on a quiz's card, or **Edit**, to open the quiz. **Play** starts it; if it has nothing to play yet, a line says why and the quiz opens. The three dots at the end of the card open a list: **Rename**, **Duplicate** and **Delete**. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, a search above the cards finds a quiz by its name (on a phone, under the three buttons).
 
 ## Let your AI assistant write the quiz
 
