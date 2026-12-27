@@ -4,6 +4,18 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.85.0] - 2026-12-27
+### Changed
+- **Making a quiz on a computer is one screen.** The rounds and questions are at the left, the question or round you write is in the middle, and its slide is at the right with time, points and everything rarely set under it. Select anything and it opens beside the list; there is no **Done**, and Back returns to your quizzes at once.
+- **Your quizzes starts from one place:** **New quiz**, **Make a quiz with AI** and **Open a quiz file** stand together, with **Join a game (Beta)** under them. Every quiz has **Play** and **Edit**; rename, copy, save and delete are behind its three dots.
+- The quiz's name is changed at the top of the screen. **Export to play**, the quiz file, **Print answers**, **Music for the quiz** and **Check the answers with AI** are behind the three dots beside **Play**.
+- The eye over the list hides the questions from people who look at your screen.
+- On a phone the pages are calmer: one main button on each, and three dots in place of a row of icons.
+- Long answer options are shown whole while you write them.
+### Fixed
+- Turning a tablet no longer closes an open window with what was typed in it.
+- Deleting a round no longer loses a change that arrived while the question was open.
+
 ## [0.84.0] - 2026-12-27
 ### Added
 - **Play online: send the room as a link.** Under the PIN in the lobby are two buttons: **Share** opens your device's share menu, **Copy invitation** puts it on the clipboard. The invitation names the quiz and holds a link that opens the room straight at the team's name, and the PIN. For a team that comes late, both are also in the game's menu.

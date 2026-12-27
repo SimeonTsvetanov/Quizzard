@@ -110,7 +110,7 @@ export function fakeApp(): FakeApp {
       },
     },
     media: { quizId: null as string | null, added: [] as string[], add(id: string) { this.added.push(id); } },
-    context: { shell, storage: { prefs: { get: <T,>(key: string, fallback: T): T => (prefs.has(key) ? (prefs.get(key) as T) : fallback), set: (key: string, value: unknown) => { prefs.set(key, value); return true; }, remove: (key: string) => { prefs.delete(key); } }, notifySaved: () => undefined } },
+    context: { ...(typeof document === "undefined" ? {} : { slots: { headerActions: document.createElement("div"), headerTitle: document.createElement("div") } }), shell, storage: { prefs: { get: <T,>(key: string, fallback: T): T => (prefs.has(key) ? (prefs.get(key) as T) : fallback), set: (key: string, value: unknown) => { prefs.set(key, value); return true; }, remove: (key: string) => { prefs.delete(key); } }, notifySaved: () => undefined } },
     nav: { depth: () => 0 },
     go: (route: Route) => { shown = show(route); },
     shown: () => shown,

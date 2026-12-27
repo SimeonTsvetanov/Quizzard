@@ -13,8 +13,10 @@ import { body } from "./body.ts";
 import type { Desk } from "./desk.ts";
 import { deskNotes } from "./notes.ts";
 import { isGuided } from "../editor-guide.ts";
+import { isHeld } from "../held.ts";
 import { outline } from "./outline.ts";
 import { selectedRound, settleSelection, unfoldedRounds } from "./selection.ts";
+import { closeQuizWindow } from "./close-window.ts";
 
 /** The question a focus asks for, whose row must be in sight for it: `[data-focus="question:ID"]`. */
 const QUESTION_FOCUS = /^\[data-focus="question:(.+)"\]$/;
@@ -63,12 +65,15 @@ export function workspaceScreen(app: App, quiz: Quiz): HTMLElement {
   const title = h("h1", { class: "visually-hidden", id: "quiz-quiz-title" }, quiz.name === "" ? app.t("quiz.unnamed") : quiz.name);
   const element = h("section", { class: "quiz-screen quiz-desk", "data-screen": app.route.screen, "data-workspace": "", "aria-labelledby": "quiz-quiz-title" }, title, notes.element, h("div", { class: "quiz-desk-panes" }, rounds.element, columns.element));
   let depth = app.nav.depth();
+  let shown = JSON.stringify(app.route);
   const view: WorkspaceView = {
     get depth() { return depth; },
     redraw(focus) {
       const now = app.current?.quiz;
-      if (desk.signal.aborted || !isDesk() || !isDeskRoute(app.route) || now?.id !== quiz.id || app.lang !== lang) return false;
+      if (desk.signal.aborted || (!isDesk() && !isHeld(app)) || !isDeskRoute(app.route) || now?.id !== quiz.id || app.lang !== lang) return false;
       settleSelection(app, now);
+      if (shown !== JSON.stringify(app.route)) closeQuizWindow(app); // it led here ("2 to finish"): it would lie over what it opened
+      shown = JSON.stringify(app.route);
       app.view.isEntering = false;
       depth = app.nav.depth();
       openRounds(desk, focus);

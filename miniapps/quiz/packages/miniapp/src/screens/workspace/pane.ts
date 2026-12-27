@@ -38,6 +38,9 @@ export interface Refresh {
   readonly seen: () => void;
 }
 
+/** While a finger or the mouse is down, how often it is asked whether it still is, in ms. */
+const PRESS_CHECK_MS = 50;
+
 const isSame = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
 
 /**
@@ -62,6 +65,9 @@ function scrollers(boxes: readonly HTMLElement[]): HTMLElement[] {
 export function createRefresh({ boxes, signal, snapshot, draw }: RefreshOptions): Refresh {
   let drawn = snapshot();
   let isWaiting = false;
+  let isPressed = false;
+  document.addEventListener("pointerdown", () => { isPressed = true; }, { signal, capture: true });
+  for (const name of ["pointerup", "pointercancel"]) document.addEventListener(name, () => { isPressed = false; }, { signal, capture: true });
   const redraw = (): void => {
     const hooks = boxes.map((box) => ({ box, hook: focusHook(box) }));
     const tops = scrollers(boxes).map((one) => one.scrollTop);
@@ -78,13 +84,16 @@ export function createRefresh({ boxes, signal, snapshot, draw }: RefreshOptions)
     }
     if (isWaiting) return;
     isWaiting = true;
-    // One task after the field is left: the click that left it acts on what the person saw.
-    document.addEventListener("focusout", () => {
-      setTimeout(() => {
-        isWaiting = false;
-        if (!signal.aborted) update(false);
-      }, 0);
-    }, { once: true, signal });
+    // One task after the field is left, and after the press that left it: its click acts on what the person saw.
+    const settle = (): void => {
+      if (isPressed) {
+        setTimeout(settle, PRESS_CHECK_MS);
+        return;
+      }
+      isWaiting = false;
+      if (!signal.aborted) update(false);
+    };
+    document.addEventListener("focusout", () => { setTimeout(settle, 0); }, { once: true, signal });
   };
   draw();
   return { update, seen: () => { if (!isWaiting) drawn = snapshot(); } };

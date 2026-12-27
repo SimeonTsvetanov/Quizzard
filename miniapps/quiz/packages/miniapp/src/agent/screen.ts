@@ -82,16 +82,21 @@ function watchPerson(app: App, options: KeeperOptions, settled: () => void): Per
   let lastKey = Number.NEGATIVE_INFINITY;
   // One task later: a click that ends a press, or the focus landing in the next field, comes first.
   const soon = (): void => { setTimeout(settled, 0); };
-  const isInField = (): boolean => app.host.contains(document.activeElement) && isTextField(document.activeElement);
-  app.host.addEventListener("focusout", soon, { signal });
+  // The quiz's name is written in the shell's header (screens/workspace/bar.ts).
+  const { headerActions, headerTitle } = app.context.slots;
+  const places = [app.host, headerActions, ...(headerTitle ? [headerTitle] : [])];
+  const isInField = (): boolean => places.some((place) => place.contains(document.activeElement)) && isTextField(document.activeElement);
   // A screen put in the place of the one with the field: not every browser tells the field that it lost the focus.
   const drawn = new MutationObserver(soon);
   drawn.observe(app.host, { childList: true });
   signal.addEventListener("abort", () => { drawn.disconnect(); });
   app.host.addEventListener("close", soon, { signal, capture: true });
-  app.host.addEventListener("input", () => { lastKey = now(); }, { signal, capture: true });
-  app.host.addEventListener("compositionstart", () => { isComposing = true; }, { signal, capture: true });
-  app.host.addEventListener("compositionend", () => { isComposing = false; }, { signal, capture: true });
+  for (const place of places) {
+    place.addEventListener("focusout", soon, { signal });
+    place.addEventListener("input", () => { lastKey = now(); }, { signal, capture: true });
+    place.addEventListener("compositionstart", () => { isComposing = true; }, { signal, capture: true });
+    place.addEventListener("compositionend", () => { isComposing = false; }, { signal, capture: true });
+  }
   window.addEventListener("pointerdown", () => { isPressed = true; }, { signal, capture: true });
   for (const name of ["pointerup", "pointercancel"]) window.addEventListener(name, () => { isPressed = false; soon(); }, { signal, capture: true });
   return { isPressed: () => isPressed, isInField, isTyping: () => isInField() && (isComposing || now() - lastKey < TYPING_MS) };

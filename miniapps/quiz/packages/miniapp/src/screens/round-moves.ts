@@ -108,11 +108,14 @@ function confirmRemove(app: App, quiz: Quiz, round: Round, isTiebreak: boolean):
  */
 export async function removeRound(app: App, roundId: string): Promise<void> {
   const { t } = app;
+  const asked = liveRound(app, roundId);
+  if (!asked) return;
+  const isTiebreak = isApart(asked.round, app.env.registries.rounds);
+  if (asksFirst(asked.round, isTiebreak) && (!(await confirmRemove(app, asked.quiz, asked.round, isTiebreak)) || app.signal.aborted)) return;
+  // The quiz as it is now: an assistant or a finished download may have changed it while the question was open.
   const now = liveRound(app, roundId);
   if (!now) return;
   const { quiz, round, index } = now;
-  const isTiebreak = isApart(round, app.env.registries.rounds);
-  if (asksFirst(round, isTiebreak) && (!(await confirmRemove(app, quiz, round, isTiebreak)) || app.signal.aborted)) return;
   if (!app.change(deleteRound(quiz, roundId))) return;
   // The round that took its place is shown (wide) and gets the focus; with none left, "Add round". After the
   // tiebreak, its "Add tiebreak questions" (or "Add round" in a quiz that had nothing else).
@@ -121,7 +124,7 @@ export async function removeRound(app: App, roundId: string): Promise<void> {
   if (wasShown) app.view.lastRound = neighbour?.id ?? null;
   const empty = isTiebreak && quiz.rounds.length > 1 ? "[data-add-tiebreak]" : "[data-add-round]";
   const focus = neighbour ? `[data-focus="round:${neighbour.id}"]` : empty;
-  if (app.route.screen === "round" && app.route.round === roundId && app.nav.depth() >= 2) up(app);
+  if (app.route.screen === "round" && app.route.round === roundId && app.nav.depth() >= 2 && app.view.workspace === null) up(app); // Back in the workspace leaves for the library
   else if (app.route.screen === "round" && app.route.round !== roundId) app.draw(focus);
   else app.go({ screen: "quiz", quiz: quiz.id }, "replace", focus);
   offerUndo(app, withUndoTip(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: shownRoundName(app, quiz, round) })), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });

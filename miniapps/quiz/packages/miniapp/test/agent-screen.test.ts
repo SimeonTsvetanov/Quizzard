@@ -28,7 +28,7 @@ function setUp(route: Route = { screen: "library" }) {
   };
   host.append(screen());
   // because the keeper reads only these members
-  const app = { host, route, view: { workspace: null }, signal: controller.signal, draw: (focus?: string) => { draws.push(focus); host.replaceChildren(screen()); } } as unknown as App;
+  const app = { host, context: { slots: { headerActions: document.createElement("div") } }, route, view: { workspace: null }, signal: controller.signal, draw: (focus?: string) => { draws.push(focus); host.replaceChildren(screen()); } } as unknown as App;
   const own = { element: null as HTMLDialogElement | null, closed: 0 };
   const keeper = createScreenKeeper(app, { signal: controller.signal, isOwn: (element) => element.hasAttribute("data-banner"), ownWindow: () => ({ element: own.element, close: () => { own.closed += 1; own.element?.removeAttribute("open"); } }), now: () => clock });
   const field = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>("[data-name]") ?? document.createElement("textarea");

@@ -5,6 +5,7 @@ import { type Quiz, findQuestion } from "@simeonts/quizzard-quiz-core";
 import { DESK_QUERY, isDesk, isDeskRoute } from "../app/room.ts";
 import type { App } from "../app/state.ts";
 import { isWide } from "./common.ts";
+import { isHeld } from "./held.ts";
 import { workspaceScreen } from "./workspace/index.ts";
 
 /** Draws a screen of a quiz. */
@@ -44,16 +45,30 @@ function caret(): { readonly focus: string | undefined; restore(): void } {
   };
 }
 
-/** Draws the same thing in the other arrangement when the window crosses the width between them. */
+/** While an open window holds the old arrangement, how often it is asked whether it still does, in ms. */
+const HELD_CHECK_MS = 300;
+
+/**
+ * Draws the same thing in the other arrangement when the window crosses the width between them — a tablet that is turned. An
+ * open window of the creator, or a file being worked on, would go with the old screen and what was typed there with it:
+ * the change waits until that is over.
+ */
 function watchRoom(app: App): void {
   if (watched.has(app)) return;
   watched.add(app);
-  matchMedia(DESK_QUERY).addEventListener("change", () => {
-    if (!isDeskRoute(app.route) || app.current === null) return;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const arrange = (): void => {
+    clearTimeout(waiting);
+    if (app.signal.aborted || !isDeskRoute(app.route) || app.current === null || (app.view.workspace !== null) === isDesk()) return;
+    if (isHeld(app)) {
+      waiting = setTimeout(arrange, HELD_CHECK_MS);
+      return;
+    }
     const at = caret();
     app.draw(at.focus);
     at.restore();
-  }, { signal: app.signal });
+  };
+  matchMedia(DESK_QUERY).addEventListener("change", arrange, { signal: app.signal });
 }
 
 /**

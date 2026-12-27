@@ -36,7 +36,7 @@ function bindKeys({ app, signal }: Desk, element: HTMLElement, pane: () => Pane 
   element.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      pane()?.go();
+      if (!event.repeat) pane()?.go(); // a held key adds one question, not ten
       return;
     }
     if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown") || app.route.screen !== "editor") return;

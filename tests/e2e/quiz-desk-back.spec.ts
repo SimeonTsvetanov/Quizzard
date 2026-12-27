@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { control, focused, openQuiz, root, screen, view } from "./support/quiz-ux.ts";
-import { backToLibrary, desk, pressExport, tool } from "./support/quiz-desk.ts";
+import { control, focused, openQuiz, root, screen, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+import { backToLibrary, desk, fromMenu, openAi, pressExport, roundCards, tool } from "./support/quiz-desk.ts";
 
 // Ways out of the workspace, and into it (docs/quiz-creator/WORKSPACE.md §3): selecting adds no history entry, so one Back
 // leaves for the library; a window made narrower or wider shows the same thing in the other arrangement, both ways.
@@ -98,4 +98,45 @@ test("the window made narrower and wider: the same question, its typed text and 
   await page.goBack();
   await expect(screen(page, "library")).toBeVisible();
   await backToLibrary(page);
+});
+
+test("a window that is open while the tablet is turned stays with what was typed; the arrangement changes once it closes", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await openQuiz(page);
+  await openAi(page, "round");
+  const field = root(page).locator("dialog[open] textarea, dialog[open] input[type=text]").first();
+  await field.fill("Rivers of Europe");
+  await page.setViewportSize(NARROW);
+  await page.waitForTimeout(700); // longer than it takes to look whether the window is still open
+  await expect(field).toHaveValue("Rivers of Europe");
+  await page.keyboard.press("Escape");
+  await expect(root(page).locator("dialog[open]")).toHaveCount(0);
+  await expect(desk(page)).toHaveCount(0);
+  await expect(root(page).locator("[data-screen]")).toBeVisible();
+});
+
+test("a round deleted after the window was made wider: the quiz stays open and Undo brings the round back", async ({ page }) => {
+  await page.setViewportSize(NARROW);
+  await openQuiz(page);
+  await root(page).locator('[data-focus="round:r1"]').click();
+  await root(page).locator('[data-focus="question:q1"]').click();
+  await page.setViewportSize(WIDE);
+  await expect(desk(page)).toBeVisible();
+  const rounds = await roundCards(page).count();
+  await root(page).locator('[data-focus="round:r1"]').click();
+  await fromMenu(root(page).locator('[data-round-card="r1"] .quiz-desk-row--round'), "data-delete");
+  await page.getByRole("alertdialog").getByRole("button", { name: /Delete/ }).click();
+  await expect(roundCards(page)).toHaveCount(rounds - 1);
+  await expect(desk(page)).toBeVisible();
+  await undoToast(page).click();
+  await expect(roundCards(page)).toHaveCount(rounds);
+});
+
+test("a question chosen from Export's list of unfinished ones closes Export over it", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await openQuiz(page, unfinishedNight());
+  await pressExport(page);
+  await page.locator("[data-unfinished-item]").first().click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(screen(page, "editor")).toBeVisible();
 });
