@@ -60,6 +60,8 @@ export const enFirst = {
     errorText: "This browser does not let the app store quizzes — private browsing often does that. Open Quizmage in a normal window.",
     changed: "Changed {{when}}",
     nameLabel: "Quiz name",
+    joinCode: "Have a code?",
+    join: "Join a game (Beta)",
     edit: "Edit",
     // In the list behind a card's "…"; "Duplicate" and "Delete" are the `menu` ones.
     rename: "Rename",

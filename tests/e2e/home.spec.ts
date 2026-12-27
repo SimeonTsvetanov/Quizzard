@@ -403,23 +403,14 @@ test("Settings → Background: the animated scene by default, Simple turns it of
   await expect(page.locator(".scene")).toBeHidden();
 });
 
-// "Join a game (Beta)" is for players: one quiet link under the tools, no tile, and not in the menu (WORKSPACE.md §2, DECISIONS
-// 2026-12-27; it was in Quizzes since 2026-12-17). Where it leads: tests/e2e/quiz-join-link.spec.ts.
+// "Join a game (Beta)" is in Quizzes, not on Home or in the menu (Moni 2026-12-17; tests/e2e/quiz-join-link.spec.ts).
 for (const [path, words] of [["./", "Join a game (Beta)"], ["./bg/", "Влез в игра (Beta)"], ["./de/", "Spiel beitreten (Beta)"]] as const) {
-  test(`${path}: "${words}" stands in the middle under the tiles, not among them and not in the menu`, async ({ page }) => {
+  test(`${path}: no "${words}" under the tiles or in the menu`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
-    const join = page.getByRole("link", { name: words, exact: true });
-    await expect(join).toBeVisible();
-    await expect(page.locator("[data-launcher] [data-join-game]")).toHaveCount(0);
-    const [list, link, trust] = [await page.locator("[data-launcher]").boundingBox(), await join.boundingBox(), await page.locator(".launcher-trust").boundingBox()];
-    if (!list || !link || !trust) throw new Error("Home has no tiles, no link or no line of facts");
-    expect(link.height).toBeGreaterThanOrEqual(44);
-    expect(link.y).toBeGreaterThanOrEqual(list.y + list.height);
-    expect(link.y + link.height).toBeLessThanOrEqual(trust.y);
-    expect(Math.abs(link.x + link.width / 2 - (list.x + list.width / 2))).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("link", { name: words })).toHaveCount(0);
     await page.locator("[data-menu-open]:visible").first().click();
     await expect(page.locator("dialog[data-menu] [data-action=settings]")).toBeVisible();
-    await expect(page.locator("dialog[data-menu] [data-join-game]")).toHaveCount(0);
+    await expect(page.locator("[data-join-game]")).toHaveCount(0);
   });
 }

@@ -43,7 +43,7 @@ To start from a ready-made quiz instead, pick one under **Try a sample quiz**, b
   <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes: New quiz, Make a quiz with AI, Open a quiz file, then the card of Pub night with Play, Edit and three dots, and sample quizzes." width="390">
 </picture>
 
-Select the name on a quiz's card, or **Edit**, to open the quiz. **Play** starts it; if it has nothing to play yet, a line says why and the quiz opens. The three dots at the end of the card open a list: **Rename**, **Duplicate** and **Delete**. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, a search above the cards finds a quiz by its name (on a phone, under the three buttons).
+Select the name on a quiz's card, or **Edit**, to open the quiz. **Play** starts it; if it has nothing to play yet, a line says why and the quiz opens. The three dots at the end of the card open a list: **Rename**, **Duplicate** and **Delete**. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, a search above the cards finds a quiz by its name (on a phone, under the box with **New quiz**).
 
 ## Let your AI assistant write the quiz
 

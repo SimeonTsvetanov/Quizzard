@@ -64,6 +64,8 @@ export const de: Messages = {
       "Dieser Browser lässt die App keine Quizze speichern – beim privaten Surfen ist das oft so. Öffne Quizmage in einem normalen Fenster.",
     changed: "Geändert: {{when}}",
     nameLabel: "Name des Quiz",
+    joinCode: "Hast du einen Code?",
+    join: "Spiel beitreten (Beta)",
     edit: "Bearbeiten",
     rename: "Umbenennen",
     duplicated: "Kopiert als „{{name}}“",

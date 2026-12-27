@@ -40,7 +40,8 @@ function outside(page: Page): Outside {
 }
 
 /**
- * Everything a press can change, as one string. A press may open another document: read while that one is still being parsed it has no body yet, and its text is empty.
+ * Everything a press can change, as one string. A press may open another document (the library's "Join a game" is a
+ * link to /join): read while that one is still being parsed it has no body yet, and its text is empty.
  */
 const fingerprint = (page: Page): Promise<string> => page.evaluate(() => {
   const states = [...document.querySelectorAll("[aria-pressed], [aria-expanded], [aria-current], details, dialog, input, select, [data-screen], [data-view], [hidden]")]

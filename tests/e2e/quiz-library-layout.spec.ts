@@ -80,6 +80,16 @@ const measure = (page: Page): Promise<Measured> => page.evaluate(() => {
   const first = [".quiz-title", ".quiz-start", ".quiz-samples .quiz-section", "[data-samples-row] > li"].map((selector) => seen(selector)[0]);
   for (const element of first) if (element && Math.abs(box(element).left - container.left) > 1) problems.push(`not at the left edge: ${name(element)} ${String(box(element).left)} ≠ ${String(container.left)}`);
 
+  // "Join a game" is the tile's last line, its words at least twice as far from the buttons as they are from each other.
+  const lines = seen(".quiz-start > .quiz-button").map(box);
+  const [ai, file] = lines.slice(-2);
+  const join = seen(".quiz-start [data-join-game]")[0];
+  const words = document.createRange();
+  if (join) words.selectNodeContents(join);
+  const apart = words.getBoundingClientRect().top - (file?.bottom ?? 0);
+  if (!ai || !file || !join || join.parentElement?.matches(":last-child") !== true) problems.push("Join a game is not the last line of the start tile");
+  else if (apart < 2 * (file.top - ai.bottom)) problems.push(`Join a game is ${String(apart)} px under the buttons`);
+
   // The count belongs to the title: beside its last word or under its first.
   const [title, count] = [seen(".quiz-title")[0], seen(".quiz-library-count")[0]].map((element) => element?.getBoundingClientRect());
   if (title && count && Math.abs(count.left - title.left) > 1 && Math.abs(count.left - title.right) > 24) problems.push(`the count is away from the title: ${String(count.left)}`);
@@ -89,7 +99,7 @@ const measure = (page: Page): Promise<Measured> => page.evaluate(() => {
     if (label.scrollWidth > label.clientWidth + 1 && getComputedStyle(label).display !== "inline") problems.push(`cut: ${name(label)}`);
     if (label.matches(".quiz-card-name") && label.scrollHeight > label.clientHeight + 1) problems.push(`more lines than the card shows: ${name(label)}`);
   }
-  for (const target of seen("button, input:not([type=file])")) if (target.getBoundingClientRect().height < 43.5) problems.push(`a low target: ${name(target)}`);
+  for (const target of seen("button, a, input:not([type=file])")) if (target.getBoundingClientRect().height < 43.5) problems.push(`a low target: ${name(target)}`);
 
   const start = seen(".quiz-start")[0];
   if (!start) throw new Error("no start tile");

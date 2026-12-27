@@ -39,7 +39,8 @@ between the two mock-ups to us: variant 1 (list · form · slide). Facts behind 
 - **Assistant** (only where the switch is on): one place, the header: "Connect an assistant" or, connected, a small mark with
   "Assistant connected"; both open its window, where Disconnect is. The full-width band goes on every screen. While an
   assistant is writing, the header mark says so (the text the band says today).
-- **Join a game (Beta)** leaves this screen: it is for players. It stands on Home, under the tools, on all sizes.
+- **Join a game (Beta)** stays in Quizzes (Moni 2026-12-17: not on Home, not in the menu): "Have a code? Join a game (Beta)",
+  the last line of the start tile, a quiet text link at least twice as far from the three buttons as they are from each other.
 
 ## 3. Workspace (window ≥ 1100 px wide; below it today's steps quiz → round → question, §5)
 ```

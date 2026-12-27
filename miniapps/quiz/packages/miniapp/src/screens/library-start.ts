@@ -1,5 +1,5 @@
 // The library's first tile: the ways to start a quiz — "New quiz" (its window: new-quiz-window.ts), "Make a quiz with
-// AI" and "Open a quiz file". Always the grid's first cell, at the same place with no quiz or with thirty. A quiz file
+// AI" and "Open a quiz file" —, and as its last line, apart from them, the way into a game someone else hosts. Always the grid's first cell, at the same place with no quiz or with thirty. A quiz file
 // dropped anywhere on the library opens too.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
@@ -37,6 +37,16 @@ function openFileButton(app: App): HTMLElement[] {
 }
 
 /**
+ * "Have a code? Join a game" (online PLAN ON-08c; Moni 2026-12-17: in Quizzes, not on Home or in the app menu): a team's
+ * phone opens the join page, where the room's PIN from the big screen is typed. A plain link: the page is the site's own
+ * `/join`, told the app's language (the page would take the browser's).
+ */
+function joinLine(app: App): HTMLElement {
+  const href = new URL(`${import.meta.env.BASE_URL}join/?lang=${app.lang}`, location.origin).href;
+  return h("p", { class: "quiz-start-join" }, app.t("library.joinCode"), " ", h("a", { href, "data-join-game": "" }, app.t("library.join")));
+}
+
+/**
  * Draws the start tile. "New quiz" is the library's one filled button.
  * @param app - the mounted creator
  */
@@ -44,7 +54,7 @@ export function startTile(app: App): HTMLElement {
   const create = addButton(app.t("library.new"), "data-new-quiz");
   create.setAttribute("aria-haspopup", "dialog");
   create.addEventListener("click", () => { openNewQuiz(app); });
-  return h("div", { class: "quiz-start", "data-start": "" }, create, aiButton(app, "quiz"), ...openFileButton(app));
+  return h("div", { class: "quiz-start", "data-start": "" }, create, aiButton(app, "quiz"), ...openFileButton(app), joinLine(app));
 }
 
 /**
