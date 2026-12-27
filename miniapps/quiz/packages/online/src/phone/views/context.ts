@@ -50,7 +50,12 @@ export interface PhoneActions {
   /** "Reload" of a page too old for its room. */
   readonly reload: () => void;
   /**
-   * Gives the team's answer to a question on show — the show's `q` or one of its `more` (`null` clears it): checked with
+   * Shows a question of the round's strip; `null` = the one on the big screen, which the phone then follows again. What
+   * is typed and not sent goes out first.
+   */
+  readonly open: (q: string | null) => void;
+  /**
+   * Gives the team's answer to a question on show, or to an earlier one of its round (`null` clears it): checked with
    * `isGivenFor` first and sent only when it fits — else nothing is sent and the reason is returned.
    */
   readonly answer: (question: PhoneQuestion, given: Given | null) => AnswerFault | null;

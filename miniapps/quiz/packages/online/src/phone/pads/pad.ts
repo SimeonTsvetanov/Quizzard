@@ -12,6 +12,8 @@ export interface PadContext {
   readonly question: PhoneQuestion;
   /** The question's words (its `h1`): a pad puts them where its mock-up has them. */
   readonly words: HTMLElement;
+  /** The question takes changes until its round ends, not only while its time runs (docs/online/EARLIER-ANSWERS.md). */
+  readonly isUntilRound: boolean;
   /** Gives an answer (`null` clears it); the reason when it was not sent. */
   readonly give: (given: Given | null) => AnswerFault | null;
   /** What the team typed and has not sent: kept by the page, so it survives the screen being drawn again. */
@@ -32,6 +34,11 @@ export interface Pad {
   readonly layers?: readonly Node[];
   /** Draws the pad from the model: the answer shown, the save line, whether it takes a change. */
   readonly update: (view: PadView) => void;
+  /**
+   * Sends what is typed and not sent, before the screen goes to another one; returns whether something went out (the
+   * page was drawn again meanwhile). A tapped pad holds nothing back.
+   */
+  readonly flush?: () => boolean;
   /** Lets go of what the pad holds open (the pyramid's window). */
   readonly dispose?: () => void;
 }

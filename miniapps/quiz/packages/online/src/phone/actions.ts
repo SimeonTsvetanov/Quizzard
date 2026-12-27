@@ -6,6 +6,7 @@ import { answerFault, cleanName, phoneStart } from "@simeonts/quizzard-quiz-onli
 import { PIN_DIGITS, reloadAddress } from "./address.ts";
 import { type Run, clocksOf, lookAgain, newTeam, openRoom, render, step } from "./run.ts";
 import { forgetKeptSeat } from "./storage.ts";
+import { liveQuestion } from "./viewing.ts";
 import type { PhoneActions } from "./views/context.ts";
 import { heroToPick, takenByOthers } from "./views/heroes.ts";
 
@@ -56,7 +57,7 @@ function another(run: Run): void {
   run.pendingJoin = null;
   run.roomVersion = null;
   Object.assign(run.draft, { pin: "", hero: null, typed: null });
-  run.page = { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false };
+  run.page = { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false, viewed: null };
   run.options.location.showPin("");
   render(run);
 }
@@ -97,6 +98,14 @@ function typedPin(run: Run): void {
   render(run);
 }
 
+/** Goes to a question of the round's strip, or back to the one on the big screen (`null`, or that question itself). */
+function open(run: Run, q: string | null): void {
+  const live = liveQuestion(run.page.model);
+  const from = run.page.viewed?.from ?? live;
+  run.page = { ...run.page, viewed: q === null || q === live || from === null ? null : { q, from } };
+  render(run);
+}
+
 /**
  * Returns what the team can do on the page.
  * @param run - the page
@@ -132,6 +141,7 @@ export function phoneActions(run: Run): PhoneActions {
     },
     another: () => { another(run); },
     reload: () => { reload(run); },
+    open: (q) => { open(run, q); },
     answer: (question, given) => {
       // The room's own rule, asked first (ARCHITECTURE §4): an answer it would refuse is never sent.
       const fault = given === null ? null : answerFault(question, given);

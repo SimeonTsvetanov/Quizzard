@@ -71,10 +71,10 @@ function chainFields(inputs: readonly HTMLInputElement[], close: () => void): vo
 }
 
 /** Builds the entry window of a question, with „Готово“ in its head (it stays above an open keyboard). */
-function entryWindow(say: Say, question: PhoneQuestion, place: number): EntryWindow {
+function entryWindow({ say, question, place, isUntilRound = false }: RowContext): EntryWindow {
   const asks = Math.max(1, question.asks ?? 1);
   const inputs = entryInputs(say, asks);
-  const inside = statusLine({ say, question, change: "pad.changeMany", items: true });
+  const inside = statusLine({ say, question, change: "pad.changeMany", items: true, isUntilRound });
   const fault = h("p", { class: "join-error", role: "alert" });
   const away = h("p", { class: "join-note", role: "status", hidden: "" }, icon("info"), say("pad.away"));
   const done = h("button", { class: "join-entry-done", type: "button" }, say("pad.done"));
@@ -99,6 +99,8 @@ export interface RowContext {
   readonly place: number;
   /** Whether the room is out of reach now (the window says so; what it sends waits). */
   readonly isAway: () => boolean;
+  /** The question takes changes until its round ends (see `PadContext`). */
+  readonly isUntilRound?: boolean;
 }
 
 /** One question of the pyramid on the screen: its row (number, words, field) and its entry window. */
@@ -107,6 +109,8 @@ export interface PyramidRow {
   readonly dialog: HTMLDialogElement;
   /** Draws the field and the window's save line from the question's pad view. */
   readonly update: (view: PadView) => void;
+  /** Sends what the open window holds and the room does not have; returns whether something went out. */
+  readonly flush: () => boolean;
   readonly dispose: () => void;
 }
 
@@ -186,7 +190,7 @@ function wireWindow(context: RowContext, entry: EntryWindow, field: HTMLButtonEl
 export function pyramidRow(context: RowContext): PyramidRow {
   const { question, say, give, words } = context;
   const asks = Math.max(1, question.asks ?? 1);
-  const entry = entryWindow(say, question, context.place);
+  const entry = entryWindow(context);
   const { dialog, inputs, inside } = entry;
   const text = h("span", { class: "join-pyramid-field-text" });
   const field = h("button", { class: "join-pyramid-field", type: "button", "aria-haspopup": "dialog" }, text);
@@ -212,6 +216,10 @@ export function pyramidRow(context: RowContext): PyramidRow {
       if (items !== null) queueMicrotask(() => { give({ type: "list", items }); });
       dialog.close();
     },
+    flush: () => {
+      const isChanged = dialog.open && state.view?.isOpen === true && changedItems(entry, state, asks) !== null;
+      return isChanged && sendItems(context, entry, state);
+    },
     dispose: () => { if (dialog.open) dialog.close(); },
   };
 }
@@ -223,7 +231,7 @@ export function pyramidRow(context: RowContext): PyramidRow {
 export function pyramidPad(context: PadContext): Pad {
   const { question, say } = context;
   const row = pyramidRow({ ...context, place: 0 });
-  const status = statusLine({ say, question, change: "pad.changeMany" });
+  const status = statusLine({ say, question, change: "pad.changeMany", isUntilRound: context.isUntilRound });
   return {
     body: [h("p", { class: "join-text" }, say("pad.listHint")), h("ol", { class: "join-pyramid" }, row.row)],
     layers: [row.dialog],
@@ -232,6 +240,7 @@ export function pyramidPad(context: PadContext): Pad {
       row.update(next);
       status.show(next.status);
     },
+    flush: row.flush,
     dispose: row.dispose,
   };
 }

@@ -2,6 +2,7 @@
 // seat, then the team's head and name), `<main>` with the banner of P7 above the screen's own body and the windows a
 // screen opens over it, and the bar of actions in the thumb zone. A screen is built once and changed in place
 // (`update`), so a field keeps its focus.
+import type { PhoneModel } from "@simeonts/quizzard-quiz-online-core";
 import { h, icon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
 import type { Screen } from "../screen.ts";
@@ -18,12 +19,22 @@ export interface ViewParts {
   readonly layers?: readonly Node[];
   /** Changes what changes without a new screen: errors, busy, taken heroes, the clock. */
   readonly update?: (screen: Screen) => void;
+  /** Sends what is typed and not sent, before another screen takes this one's place; whether something went out. */
+  readonly flush?: () => boolean;
   /** Stops what the screen runs (a clock). */
   readonly dispose?: () => void;
 }
 
 /** The words a view needs, filled in. */
 export type Say = (key: PhoneTextKey, values?: Readonly<Record<string, string | number>>) => string;
+
+/**
+ * Returns the bar of a seated team, its head and name; the brand before a seat.
+ * @param model - the phone's model
+ */
+export function teamTop({ picture }: PhoneModel): ViewParts["top"] {
+  return picture === null ? { kind: "brand" } : { kind: "team", name: picture.name, hero: picture.hero };
+}
 
 /**
  * Creates an empty slot for a hero's still figure, filled once the heroes' chunk is there (`paintHeroes`).
@@ -80,6 +91,10 @@ function bar(top: ViewParts["top"], brand: Brand): HTMLElement {
 /** The parts of a drawn frame the page changes in place. */
 export interface Frame {
   readonly banner: HTMLElement;
+  /** Loud: answers the quizmaster's device lacks. */
+  readonly missing: HTMLElement;
+  /** Calm: changes that came too late. */
+  readonly late: HTMLElement;
   readonly body: HTMLElement;
   readonly actions: HTMLElement;
   readonly title: HTMLElement | null;
@@ -93,12 +108,14 @@ export interface Frame {
  */
 export function drawFrame(root: HTMLElement, parts: ViewParts, options: { readonly brand: Brand; readonly say: Say }): Frame {
   const banner = h("p", { class: "join-banner", role: "status", hidden: "" }, icon("busy", 24), h("span", {}, options.say("lost.title"), h("span", { class: "join-banner-sub" })));
+  const missing = h("p", { class: "join-alert", role: "alert" });
+  const late = h("p", { class: "join-late", role: "status" });
   const body = h("div", { class: "join-body" }, ...parts.body);
-  const main = h("main", { class: "join-main" }, banner, body, ...(parts.layers ?? []));
+  const main = h("main", { class: "join-main" }, banner, missing, late, body, ...(parts.layers ?? []));
   main.toggleAttribute("data-centre", parts.centre);
   const actions = h("div", { class: "join-actions" }, ...parts.actions);
   root.replaceChildren(bar(parts.top, options.brand), main, actions);
-  return { banner, body, actions, title: body.querySelector("h1") };
+  return { banner, missing, late, body, actions, title: body.querySelector("h1") };
 }
 
 /**
@@ -113,4 +130,17 @@ export function showLost(frame: Frame, lost: boolean, sub: string): void {
   if (line !== null) line.textContent = sub;
   frame.body.toggleAttribute("inert", lost);
   frame.actions.toggleAttribute("inert", lost);
+}
+
+/**
+ * Says something over whichever screen the phone is on, or takes it away; written only when what it says changes, so a
+ * live region speaks it once.
+ * @param line - the frame's line ({@link Frame.missing}, {@link Frame.late})
+ * @param key - what it says, as text: the same key = nothing to write; `""` = nothing to say
+ * @param content - the line's content
+ */
+export function sayOver(line: HTMLElement, key: string, content: () => readonly Node[]): void {
+  if ((line.dataset["said"] ?? "") === key) return;
+  line.dataset["said"] = key;
+  line.replaceChildren(...(key === "" ? [] : content()));
 }

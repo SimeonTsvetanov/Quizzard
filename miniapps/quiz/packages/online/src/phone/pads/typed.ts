@@ -4,6 +4,8 @@
 // background or the clock reaching 0 (Moni 2026-12-16: half an answer typed and never saved still counts) — never an
 // empty answer or one the room would refuse. What is typed and not sent is the page's draft, so the save line can say it
 // is not saved; once sent, the field shows the model's answer. Closed, the field is read only and keeps the focus.
+// „Запиши“ and Enter also end the writing: the field lets the focus go, so the keyboard closes and the phone follows the
+// big screen again (viewing.ts: a field in use holds it); Tab goes on from the field, and the save line is spoken.
 import { ANSWER_TEXT_MAX, type Given } from "@simeonts/quizzard-quiz-online-core";
 import { h } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
@@ -52,7 +54,7 @@ interface Autosaver {
  * @param input - the field
  * @param save - sends what the field holds, when there is something to send
  */
-function autosaver(input: HTMLInputElement, save: () => void): Autosaver {
+function autosaver(input: HTMLInputElement, save: () => unknown): Autosaver {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const stop = (): void => {
     if (timer !== null) clearTimeout(timer);
@@ -80,6 +82,21 @@ function autosaver(input: HTMLInputElement, save: () => void): Autosaver {
   };
 }
 
+/** The pad's form: the field with its label and unit, „Запиши“ beside it, the line that says why an answer was not sent. */
+function answerForm({ question, say }: PadContext, type: "open" | "number"): { readonly form: HTMLFormElement; readonly input: HTMLInputElement; readonly save: HTMLButtonElement; readonly showError: (text: string) => void } {
+  const input = answerField(type, question.unit);
+  const save = h("button", { class: "join-button", type: "submit" }, say("pad.save"));
+  const error = h("p", { class: "join-error", role: "alert" });
+  const unit = question.unit === undefined ? [] : [h("span", { class: "join-unit", id: `${FIELD_ID}-unit` }, question.unit)];
+  const box = h("span", { class: "join-input-box" }, input, ...unit);
+  const form = h("form", { class: "join-field", novalidate: "" }, h("label", { class: "join-label", for: FIELD_ID }, say("pad.label")), h("div", { class: "join-entry" }, box, save), error);
+  const showError = (text: string): void => {
+    error.textContent = text;
+    input.setAttribute("aria-invalid", String(text !== ""));
+  };
+  return { form, input, save, showError };
+}
+
 /**
  * Creates a written pad: an open answer or a number.
  * @param context - the question, its words, the page's words, the draft and the `give` action
@@ -87,25 +104,17 @@ function autosaver(input: HTMLInputElement, save: () => void): Autosaver {
 export function typedPad(context: PadContext): Pad {
   const { question, say, give, draft } = context;
   const type = question.type === "number" ? "number" : "open";
-  const input = answerField(type, question.unit);
-  const save = h("button", { class: "join-button", type: "submit" }, say("pad.save"));
-  const error = h("p", { class: "join-error", role: "alert" });
-  const status = statusLine({ say, question, change: "pad.changeOne" });
-  const unit = question.unit === undefined ? [] : [h("span", { class: "join-unit", id: `${FIELD_ID}-unit` }, question.unit)];
-  const box = h("span", { class: "join-input-box" }, input, ...unit);
-  const form = h("form", { class: "join-field", novalidate: "" }, h("label", { class: "join-label", for: FIELD_ID }, say("pad.label")), h("div", { class: "join-entry" }, box, save), error);
+  const { form, input, save, showError } = answerForm(context, type);
+  const status = statusLine({ say, question, change: "pad.changeOne", isUntilRound: context.isUntilRound });
   let view: PadView | null = null;
-  const showError = (text: string): void => {
-    error.textContent = text;
-    input.setAttribute("aria-invalid", String(text !== ""));
-  };
   // The typed words save themselves: only words not sent yet, only an answer the room takes; quietly otherwise (the
   // save line still says "not saved", and „Запиши“ says why).
-  const auto = autosaver(input, () => {
-    if (draft.typed?.q !== question.id || view?.isOpen !== true) return;
+  const sendTyped = (): boolean => {
+    if (draft.typed?.q !== question.id || view?.isOpen !== true) return false;
     const read = answerOfText(type, input.value);
-    if ("given" in read) give(read.given);
-  });
+    return "given" in read && give(read.given) === null;
+  };
+  const auto = autosaver(input, sendTyped);
   input.addEventListener("input", () => {
     showError("");
     // Words that match the answer shown are no change: the draft goes, and with it "not saved".
@@ -117,13 +126,19 @@ export function typedPad(context: PadContext): Pad {
     event.preventDefault();
     auto.stop();
     // Saved a moment ago by itself (leaving the field for „Запиши“ did it): nothing new to send.
-    if (view?.isOpen !== true || (draft.typed?.q !== question.id && isShown(view, input.value))) return;
+    if (view?.isOpen !== true) return;
+    if (draft.typed?.q !== question.id && isShown(view, input.value)) {
+      input.blur();
+      return;
+    }
     const read = answerOfText(type, input.value);
     if ("error" in read) {
       showError(say(read.error));
       return;
     }
-    showError(give(read.given) === null ? "" : say("pad.tooLong"));
+    const isGiven = give(read.given) === null;
+    showError(isGiven ? "" : say("pad.tooLong"));
+    if (isGiven) input.blur();
   });
   return {
     body: [context.words, form, status.element],
@@ -146,6 +161,7 @@ export function typedPad(context: PadContext): Pad {
       save.toggleAttribute("data-saved", next.status.kind === "saved" && next.status.given !== null);
       status.show(next.status);
     },
+    flush: sendTyped,
     dispose: auto.dispose,
   };
 }

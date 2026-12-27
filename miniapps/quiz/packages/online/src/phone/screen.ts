@@ -1,8 +1,10 @@
 // Which screen the phone page shows (SPEC O2, O7, O8, B5, B7; the mock-ups P1–P8b of docs/online/screens): a pure
 // function of the phone's model (online-core `phoneModel`, which owns every rule of the room) and of what only the page
 // knows — the PIN typed, whether the socket is away, a team form's error. join.ts keeps that state; views/ draw it.
-import { type Given, type PhoneHead, type PhoneModel, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Result, questionsOn } from "@simeonts/quizzard-quiz-online-core";
+import { type Given, type PhoneHead, type PhoneModel, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Result, type Show, questionsOn } from "@simeonts/quizzard-quiz-online-core";
+import { type Handed, handedOf } from "./handed.ts";
 import { type FinalView, type RevealedView, finalOf, revealedOf, waitedOf } from "./states.ts";
+import { type Strip, type Viewed, stripOf } from "./viewing.ts";
 
 /** Why the PIN screen says something under the field. */
 export type PinError = "short" | "wrong" | "offline";
@@ -22,6 +24,8 @@ export interface PageState {
   readonly teamError: TeamError | null;
   /** The team changes its name or hero in the lobby. */
   readonly editing: boolean;
+  /** The question of the open round the phone stays on (viewing.ts), or `null` = it follows the big screen. */
+  readonly viewed: Viewed | null;
 }
 
 /** A screen of the phone page. `lost`: the room is out of reach, the screen stays dimmed under the banner (P7). */
@@ -31,14 +35,19 @@ export type Screen =
   | { readonly kind: "connecting" }
   | { readonly kind: "lobby"; readonly lost: boolean }
   | { readonly kind: "wait"; readonly lost: boolean }
-  /** `questions`: the show's `q`, then its `more` (a Golden pyramid's four on one screen); `paused`: its time stands still. */
-  | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly paused: boolean; readonly lost: boolean }
+  /**
+   * `questions`: the show's `q`, then its `more` (a Golden pyramid's four on one screen), or the round's earlier question
+   * the phone stays on; `strip`: the round's questions to go to, `null` = none; `paused`: the time stands still.
+   */
+  | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly strip: Strip | null; readonly paused: boolean; readonly lost: boolean }
   | { readonly kind: "final"; readonly final: FinalView; readonly lost: boolean }
   | { readonly kind: "revealed"; readonly revealed: RevealedView; readonly lost: boolean }
   /** A round begins: its name, kind and rules. */
   | { readonly kind: "round"; readonly round: PhoneRound; readonly lost: boolean }
   /** A round is over and its answers come next; `next`: the round after it, `null` = none (or not said). */
   | { readonly kind: "answers"; readonly round: PhoneRound; readonly next: PhoneRound | null; readonly lost: boolean }
+  /** The same with the team's answers of the round; `after`: what the big screen says comes next, once it does. */
+  | { readonly kind: "handed"; readonly handed: Handed; readonly after: { readonly round: PhoneRound; readonly next: PhoneRound | null } | null; readonly lost: boolean }
   /** One question's answer on the big screen, with the team's result once the room relayed it. */
   | { readonly kind: "answer"; readonly answer: AnswerView; readonly lost: boolean }
   /** A question done in the room (a task, a tiebreak question), with its time. */
@@ -108,8 +117,18 @@ function mineOf(model: PhoneModel, teams: readonly PhoneStanding[]): PhoneStandi
 function answerViewOf(model: PhoneModel, head: PhoneHead, right: string): AnswerView {
   const result = model.results.find((each) => each.q === head.id) ?? null;
   const asked = model.asked.find((each) => each.question.id === head.id) ?? null;
+  const row = handedOf(model)?.rows.find((each) => each.question.id === head.id) ?? null;
   const question = asked?.question ?? model.seen.find((each) => each.id === head.id) ?? null;
-  return { head, right: result?.right ?? right, question, result, own: result === null ? (asked?.own ?? null) : result.own, isAsked: result !== null || asked !== null };
+  const own = row?.own ?? asked?.own ?? null;
+  return { head, right: result?.right ?? right, question, result, own: result === null ? own : result.own, isAsked: result !== null || asked !== null || row !== null };
+}
+
+/** The open question's screen: the big screen's, or the earlier one of its round the phone stays on. */
+function questionScreen(page: PageState, show: Extract<Show, { at: "question" }>, lost: boolean): Screen {
+  const { model, viewed } = page;
+  const strip = stripOf(model, viewed);
+  const stays = strip === null || strip.isLive ? undefined : model.sheet?.questions.find((question) => question.id === viewed?.q);
+  return { kind: "question", questions: stays === undefined ? questionsOn(show) : [stays], strip, paused: show.paused === true, lost };
 }
 
 /** The team's results of a round, in the quiz's order: those of its questions when it says which, else all kept. */
@@ -143,18 +162,27 @@ export function screenOf(page: PageState): Screen {
     case "lobby":
       return page.editing && !lost ? { kind: "team", edit: true, late: false, error: page.teamError, busy: false } : { kind: "lobby", lost };
     case "wait": {
+      // The big screen went back into a round that is over: its answers. A Golden pyramid's screen of several stays as it was.
+      const handed = model.asked.length > 1 ? null : handedOf(model);
+      if (handed !== null) return { kind: "handed", handed, after: null, lost };
       // The question just closed: its final answers stay until the next screen.
       const final = waitedOf(model);
       return final === null ? { kind: "wait", lost } : { kind: "final", final, lost };
     }
     case "question": {
+      // The round just ended: the big screen's next screen is a moment away, the answers are shown at once.
+      const handed = show.soft === true ? handedOf(model) : null;
+      if (handed !== null) return { kind: "handed", handed, after: null, lost };
       const final = finalOf(model);
-      return final === null ? { kind: "question", questions: questionsOn(show), paused: show.paused === true, lost } : { kind: "final", final, lost };
+      return final === null ? questionScreen(page, show, lost) : { kind: "final", final, lost };
     }
     case "round":
       return { kind: "round", round: show.round, lost };
-    case "answers":
-      return { kind: "answers", round: show.round, next: show.next ?? null, lost };
+    case "answers": {
+      const handed = handedOf(model);
+      const next = show.next ?? null;
+      return handed === null ? { kind: "answers", round: show.round, next, lost } : { kind: "handed", handed, after: { round: show.round, next }, lost };
+    }
     case "answer":
       return { kind: "answer", answer: answerViewOf(model, show.q, show.right), lost };
     case "task":
@@ -218,6 +246,9 @@ export function screenKey(screen: Screen): string {
       return `round:${String(screen.round.no)}`;
     case "answers":
       return `answers:${String(screen.round.no)}:${screen.next === null ? "" : `${String(screen.next.no)}:${screen.next.name}`}`;
+    case "handed":
+      // The quizmaster's word on the answers and what comes next change it in place.
+      return `handed:${screen.handed.round}`;
     case "answer":
       // Its result comes later and changes the card in place.
       return `answer:${screen.answer.head.id}`;

@@ -3,7 +3,7 @@
 // show) and the room's clock as the page counts it, never from what a pad shows. „Записано“ only for an answer the room
 // confirmed, and on a screen of several questions only while none is on its way; final only by the room; a pad whose
 // clock reached 0 locks itself and waits for the room. Pure: screen.ts picks the screen, the pads draw these.
-import { type Given, type PhoneModel, type PhoneQuestion, type Result, phoneAnswerOf, phoneAnswerView, questionsOn } from "@simeonts/quizzard-quiz-online-core";
+import { type Given, type PhoneModel, type PhoneQuestion, type Result, phoneAnswerOf, phoneAnswerView, phoneRound, phoneTakes, questionsOn } from "@simeonts/quizzard-quiz-online-core";
 
 /** An answer the room holds: `given` is `null` when the team cleared its answer. */
 export interface Held {
@@ -23,7 +23,11 @@ export type PadStatus =
   /** The room confirmed this answer. */
   | { readonly kind: "saved"; readonly given: Given | null }
   /** The room's clock reached 0 on this phone; only the room makes the answer final. */
-  | { readonly kind: "timeUp"; readonly saved: Held | null };
+  | { readonly kind: "timeUp"; readonly saved: Held | null }
+  /** The question's time ran out with nothing given, but it takes an answer until its round ends. */
+  | { readonly kind: "timeSoft" }
+  /** An earlier question of the round too far back for the room to take a change of it. */
+  | { readonly kind: "tooFar" };
 
 /** What a pad shows and whether it takes a change. */
 export interface PadView {
@@ -64,25 +68,39 @@ export interface RevealedView {
   readonly items: readonly RevealedItem[];
 }
 
-/** The answer the room holds for a question on show, or `null` when it holds none. */
-function heldOf(model: PhoneModel, q?: string): Held | null {
-  return phoneAnswerOf(model, q)?.saved ?? null;
+/**
+ * Tells whether the clock on show is only shown: the question takes an answer after it too, until its round ends.
+ * @param model - the phone's model
+ */
+export function isClockSoft(model: PhoneModel): boolean {
+  return model.picture?.show.at === "question" && model.picture.show.soft === true;
+}
+
+/** The pad of a question of the open round the room asks no more (more than two dozen back): its answer, not to change. */
+function tooFarView(model: PhoneModel, q: string | undefined): PadView | null {
+  const item = model.sheet?.shut === false ? phoneRound(model).find((each) => each.question.id === q) : undefined;
+  return item === undefined || item.isOpen ? null : { given: item.view?.given ?? null, status: { kind: "tooFar" }, isOpen: false };
 }
 
 /**
  * Returns how the pad of a question on show stands.
  * @param model - the phone's model
- * @param options - `leftMs`: the room's clock as the page counts it (`null`: no clock runs); `isDraft`: the pad holds
+ * @param options - `leftMs`: the room's clock as the page counts it (`null`: no clock runs, or it is another question's); `isDraft`: the pad holds
  * typed words that differ from the answer it shows; `q`: the question (left out: the show's own `q`)
  */
 export function padViewOf(model: PhoneModel, options: { readonly leftMs: number | null; readonly isDraft: boolean; readonly q?: string }): PadView {
-  const shown = phoneAnswerView(model, options.q);
-  const answer = phoneAnswerOf(model, options.q);
+  const { leftMs, isDraft, q } = options;
+  const answer = phoneAnswerOf(model, q);
+  const tooFar = answer === null ? tooFarView(model, q) : null;
+  if (tooFar !== null) return tooFar;
+  const shown = phoneAnswerView(model, q);
   const given = shown?.given ?? null;
-  const saved = heldOf(model, options.q);
-  const isRoomOpen = model.picture?.state === "open" && answer !== null && !answer.final;
-  if (isRoomOpen && options.leftMs === 0) return { given, status: { kind: "timeUp", saved }, isOpen: false };
-  return { given, status: statusOf(shown?.state ?? null, { saved, refused: answer?.refused ?? null, isDraft: options.isDraft }), isOpen: isRoomOpen };
+  const saved = answer?.saved ?? null;
+  const isOpen = phoneTakes(model, leftMs, q);
+  // Only the clock stops it: the pad locks itself and waits for the room.
+  if (!isOpen && phoneTakes(model, null, q)) return { given, status: { kind: "timeUp", saved }, isOpen };
+  const status = statusOf(shown?.state ?? null, { saved, refused: answer?.refused ?? null, isDraft });
+  return { given, status: isOpen && leftMs === 0 && status.kind === "none" ? { kind: "timeSoft" } : status, isOpen };
 }
 
 /** The line under an open pad: sending first (B4), then what is typed, a refusal, what the room holds. */
@@ -111,11 +129,12 @@ export function screenStatusOf(views: readonly PadView[]): PadStatus {
 }
 
 /**
- * Tells whether the room holds the team's answers on show and none is on its way: the line under the banner of P7.
+ * Tells whether the room holds the team's answers — on show and to the round's earlier questions — and none is on its
+ * way: the line under the banner of P7.
  * @param model - the phone's model
  */
 export function isAnswerInRoom(model: PhoneModel): boolean {
-  const views = model.answers.map((answer) => phoneAnswerView(model, answer.q));
+  const views = [...model.answers, ...model.earlier].map((answer) => phoneAnswerView(model, answer.q));
   return views.some((view) => view !== null) && views.every((view) => view?.state !== "sending");
 }
 

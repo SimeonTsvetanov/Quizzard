@@ -5,9 +5,10 @@ import { control, stage } from "../../e2e/support/quiz-ux.ts";
 import { openRoom } from "../support/host.ts";
 import { joinAs, openJoinPhone } from "../support/join-page.ts";
 import { openTeamsScreen, playOnline } from "../support/room-page.ts";
+import { backButton, openChip, strip } from "../support/round-page.ts";
 
 // The pictures of docs/how-to/play-online.md (`pnpm docs:images:online`, after `pnpm build`): one real game in English
-// with two phones, shot at the six moments the guide walks through, light and dark, at device scale 2 — the host at
+// with two phones, shot at the seven moments the guide walks through, light and dark, at device scale 2 — the host at
 // 1280×800, a phone at 390×844. Numbered marks are drawn on a picture where the guide's steps point at a control; the
 // page's alt text and the list under it name each number. Not part of `pnpm docs:images` (that run has no room server)
 // nor of `pnpm e2e:online` (the file is not a spec).
@@ -135,6 +136,12 @@ for (const theme of THEMES) {
       await phone.getByRole("button", { name: "Save" }).click();
     }
     await expect(stage(page)).toContainText(/Everyone has answered|2 of 2/);
+
+    // Back to question 1 while question 2 is on: the round's questions, the answer given, the way back.
+    await openChip(first, { no: 1, text: "Which planet is called the Red Planet?" });
+    await mark(first, [strip(first), first.locator(".join-option").filter({ hasText: "Mars" }), backButton(first)]);
+    await shoot(first, "earlier", theme);
+    await backButton(first).click();
 
     // The score screen of the typed question: one row for each team.
     await expect(async () => {

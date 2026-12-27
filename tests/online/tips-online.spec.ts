@@ -31,7 +31,7 @@ test("a first online game: the tip at \"Play online\", then the tip at the first
 test("the tip at \"Play online\" stands on the teams screen and goes with the tap", async ({ page }) => {
   await showTips(page.context());
   await openTeamsScreen(page);
-  await expect(tip(page, "online")).toHaveText("Teams have phones? “Play online” sends them every question.");
+  await expect(tip(page, "online")).toHaveText("Teams have phones? “Play online” sends them every question. They can change a round’s answers until you leave its questions.");
   await expect(tip(page, "stage")).toHaveCount(0);
   if (process.env["TIP_SHOT"] !== undefined) await page.screenshot({ path: process.env["TIP_SHOT"] });
   await playOnline(page).click();

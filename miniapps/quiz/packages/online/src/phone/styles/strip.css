@@ -1,0 +1,174 @@
+/* The open round's questions on the phone (docs/online/EARLIER-ANSWERS.md §4; mock-ups P9a–P9c), ported from
+   docs/online/screens/src/join-strip.css: the strip of numbered chips, "2 questions without an answer" under the pad, and
+   the one main button of an earlier question, back to the big screen's, with that question's clock small inside it. */
+@layer components {
+  /* || Components: the strip — a chip per question, wrapping to a next row; the marks are shapes, never colour alone */
+  .join-strip-nav[hidden] {
+    display: none;
+  }
+
+  .join-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--space-12), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .join-strip-chip {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 1px;
+    width: 100%;
+    min-height: var(--join-control);
+    border-radius: var(--radius-lg);
+    background: var(--qp-chip);
+    color: var(--qp-ink);
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+    transition: transform var(--duration-fast) var(--ease-out);
+
+    &[data-live] {
+      color: var(--qp-gold);
+    }
+
+    /* The question the phone shows. */
+    &[aria-current="true"] {
+      background: var(--qp-fill);
+      color: var(--qp-on-fill);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .join-strip-marks {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-1);
+    color: var(--qp-dim);
+
+    [data-state="answered"] > & > :last-child {
+      color: var(--qp-right);
+    }
+
+    [data-state="unsaved"] > & > :last-child {
+      color: var(--qp-warn);
+    }
+
+    [data-state="sending"] > & > :last-child {
+      animation: join-turn 1s linear infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+
+    /* On the accent every mark takes the number's colour. */
+    [aria-current="true"] > &,
+    [aria-current="true"] > & > :last-child {
+      color: inherit;
+    }
+  }
+
+  /* The clock leaves the row on an earlier question: the row keeps its height, so the strip stays under the finger. */
+  .join-q-meta[data-timed] {
+    min-height: var(--join-control);
+  }
+
+  /* || Components: the questions without an answer — one step quieter than the pad above it */
+  .join-todo {
+    &[hidden] {
+      display: none;
+    }
+
+    /* The save line above is there but empty while nothing is given (pad.css): its gap goes. */
+    .join-status:empty + & {
+      margin-block-start: calc(-1 * var(--space-4));
+    }
+  }
+
+  /* || Components: back to the question on the big screen, its time left in the button's head */
+  .join-back {
+    position: relative;
+    padding-inline: var(--space-12);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .join-clock--mini {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    width: var(--space-8);
+    height: var(--space-8);
+    color: inherit;
+    font-size: var(--text-xs);
+
+    & .join-clock-track {
+      stroke: color-mix(in oklab, currentColor 28%, transparent);
+    }
+
+    & .join-clock-left {
+      stroke: currentColor;
+    }
+
+    /* The last seconds: on the accent the warning colour would not be read; the number says it. */
+    &[data-low] {
+      color: inherit;
+    }
+
+    /* Minutes and seconds do not fit in the small ring: they stand without it. */
+    &[data-long] {
+      width: auto;
+      font-size: var(--text-xs);
+
+      & svg {
+        display: none;
+      }
+    }
+  }
+
+  /* || Components: the big screen went on — for a screen reader only */
+  .join-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* || Layout: the keyboard is up on a phone held upright (pads/keyboard.ts) — the question, its field, its save line and
+     the way back fit over it: the strip waits until the keyboard is down */
+  [data-keyboard] .join-strip-nav {
+    display: none;
+  }
+
+  [data-keyboard] .join-q-meta[data-timed]:not(:has(.join-clock:not([hidden]))) {
+    min-height: 0;
+  }
+
+  [data-keyboard] .join-actions:has(.join-back:not([hidden])) {
+    padding-block: var(--space-2);
+  }
+
+  /* The bar over the page's end never covers the field being typed in. */
+  .join-page:has(.join-back:not([hidden])) .join-input {
+    scroll-margin-block-end: calc(var(--join-keyboard, 0px) + var(--join-control) + var(--space-8));
+  }
+}

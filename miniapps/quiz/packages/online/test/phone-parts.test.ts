@@ -85,7 +85,7 @@ describe("the languages", () => {
 
 describe("the screen", () => {
   const page = (model: Partial<PhoneModel>, own: Partial<Omit<PageState, "model">> = {}): PageState => ({
-    model: { ...phoneStart(), ...model }, room: "482913", away: false, hadSeat: false, pinError: null, teamError: null, editing: false, ...own,
+    model: { ...phoneStart(), ...model }, room: "482913", away: false, hadSeat: false, pinError: null, teamError: null, editing: false, viewed: null, ...own,
   });
   const picture = (show: PhonePicture["show"]): PhonePicture => ({ v: PROTOCOL, state: "open", now: 0, lang: "en", name: "Owls", hero: "duck", n: 0, show, ends: null });
   const lobby: NonNullable<PhoneModel["lobby"]> = { t: "lobby", lang: "en", taken: [], state: "lobby" };

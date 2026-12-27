@@ -97,7 +97,7 @@ function hintOf(question: PhoneQuestion, say: PadContext["say"]): readonly HTMLE
 export function optionsPad(context: PadContext): Pad {
   const { question, say, give } = context;
   const { options, variant, change } = optionsOf(question, context);
-  const status = statusLine({ say, question, change });
+  const status = statusLine({ say, question, change, isUntilRound: context.isUntilRound });
   // Several right options: each option is a check box of its own (its state `aria-checked`), else a toggle button.
   const isSeveral = question.type === "choice" && question.several === true;
   const state = isSeveral ? "aria-checked" : "aria-pressed";

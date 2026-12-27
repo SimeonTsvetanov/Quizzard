@@ -6,7 +6,9 @@
 @import "./states.css";
 @import "./question.css";
 @import "./pad.css";
+@import "./strip.css";
 @import "./pyramid.css";
 @import "./entry.css";
 @import "./result.css";
 @import "./stage.css";
+@import "./handed.css";

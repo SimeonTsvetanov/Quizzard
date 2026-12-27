@@ -190,5 +190,10 @@
       padding: 0;
       background: none;
     }
+
+    /* The round's answers are not with the quizmaster: the alert over the page says it instead. */
+    &[hidden] {
+      display: none;
+    }
   }
 }

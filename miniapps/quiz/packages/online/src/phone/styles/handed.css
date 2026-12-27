@@ -1,0 +1,136 @@
+/* The round is over on the phone (docs/online/EARLIER-ANSWERS.md §4; mock-up P9d), ported from
+   docs/online/screens/src/join-strip.css: the team's answers one under the other, and the loud line about answers the
+   quizmaster does not have. */
+@layer components {
+  /* || Components: answers missing at the quizmaster — the loudest thing on the page, over every screen of the answers */
+  .join-alert {
+    display: flex;
+    align-items: start;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-danger);
+    box-shadow: var(--shadow-2);
+    color: var(--color-on-danger);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    text-align: start;
+
+    & svg {
+      flex: none;
+    }
+
+    & strong {
+      font-weight: var(--weight-bold);
+    }
+
+    /* Nothing is missing: out of the page's grid too. */
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* || Components: a change that came too late, on a screen without the list — calm: the earlier answer counts */
+  .join-late {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--qp-chip);
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+
+    & > span {
+      display: flex;
+      align-items: start;
+      gap: var(--space-2);
+    }
+
+    & svg {
+      flex: none;
+    }
+
+    & strong {
+      color: var(--qp-ink);
+    }
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* || Components: the round's answers, a row each */
+  .join-round-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    & li {
+      display: flex;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-lg);
+      background: var(--qp-chip);
+      font-size: var(--text-base);
+      font-weight: var(--weight-bold);
+      line-height: var(--leading-normal);
+    }
+  }
+
+  .join-round-no {
+    flex: none;
+    min-width: 1.5em;
+    color: var(--qp-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .join-round-own {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .join-round-answer {
+    overflow-wrap: anywhere;
+
+    &[data-none] {
+      color: var(--qp-dim);
+      font-weight: var(--weight-semibold);
+    }
+  }
+
+  .join-round-note {
+    display: flex;
+    align-items: start;
+    gap: var(--space-1);
+    color: var(--qp-warn);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+
+    & svg {
+      flex: none;
+    }
+  }
+
+  .join-round-after {
+    display: grid;
+    gap: var(--space-2);
+
+    &:empty {
+      display: none;
+    }
+  }
+}

@@ -59,7 +59,9 @@ test("a team away from the big screen follows every screen of the stage on its p
       await toQuestion(page);
       await expect(joinTitle(phone)).toHaveText(PROMPT_Q1);
       await phone.getByLabel("Вашият отговор", { exact: true }).fill(BUSH);
-      await expect(saveLine(phone)).toHaveText("Записано. Можете да го смените, докато тече времето.");
+      await expect(saveLine(phone)).toHaveText("Записано. Можете да го смените до края на рунда.");
+      // The writing is over: with its field in use the phone would stay with this question (EARLIER-ANSWERS §4.0).
+      await phone.keyboard.press("Enter");
       const paused = phone.locator(".join-paused");
       // The timer may not run yet: a press starts it, the next one pauses it.
       await expect(async () => {

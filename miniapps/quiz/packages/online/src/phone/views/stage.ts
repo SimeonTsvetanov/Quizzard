@@ -8,17 +8,11 @@ import { h, icon, type PhoneIcon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
 import { givenWords, pointsWords } from "../pads/words.ts";
 import type { AnswerView, Screen, ScoredQuestion } from "../screen.ts";
-import { TICK_MS, clockFace } from "./clock.ts";
+import { type ClockSize, TICK_MS, clockFace } from "./clock.ts";
 import type { ViewContext } from "./context.ts";
-import { type Say, type ViewParts, heroSlot, title } from "./frame.ts";
+import { type Say, type ViewParts, heroSlot, teamTop, title } from "./frame.ts";
 import { pausedLine } from "./question.ts";
 import { resultCard } from "./revealed.ts";
-
-/** The bar of a seated team: its head and name; the brand before a seat. */
-function teamTop(context: ViewContext): ViewParts["top"] {
-  const { picture } = context.page().model;
-  return picture === null ? { kind: "brand" } : { kind: "team", name: picture.name, hero: picture.hero };
-}
 
 /** The team's own hero, big. */
 function ownHero(context: ViewContext): Node {
@@ -48,8 +42,13 @@ function roundWords(context: ViewContext, round: PhoneRound): string {
   return `${name} (${say(new Intl.PluralRules(lang).select(count) === "one" ? "next.count.one" : "next.count.other", { n: count })})`;
 }
 
-/** "Next: Music (8 questions)" — after a round's answers when `after` — or that it was the last round. */
-function nextLine(context: ViewContext, next: PhoneRound | null, after = false): HTMLElement {
+/**
+ * Creates the line "Next: Music (8 questions)", or that it was the last round.
+ * @param context - the page's words and language
+ * @param next - the round that comes; `null` = none
+ * @param after - it comes after the round's answers ("After the answers: …")
+ */
+export function nextLine(context: ViewContext, next: PhoneRound | null, after = false): HTMLElement {
   const { say } = context;
   const words = next === null ? say("score.last") : say(after ? "answers.next" : "score.next", { round: roundWords(context, next) });
   return h("p", { class: "join-next" }, icon("info"), words);
@@ -65,14 +64,14 @@ function roundView(context: ViewContext, round: PhoneRound): ViewParts {
     ...(round.rules === undefined ? [] : [line(round.rules, "join-text join-rules")]),
     ...(ASKED_KINDS.includes(round.kind) ? [line(say("round.text"))] : []),
   ];
-  return { top: teamTop(context), centre: true, body: [ownHero(context), h("div", { class: "join-intro" }, ...parts)], actions: [] };
+  return { top: teamTop(context.page().model), centre: true, body: [ownHero(context), h("div", { class: "join-intro" }, ...parts)], actions: [] };
 }
 
 /** The round is over: its answers come next, and after them the round named here; the team's hero looks on. */
 function answersView(context: ViewContext, screen: Extract<Screen, { kind: "answers" }>): ViewParts {
   const { say } = context;
   const { round, next } = screen;
-  return { top: teamTop(context), centre: true, body: [ownHero(context), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no })), nextLine(context, next, true)], actions: [] };
+  return { top: teamTop(context.page().model), centre: true, body: [ownHero(context), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no })), nextLine(context, next, true)], actions: [] };
 }
 
 /** One answer on the big screen: the question, the right answer, and the team's result as it comes. */
@@ -87,7 +86,7 @@ function answerView(context: ViewContext, answer: AnswerView): ViewParts {
   };
   draw(answer);
   return {
-    top: teamTop(context), centre: false,
+    top: teamTop(context.page().model), centre: false,
     body: [h("p", { class: "join-q-meta" }, say("answer.where", { no: head.no, of: head.of })), h("h1", { class: "join-q-text", tabindex: "-1" }, head.text), card.card, note],
     actions: [],
     update: (next) => { if (next.kind === "answer") draw(next.answer); },
@@ -95,8 +94,8 @@ function answerView(context: ViewContext, answer: AnswerView): ViewParts {
 }
 
 /** A clock drawn from the page's reading at every tick; stopped with the screen. */
-function tickingClock(context: ViewContext, big: boolean): { readonly element: HTMLElement; readonly dispose: () => void } {
-  const clock = clockFace(context.say, big);
+function tickingClock(context: ViewContext, size: ClockSize): { readonly element: HTMLElement; readonly dispose: () => void } {
+  const clock = clockFace(context.say, size);
   const draw = (): void => { clock.draw(context.clock()); };
   draw();
   const timer = setInterval(draw, TICK_MS);
@@ -107,11 +106,11 @@ function tickingClock(context: ViewContext, big: boolean): { readonly element: H
 function taskView(context: ViewContext, screen: Extract<Screen, { kind: "task" }>): ViewParts {
   const { say } = context;
   const { head } = screen;
-  const clock = tickingClock(context, false);
+  const clock = tickingClock(context, "beside");
   const paused = pausedLine(say, null);
   paused.show(screen.paused);
   return {
-    top: teamTop(context), centre: false,
+    top: teamTop(context.page().model), centre: false,
     body: [h("div", { class: "join-q-meta" }, h("span", {}, screen.tiebreak ? say("tiebreak.title") : say("question.where", { no: head.no, of: head.of })), clock.element), paused.element, h("h1", { class: "join-q-text", tabindex: "-1" }, head.text), line(say(screen.tiebreak ? "task.tiebreak" : "task.text"))],
     actions: [],
     update: (next) => { if (next.kind === "task") paused.show(next.paused); },
@@ -158,7 +157,7 @@ function scoreView(context: ViewContext, screen: Extract<Screen, { kind: "score"
   const { round, results, mine, teams, next } = screen.score;
   const list = results.length === 0 ? [line(say(!ASKED_KINDS.includes(round.kind) ? "score.hall" : "score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result, round.from ?? 1)))];
   return {
-    top: teamTop(context), centre: false,
+    top: teamTop(context.page().model), centre: false,
     body: [roundKicker(say, round), title(say("score.title", { no: round.no })), ...(mine === null ? [] : [mineCard(context, mine, teams.length)]), ...list, nextLine(context, next)],
     actions: [],
   };
@@ -186,16 +185,16 @@ function boardView(context: ViewContext, screen: Extract<Screen, { kind: "board"
   const { say } = context;
   const { round, teams, next } = screen.board;
   const after = round === null ? [] : [h("p", { class: "join-kicker" }, say("board.after", { no: round.no, of: round.of }))];
-  return { top: teamTop(context), centre: false, body: [...after, title(say("board.title")), standingsList(context, teams), nextLine(context, next)], actions: [] };
+  return { top: teamTop(context.page().model), centre: false, body: [...after, title(say("board.title")), standingsList(context, teams), nextLine(context, next)], actions: [] };
 }
 
 /** A break: its countdown big, and whether it stands still. */
 function breakView(context: ViewContext, screen: Extract<Screen, { kind: "break" }>): ViewParts {
   const { say } = context;
-  const clock = tickingClock(context, true);
+  const clock = tickingClock(context, "big");
   const text = line(say(screen.paused ? "break.paused" : "break.text"));
   return {
-    top: teamTop(context), centre: true, body: [clock.element, title(say("break.title")), text], actions: [],
+    top: teamTop(context.page().model), centre: true, body: [clock.element, title(say("break.title")), text], actions: [],
     update: (next) => { if (next.kind === "break") text.textContent = say(next.paused ? "break.paused" : "break.text"); },
     dispose: clock.dispose,
   };
@@ -205,7 +204,7 @@ function breakView(context: ViewContext, screen: Extract<Screen, { kind: "break"
 function tiebreakView(context: ViewContext, screen: Extract<Screen, { kind: "tiebreak" }>): ViewParts {
   const { say } = context;
   const text = screen.isIn ? say("tiebreak.in") : say("tiebreak.out", { names: screen.teams.map((team) => team.name).join(", ") });
-  return { top: teamTop(context), centre: true, body: [ownHero(context), title(say("tiebreak.title")), line(text)], actions: [] };
+  return { top: teamTop(context.page().model), centre: true, body: [ownHero(context), title(say("tiebreak.title")), line(text)], actions: [] };
 }
 
 /**
@@ -231,7 +230,7 @@ export function stageView(context: ViewContext, screen: Extract<Screen, { kind: 
     case "break":
       return breakView(context, screen);
     case "black":
-      return { top: teamTop(context), centre: true, body: [ownHero(context), title(say("black.title")), line(say("black.text"))], actions: [] };
+      return { top: teamTop(context.page().model), centre: true, body: [ownHero(context), title(say("black.title")), line(say("black.text"))], actions: [] };
     case "tiebreak":
       return tiebreakView(context, screen);
   }

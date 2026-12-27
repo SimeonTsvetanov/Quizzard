@@ -108,17 +108,19 @@
     }
   }
 
-  /* The main action: in the thumb zone, over the safe area, the ground behind it so the page can scroll under it. */
+  /* The main action: in the thumb zone, over the safe area, the ground behind it so the page can scroll under it. Over an
+     open keyboard too where it covers the page instead of shrinking it (iPhone: pads/keyboard.ts gives its height). */
   .join-actions {
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: var(--join-keyboard, 0px);
     display: grid;
     gap: var(--space-2);
     padding-block: var(--space-3) calc(var(--space-4) + var(--safe-bottom));
     background: var(--quiz-stage-ground);
     background-attachment: fixed;
 
-    &:empty {
+    /* No button, or only ones that wait for their moment. */
+    &:not(:has(> :not([hidden]))) {
       display: none;
     }
   }

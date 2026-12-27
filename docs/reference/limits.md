@@ -202,6 +202,8 @@ These limits are the same in the quiz Help, the FAQ, [Play online](../how-to/pla
 | Rooms a day | 90 for everyone, at most 10 from one internet address. The day starts at 00:00 UTC. |
 | Tries to open a room | 5 a minute from one internet address |
 | Tries to join | 60 a minute from one internet address |
+| How long a team can answer or change a question | Until the quizmaster leaves the round's questions. In a **Golden pyramid** until its time is up. |
+| Earlier questions of a round a team can change | The last 24 |
 | How long a room lasts | Until 30 minutes after the end of the game, at once when the quizmaster closes it, and at most 10 hours after it opened |
 
 Other rules:

@@ -8,11 +8,12 @@ import { reloadAddress } from "./address.ts";
 import type { HeroStills } from "./hero-art.ts";
 import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
 import { newerRoomSockets } from "./newer-room.ts";
-import { type Drawn, drawScreen, paintHeroes } from "./render.ts";
+import { type Drawn, drawScreen, flushLeft, paintHeroes } from "./render.ts";
 import { loadWithRetry } from "./retry.ts";
 import { type PageState, screenOf } from "./screen.ts";
 import { forgetKeptSeat, hasReloaded, keepSeat, markReloaded } from "./storage.ts";
-import type { ClockReading, Draft, PhoneActions } from "./views/context.ts";
+import { viewedAfter } from "./viewing.ts";
+import type { ClockReading, Draft, PhoneActions, ViewContext } from "./views/context.ts";
 import type { Brand } from "./views/frame.ts";
 
 /** The parts of `location` the page uses. */
@@ -150,7 +151,7 @@ export function newTeam(run: Run): void {
 export function step(run: Run, input: PhoneInput, v?: number): void {
   const before = run.page.model;
   const { model, send } = phoneModel(before, input, nowOf(run));
-  run.page = { ...run.page, model };
+  run.page = { ...run.page, model, viewed: viewedAfter(run.page.viewed, { before, after: model }, isInUse(run.options.root)) };
   for (const message of send) run.transport?.send(message, model.speak);
   follow(run, before, v);
   render(run);
@@ -162,6 +163,12 @@ export function step(run: Run, input: PhoneInput, v?: number): void {
  */
 export function lookAgain(run: Run): void {
   run.transport?.send({ t: "look" }, run.page.model.speak);
+}
+
+/** Whether the team is in the middle of something the quizmaster's move must not take away: a field, or an open window. */
+function isInUse(root: HTMLElement): boolean {
+  const focused = root.ownerDocument.activeElement;
+  return (focused instanceof HTMLInputElement && root.contains(focused)) || root.querySelector("dialog[open]") !== null;
 }
 
 /** What the page does when the model changed: its language, the kept seat, a refused hero, a `bye`. */
@@ -264,11 +271,13 @@ export function render(run: Run): void {
   const { texts, actions } = run;
   if (texts === null || actions === null) return;
   const { options } = run;
-  const context = {
+  const context: ViewContext & { readonly brand: Brand } = {
     say: (key: keyof PhoneTexts, values: Readonly<Record<string, string | number>> = {}) => fill(texts.words[key], values),
     page: () => run.page, draft: run.draft, actions, home: options.home, brand: options.brand, lang: texts.lang,
     clock: () => clockNow(run),
   };
+  // What is typed and not sent goes out before another screen comes; sending it drew the page already.
+  if (flushLeft(run.drawn, screenOf(run.page), context)) return;
   run.drawn = drawScreen(options.root, run.drawn, screenOf(run.page), context);
   if (run.heroes !== null) paintHeroes(options.root, run.heroes);
 }

@@ -3,11 +3,14 @@
 // figures are put into their slots whenever their chunk is there.
 import type { PhoneModel } from "@simeonts/quizzard-quiz-online-core";
 import { isHeroId } from "@simeonts/quizzard-quiz-player/mascots";
+import { h, icon } from "./dom.ts";
 import type { HeroStills } from "./hero-art.ts";
 import { type Screen, screenKey } from "./screen.ts";
+import { type LateNote, lateNotes, missingCount } from "./handed.ts";
 import { isAnswerInRoom } from "./states.ts";
 import type { ViewContext } from "./views/context.ts";
-import { type Brand, type Frame, type ViewParts, drawFrame, showLost } from "./views/frame.ts";
+import { type Brand, type Frame, type ViewParts, drawFrame, sayOver, showLost } from "./views/frame.ts";
+import { handedView } from "./views/handed.ts";
 import { pinView } from "./views/pin.ts";
 import { finalView } from "./views/final.ts";
 import { questionView } from "./views/question.ts";
@@ -42,6 +45,8 @@ function viewOf(context: ViewContext, screen: Screen): ViewParts {
       return finalView(context, screen);
     case "revealed":
       return revealedView(context, screen);
+    case "handed":
+      return handedView(context, screen);
     case "round":
     case "answers":
     case "answer":
@@ -74,6 +79,46 @@ function lostLine(context: ViewContext, model: PhoneModel): string {
   return context.say(isAnswerInRoom(model) ? "lost.saved" : "lost.kept");
 }
 
+/** What makes a screen the same one: it is changed in place while this stays. */
+function keyOf(screen: Screen, context: ViewContext): string {
+  const { picture } = context.page().model;
+  return [screenKey(screen), context.lang, picture?.name ?? "", picture?.hero ?? ""].join("|");
+}
+
+/** The loud line: how many of the team's answers the quizmaster does not have. */
+function missingLine(count: number, { say, lang }: ViewContext): readonly Node[] {
+  const isOne = new Intl.PluralRules(lang).select(count) === "one";
+  return [icon("alert", 24), h("span", {}, h("strong", {}, say(isOne ? "handed.missing.one" : "handed.missing.other", { n: count })), " ", say("handed.tell"))];
+}
+
+/** The calm line: a change that came too late, and what counts in its place. */
+function lateLine({ no, hasEarlier }: LateNote, { say }: ViewContext): Node {
+  const words = hasEarlier ? [h("strong", {}, say("handed.late", { no })), " ", say("handed.lateCounts")] : [h("strong", {}, say("handed.lateAnswer", { no }))];
+  return h("span", {}, icon("timeUp"), h("span", {}, ...words));
+}
+
+/** The lines over the screen: the connection lost, answers the quizmaster lacks, changes that came too late (the round's list says those itself). */
+function drawLines(frame: Frame, screen: Screen, context: ViewContext): void {
+  const { model } = context.page();
+  showLost(frame, isLost(screen), lostLine(context, model));
+  const count = missingCount(model);
+  sayOver(frame.missing, count === 0 ? "" : String(count), () => missingLine(count, context));
+  const isListed = screen.kind === "final" || (screen.kind === "handed" && screen.handed.rows.length > 0);
+  const notes = isListed ? [] : lateNotes(model);
+  sayOver(frame.late, notes.length === 0 ? "" : JSON.stringify(notes), () => notes.map((each) => lateLine(each, context)));
+}
+
+/**
+ * Sends what the screen on the page holds typed and not sent, when another screen is about to take its place.
+ * @param previous - what is on the page
+ * @param screen - the screen to show
+ * @param context - the views' inputs
+ * @returns whether something went out: the page's state changed and was drawn again meanwhile
+ */
+export function flushLeft(previous: Drawn | null, screen: Screen, context: ViewContext): boolean {
+  return previous !== null && previous.key !== keyOf(screen, context) && previous.view.flush?.() === true;
+}
+
 /**
  * Draws a screen: changes the one on the page in place when it is the same screen, else builds it anew.
  * @param root - the page's root
@@ -82,17 +127,18 @@ function lostLine(context: ViewContext, model: PhoneModel): string {
  * @param context - the views' inputs; `lang` is part of what makes a screen the same one
  */
 export function drawScreen(root: HTMLElement, previous: Drawn | null, screen: Screen, context: ViewContext & { readonly brand: Brand }): Drawn {
-  const { picture } = context.page().model;
-  const key = [screenKey(screen), context.lang, picture?.name ?? "", picture?.hero ?? ""].join("|");
+  const key = keyOf(screen, context);
   if (previous?.key === key) {
     previous.view.update?.(screen);
-    showLost(previous.frame, isLost(screen), lostLine(context, context.page().model));
+    drawLines(previous.frame, screen, context);
     return previous;
   }
   previous?.view.dispose?.();
   const view = viewOf(context, screen);
   const frame = drawFrame(root, view, { brand: context.brand, say: context.say });
-  showLost(frame, isLost(screen), lostLine(context, context.page().model));
+  drawLines(frame, screen, context);
+  // Another screen starts at its top, wherever the last one was scrolled to.
+  if (previous !== null) root.ownerDocument.documentElement.scrollTop = 0;
   if (previous !== null) frame.title?.focus({ preventScroll: true });
   return { key, view, frame };
 }

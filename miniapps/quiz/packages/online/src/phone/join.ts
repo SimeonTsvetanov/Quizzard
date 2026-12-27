@@ -49,7 +49,7 @@ function begin(run: Run): void {
 export function startJoinPage(options: JoinOptions): JoinPage {
   const run: Run = {
     options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, transport: null, lang: browserLang(options.languages), texts: null, loading: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
-    page: { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false }, sleptMs: 0, roomVersion: null, reloads: 0,
+    page: { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false, viewed: null }, sleptMs: 0, roomVersion: null, reloads: 0,
   };
   run.actions = phoneActions(run);
   let isRunning = true;

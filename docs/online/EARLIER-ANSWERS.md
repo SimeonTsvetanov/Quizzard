@@ -1,8 +1,9 @@
 # EARLIER-ANSWERS — answers to the earlier questions of the open round (design, ready for `docs/online/EARLIER-ANSWERS.md`)
 
-> **Status 2026-12-27: A1 released in 0.82.1; A2 and B1–B4 built (protocol, room, host, phone model) and switched off:
-> `online.earlierAnswers` is `"off"` in `app.config.ts`. Open: B5–B7 (phone screens and texts, e2e walk, user docs), then the switch.**
-> §2 and §3 say what was built, §2.6 what the phone screens read; what the design had wrong is in §8. Asked for by Moni after a
+> **Status 2026-12-27: all built and switched on (`online.earlierAnswers: "round"` in `app.config.ts`). A1 released in 0.82.1.
+> The room deploys before the site.**
+> §2 and §3 say what was built, §2.6 what the phone screens read, §4.0 how the phone screens differ from §4's design; what the
+> design had wrong is in §8. Asked for by Moni after a
 > real game on 2026-12-25. Pictures: mock-ups P9a–P9d (`docs/online/screens`). Coordinator's changes to the design below, which win
 > where they differ:
 > 1. The strip **wraps** to a second row past six chips; it never scrolls sideways (§4.1, risk 5).
@@ -179,6 +180,29 @@ Tests: `online/test/round-answers.test.ts` (host, room and phone models together
 
 ## 4. Phone UI (360 px first)
 
+### 4.0 As built (2026-12-27; where it differs from the design below, this wins)
+
+- **The strip** stands under "Question 4 of 10" and wraps; the row above keeps its height when the clock leaves it, so the
+  chips stay under the finger. An answered live question has both marks. A dash is never put on the live one.
+- **The live question's clock** goes into the return button as a small ring while an earlier question is on the phone: the time
+  left stands where the way back is, and the earlier question has no clock of its own to be mistaken for it.
+- **Who stays:** a field with the focus or an open window counts as in use, also with nothing typed. „Запиши“ and Enter let the
+  field go, so after saving the phone follows again. After a reload the phone shows the live question.
+- **No "earlier question" line** (`earlier.title`): the number, the filled chip and the return button say it already.
+- **A question more than 24 back** opens to be read and says why it can't be changed (`pad.tooFar`); it is not counted in
+  "n questions without an answer".
+- **Missing answers** are counted (`handed.missing.one`, `.other`), not "9 of your 10": an older version that did arrive would
+  make those numbers contradict each other. The line is loud on every screen while the round's points can still be put right,
+  and the answer's row is marked.
+- **Typed but not sent as the round ends:** the list shows it beside the answer that counts ("Did not arrive in time").
+- **A phone that came back after the round** knows no questions of it: the quizmaster's word stands without a list and without a
+  count. "Handing in your answers…" may last while the quizmaster's connection is down, so it has no turning sign.
+- **A change that came too late, on a screen without the list** (`handed.late`): one calm line over the screen with the question's
+  number, also on the next round's first screens once the model still has it there (`OP/handed.ts` `lateNotes` is the one reader).
+- **With the keyboard up on an upright phone** the strip waits, so the question, its field, the save line and the way back fit.
+- **Texts:** `strip.live` wraps the chip's own name ("Question 4, answered, on the big screen now"); `pad.changeRound` became
+  three keys, as the texts it replaces; `earlier.movedSaid` is `earlier.said`. The keys are in `OP/i18n/`.
+
 ### 4.1 Layout and behaviour
 
 - **Strip.** Under the "Question 4 of 10" row (`OP/views/question.ts:75-77`), only when the show has earlier questions. One chip per question shown so far, in order; 44 px targets, soft fills, no borders. One row; past seven chips it scrolls sideways with the live chip in view.
@@ -296,9 +320,9 @@ Tests: `online/test/round-answers.test.ts` (host, room and phone models together
 | B2 | Room: sheet, one acceptance rule, look-up, lock with `last`, close path | `OC/room-sheet.ts` and the `room-*.ts` around it; no change in `R/` | done 2026-12-27 |
 | B3 | Host: `earlier`, `round`, `soft`, `last`; the round's set; the switch | `OH/game/round-sheet.ts`, `gathered.ts`, `show-round.ts`, `saved-round.ts`; `app.config.ts`, `app/vite.config.ts`, `miniapp/src/play/online-host.ts` | done 2026-12-27 |
 | B4 | Phone model: answers for earlier questions, soft clock, resend | `OC/phone-model.ts`, `phone-answers.ts`, `phone-round.ts` | done 2026-12-27 |
-| B5 | Phone UI: strip, earlier view, return button, round-over list, texts ×3 | `OP/screen.ts`, `OP/views/question.ts`, new `OP/views/strip.ts`, `OP/states.ts`, `OP/pads/status.ts`, `OP/styles/question.css`, `OP/i18n/{en,bg,de}.ts` | 320–430 px, light and dark, axe clean. `/join` first load stays under 40 KB (`scripts/size-check.ts:82`; 22.5 today; guess: +1.5 to 2.5 KB). |
-| B6 | e2e against the local room, two phones | new `tests/online/earlier-answers.spec.ts` (support in `tests/online/support/`) | See the walk below. |
-| B7 | Docs and texts | `docs/how-to/play-online.md:47` ("until the time is up or the quizmaster moves on" becomes untrue), `docs/reference/limits.md:191`, quiz Help and FAQ in `app.config*.ts`, `docs/online/SPEC.md` O3/O5/B4, `ARCHITECTURE.md` §4/§6, `DECISIONS.md`, `STATUS.md`, `CHANGELOG.md`, guide pictures (`pnpm docs:images:online`) | `pnpm verify` green. |
+| B5 | **Done 2026-12-27** (§4.0). Phone UI: strip, earlier view, return button, round-over list, texts ×3 | `OP/screen.ts`, `OP/views/question.ts`, new `OP/views/strip.ts`, `OP/states.ts`, `OP/pads/status.ts`, `OP/styles/question.css`, `OP/i18n/{en,bg,de}.ts` | 320–430 px, light and dark, axe clean. `/join` first load stays under 40 KB (`scripts/size-check.ts:82`; 22.5 today; guess: +1.5 to 2.5 KB). |
+| B6 | **Done 2026-12-27.** e2e against the local room, two phones | `tests/online/earlier-*.spec.ts` (support in `tests/online/support/round-page.ts`) | See the walk below. |
+| B7 | **Done 2026-12-27.** Docs and texts | `docs/how-to/play-online.md:47` ("until the time is up or the quizmaster moves on" becomes untrue), `docs/reference/limits.md:191`, quiz Help and FAQ in `app.config*.ts`, `docs/online/SPEC.md` O3/O5/B4, `ARCHITECTURE.md` §4/§6, `DECISIONS.md`, `STATUS.md`, `CHANGELOG.md`, guide pictures (`pnpm docs:images:online`) | `pnpm verify` green. |
 
 The e2e walk for B6:
 1. The host goes fast through questions 1–4.
@@ -310,19 +334,23 @@ The e2e walk for B6:
 
 A trial build with the switch on (2026-12-27, before any phone screen was changed) passed 51 of the 52 online e2e tests. The other,
 `tests/online/pyramid-ten.spec.ts:161`, expects "The question is closed" once an ordinary question's time is up: that is the rule E4
-changes, so the test changes with the switch, in B6.
+changes, so the test changed with the switch, in B6.
 
 On B7: no new data is collected, so a legal reviewer should only confirm that Privacy and Terms say nothing about when an answer becomes final. I did not find such a sentence, but I did not read the whole of the legal texts.
 
-Order: B5 → B6 → B7, then the switch: `online: { rooms: ROOMS_ORIGIN, earlierAnswers: "round" }` in `app.config.ts`. The room deploys before the site.
+The switch: `online: { rooms: ROOMS_ORIGIN, earlierAnswers: "round" }` in `app.config.ts`. The room deploys before the site.
 
 ## 7. Risks and open points
 
 1. **Settled:** Cloudflare's limits (STACK §2, §5) and the receipt's comparison (§2.6).
 2. **A phone's attachment between two locks:** measured (§2.3); only answers near the length limit, more than 15 of them between two locks, are refused, and the phone is told.
-3. **Moni's taste:** a strip that scrolls sideways past seven chips goes against "lists one under the other". The alternative is wrapping to two rows. Show him both pictures before code, as ON-B1 did.
+3. **Settled:** the strip wraps; Moni was shown the pictures (P9a–P9d).
 4. **Decision for Moni:** advisory clocks are the default (E4, E9). If he wants strict-clock games too, the lobby needs a toggle.
-5. **Rounds longer than 25 questions:** the oldest earlier questions drop out of the window and cannot be changed (`RoundItem.isOpen` is `false` while the round is open); what the team gave stays and counts. The phone should say so; that text is not written yet.
+5. **Rounds longer than 25 questions:** the oldest earlier questions drop out of the window and cannot be changed (`RoundItem.isOpen` is `false` while the round is open); what the team gave stays and counts. **Settled:** the phone says so (`pad.tooFar`).
+
+6. **For Moni:** in a round whose questions follow by themselves (the default) the round ends 2.5 s after its last question's time is
+   up, so the last question's clock is the round's end for every question. The guide says how to give more time (pause, or switch
+   the setting off). An option would be to wait for the host after the last question of an online round.
 
 ## 8. What the design had wrong
 

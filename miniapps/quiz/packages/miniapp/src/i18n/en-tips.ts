@@ -13,7 +13,7 @@ export const enTips = {
     // the "Add question" button's label.
     readyPane: "Ready to play. Add more questions with “{{add}}”.",
     stage: "“Next” goes on, ‹ goes back. “Menu” has every screen.",
-    online: "Teams have phones? “Play online” sends them every question.",
+    online: "Teams have phones? “Play online” sends them every question. They can change a round’s answers until you leave its questions.",
     marking: "Mark each answer ✓ or ✗. One that is the same as the right answer already has ✓.",
     tv: "On a TV? After “Play”: Menu → “Open audience window”.",
     export: "“Export” makes one file of the quiz to keep or send.",

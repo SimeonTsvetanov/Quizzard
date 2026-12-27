@@ -51,14 +51,18 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   or a lost connection (a token kept on the phone for the room's life).
 - **O3 · Answering.** When a question is on the stage, the phone shows the question's text and the answer in its
   kind: options to tap (`choice`, `trueFalse`), a text or number field (`open`, `number`), a digit (`digit`, the
-  Safe), one field per answer (`list`, the Golden pyramid — the window of SOLO-SPEC §8). The answer can change until
-  the time runs out or the host moves on; then it is final. No answer is a wrong answer. Pictures, audio and video
+  Safe), one field per answer (`list`, the Golden pyramid — the window of SOLO-SPEC §8). Until the host leaves
+  the round's questions a team can answer and change every question of the round already shown, also one whose time is
+  up (Moni 2026-12-25, on since 2026-12-27; [EARLIER-ANSWERS.md](EARLIER-ANSWERS.md)); then the round is final. The
+  Golden pyramid is one screen and is final when its clock ends. No answer is a wrong answer. Pictures, audio and video
   stay on the big screen.
 - **O4 · The right answers never reach a phone before the reveal.** The room gets a question without its answer;
   the host's device keeps the quiz. After the host shows the answer, the phone shows it too, with the team's own.
   The room never holds a right answer, also after the reveal: the result is relayed to each phone, not stored.
 - **O5 · The clock is the room's.** The host starts the timer; the room stamps the deadline; phones only count down
-  to it and an answer that arrives late is refused by the room, whatever the phone's clock says.
+  to it and an answer that arrives late is refused by the room, whatever the phone's clock says. In a round asked one
+  question at a time the clock is only shown: late means after the host left the round's questions. The Golden pyramid's
+  clock is hard.
 - **O6 · Scoring.** Tapped answers are scored by the app (as SOLO-SPEC S3). Written answers are the host's to mark
   (S4): the score screen lists, per question, **every team's answer in a row of its own, one under the other** (Moni
   2026-12-17: the same answer of two teams is never folded into one row), ✓ / ✗; a perfect match comes ticked right
@@ -117,8 +121,9 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
 - **B4 · No difference between a screen and what was entered.** The room is the only record of answers. A phone
   shows "saved" only after the room confirmed that exact answer; the host's screen shows only what the room holds.
   Every change has a running number per team; after any reconnect a device gets the whole current picture, never a
-  patch. At the lock the room freezes the answers and the host marks that frozen set — an answer typed after it is
-  refused and the phone says so. A property test plays random orders of typing, locking and reconnecting and
+  patch. At the lock the room freezes the answers and the host marks that frozen set — an answer typed after the round's
+  last lock is refused and the phone says so. "The quizmaster has your answers" is said only when the host's device named
+  each of them with its number; an answer it lacks is said out loud on the phone. A property test plays random orders of typing, locking and reconnecting and
   requires phone, room and host to agree at the end.
 - **B5 · Updates during a game.** (a) The site: the self-update (DECISIONS 2026-12-13/14/15) never reloads a host
   with a room open or a phone inside a room — both hold updates until the room ends. (b) Different versions in one
@@ -143,7 +148,7 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
 ## 4b. What the screens on paper settled (ON-B1, 2026-12-15; pictures: `docs/online/screens`, Moni's yes in DECISIONS)
 
 - **Three states of an answer on the phone:** „Изпраща се…“ until the room confirms, then „Записано“ (it can be
-  changed while the time runs), then final. A change that arrives late is refused and the phone says the saved
+  changed until the round ends; in the Golden pyramid while the time runs), then final. A change that arrives late is refused and the phone says the saved
   answer counts (O3, O5, B4).
 - Written and number answers are sent with „Запиши“; the Golden pyramid's fields save themselves; on the phone
   the pyramid's window has „Готово“ in its head, because the keyboard takes about 45 % of a 360×740 screen.

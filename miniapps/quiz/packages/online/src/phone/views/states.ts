@@ -6,18 +6,12 @@ import { h, icon, type PhoneIcon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
 import type { Screen } from "../screen.ts";
 import type { ViewContext } from "./context.ts";
-import { type ViewParts, actionButton, heroSlot, title } from "./frame.ts";
-
-/** The bar of a seated team: its head and name; the brand before a seat (or after the room let it go). */
-function teamTop(context: ViewContext): ViewParts["top"] {
-  const { picture } = context.page().model;
-  return picture === null ? { kind: "brand" } : { kind: "team", name: picture.name, hero: picture.hero };
-}
+import { type ViewParts, actionButton, heroSlot, teamTop, title } from "./frame.ts";
 
 /** A centred state: a sign or the team's hero, a title, a line, its actions. */
 function calm(context: ViewContext, parts: { readonly figure: Node; readonly title: PhoneTextKey; readonly text: PhoneTextKey; readonly more?: readonly Node[]; readonly actions?: readonly Node[]; readonly top?: ViewParts["top"] }): ViewParts {
   const { say } = context;
-  return { top: parts.top ?? teamTop(context), centre: true, body: [parts.figure, title(say(parts.title)), ...(parts.more ?? []), h("p", { class: "join-text" }, say(parts.text))], actions: parts.actions ?? [] };
+  return { top: parts.top ?? teamTop(context.page().model), centre: true, body: [parts.figure, title(say(parts.title)), ...(parts.more ?? []), h("p", { class: "join-text" }, say(parts.text))], actions: parts.actions ?? [] };
 }
 
 /** A state's sign: a mark on a round chip. */

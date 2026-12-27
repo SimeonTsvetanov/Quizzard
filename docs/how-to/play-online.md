@@ -44,12 +44,37 @@ One phone plays for one team, and up to 13 teams can play. A team does not need 
 
 ## Answer on the phone
 
-Each question comes to the phone with its clock. Tap an answer, or type it: a typed answer saves itself, and **Save** turns green when it is saved. You can change the answer until the time is up or the quizmaster moves on. The answer you picked has a gold ring; whether it is right shows only after the quizmaster reveals it. Pictures, audio and video play on the big screen.
+Each question comes to the phone with its clock. Tap an answer, or type it: a typed answer saves itself, and **Save** turns green when it is saved. The clock belongs to the big screen's question: when its time is up, you can still answer until the round ends. The answer you picked has a gold ring; whether it is right shows only after the quizmaster reveals it. Pictures, audio and video play on the big screen.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/answer-dark.png">
   <img src="../images/play-online/answer-light.png" alt="A question on a phone with its clock and four answers. Mars has a gold ring, and a note says the answer is saved." width="390">
 </picture>
+
+### Go back to an earlier question
+
+You can answer or change every question of the round that was already shown, until the quizmaster leaves the round's questions. From the second question on, a row of numbers stands over the question:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/earlier-dark.png">
+  <img src="../images/play-online/earlier-light.png" alt="An earlier question on a phone. Marked 1: the numbers of the round's questions. 2: the answer the team gave. 3: the Back to question 2 button." width="390">
+</picture>
+
+On the picture:
+
+1. The questions of the round. The filled number is the question on your phone, a tick means it has an answer and a dash means it has none. The small signal sign is on the question the big screen shows. Tap a number to open its question.
+2. The answer you gave. Change it, and it is saved again.
+3. **Back to question 2** returns to the question on the big screen; the small clock in the button is that question's time left. When the quizmaster moves on meanwhile, you stay where you are and the button says **Question 3 is on now**.
+
+The button **2 questions without an answer** under a question opens the first one you left empty. A question more than 24 back can be read, not changed.
+
+The **Golden pyramid** has all its questions on one screen, and there the answers close when the time is up.
+
+In a round where **Questions follow by themselves** is on, the round also ends by itself, a few seconds after the time of its last question. To give the teams longer for the earlier questions, pause the timer on the last question, or switch that setting off for the round.
+
+When the round is over, the phone lists your answers. **The quizmaster has your answers** means that they are on the quizmaster's device. If the phone says instead that an answer did not reach the quizmaster, tell the quizmaster at once.
+
+### What the big screen shows
 
 The big screen shows the same question and which teams have answered:
 
@@ -60,7 +85,7 @@ The big screen shows the same question and which teams have answered:
 
 ## Mark the answers
 
-Answers that the teams tapped are scored for you. For typed answers, the screen lists every team's answer in a row of its own, one under the other. An answer that is the same as the right one is already marked ✓. Mark each of the others ✓ or ✗: the line above the rows says how many are left. Rounds without answers, such as **Make the quizmaster laugh**, and the tiebreak are scored by hand.
+The answers of a round are final when you leave its questions: until then the teams can still change them. Answers that the teams tapped are scored for you. For typed answers, the screen lists every team's answer in a row of its own, one under the other. An answer that is the same as the right one is already marked ✓. Mark each of the others ✓ or ✗: the line above the rows says how many are left. Rounds without answers, such as **Make the quizmaster laugh**, and the tiebreak are scored by hand.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/marking-dark.png">
