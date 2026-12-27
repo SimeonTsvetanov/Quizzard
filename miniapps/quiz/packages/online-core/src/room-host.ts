@@ -7,6 +7,7 @@ import type { FrozenQuestion, HostUp, Seat, Show } from "./protocol.ts";
 import { SEAT_RENAMES_MAX } from "./room-budget.ts";
 import type { ConnectionId, Frozen, RoomData, RoomRow } from "./room-data.ts";
 import { retireSeat, seatName } from "./room-seats.ts";
+import { forHost } from "./room-questions.ts";
 import { afterShow } from "./room-show.ts";
 import { declaredRound, gatheredSheet, shutRound } from "./room-sheet.ts";
 import { shutSocket } from "./room-sockets.ts";
@@ -87,7 +88,7 @@ function nameAnswered(before: RoomRow, room: RoomData, effects: Effects): void {
 function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, effects: Effects): RoomData {
   switch (message.t) {
     case "show":
-      return show(room, row, message.show, now, effects);
+      return show(room, message.over === true ? withoutSheet(row, message.show) : row, message.show, now, effects);
     case "lock":
       return declaredRound(row.show) === null || openQ(row) === null ? lock(room, row, message.q, now, effects) : lockSheet(room, row, message, now, effects);
     case "result":
@@ -121,6 +122,9 @@ function sameOpening(before: Show, shown: Show): Show {
   delete kept.paused;
   return { ...kept, ...(shown.paused === undefined ? {} : { paused: shown.paused }) };
 }
+
+/** The row without the sheet the host says is over; a show that asks a question is not where a sheet ends. */
+const withoutSheet = (row: RoomRow, shown: Show): RoomRow => (shown.at === "question" || row.frozen?.round === undefined ? row : { ...row, frozen: null });
 
 /**
  * A `show`: opens a question (stamping its deadline from the host's clock), changes the clock of the one it is open or
@@ -156,7 +160,7 @@ function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: E
  */
 function lock(room: RoomData, row: RoomRow, q: string, now: number, effects: Effects): RoomData {
   if (row.state === "locked" && row.frozen !== null) {
-    toHost(room, effects, { t: "answers", ...row.frozen });
+    toHost(room, effects, { t: "answers", ...forHost(row.frozen) });
     return room;
   }
   if (row.state !== "open" || openQ(row) !== q) {
@@ -182,13 +186,13 @@ function lockSheet(room: RoomData, row: RoomRow, message: Extract<HostUp, { t: "
   const round = declaredRound(row.show);
   if (round === null) return room;
   if (shutRound(row) === round && row.frozen !== null) {
-    toHost(room, effects, { t: "answers", ...row.frozen });
+    toHost(room, effects, { t: "answers", ...forHost(row.frozen) });
     return room;
   }
   const seats = liveSeats(room).map((seat) => ({ seat: seat.seat, loose: looseOf(room, seat) }));
   const frozen = gatheredSheet(row, round, seats, message);
   const next = putRoom(room, { ...row, state: "locked", frozen }, effects);
-  toHost(next, effects, { t: "answers", ...frozen });
+  toHost(next, effects, { t: "answers", ...forHost(frozen) });
   pictureToPhones(next, effects, now);
   return next;
 }

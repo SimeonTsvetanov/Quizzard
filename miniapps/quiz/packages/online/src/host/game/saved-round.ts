@@ -6,7 +6,7 @@ import type { SoloQuiz } from "@simeonts/quizzard-quiz-player/kit";
 import type { Online, RoundSheet } from "./model.ts";
 
 /** The parts of the online game that keep a round's sheet. */
-type SheetParts = Pick<Online, "earlier" | "sheet" | "sheetNo">;
+type SheetParts = Pick<Online, "earlier" | "sheet" | "sheetless" | "sheetNo">;
 
 const KEY = /^s\d{1,9}$/;
 
@@ -47,14 +47,19 @@ function readRoundSheet(value: unknown, quiz: SoloQuiz): RoundSheet | undefined 
  */
 export function readSheetParts(value: Readonly<Record<string, unknown>>, quiz: SoloQuiz): SheetParts {
   const sheet = readRoundSheet(value["sheet"], quiz);
-  const no = value["sheetNo"];
-  return { ...(value["earlier"] === true ? { earlier: true as const } : {}), ...(sheet === undefined ? {} : { sheet }), ...(isCount(no) ? { sheetNo: no } : {}) };
+  const { sheetless, sheetNo } = value;
+  return {
+    ...(value["earlier"] === true ? { earlier: true as const } : {}),
+    ...(sheet === undefined ? {} : { sheet }),
+    ...(typeof sheetless === "string" && quiz.rounds.has(sheetless) ? { sheetless } : {}),
+    ...(isCount(sheetNo) ? { sheetNo } : {}),
+  };
 }
 
 /**
  * Returns the sheet's parts as they are stored; none for a game without.
  * @param online - the online part
  */
-export function writeSheetParts({ earlier, sheet, sheetNo }: Online): SheetParts {
-  return { ...(earlier === undefined ? {} : { earlier }), ...(sheet === undefined ? {} : { sheet }), ...(sheetNo === undefined ? {} : { sheetNo }) };
+export function writeSheetParts({ earlier, sheet, sheetless, sheetNo }: Online): SheetParts {
+  return { ...(earlier === undefined ? {} : { earlier }), ...(sheet === undefined ? {} : { sheet }), ...(sheetless === undefined ? {} : { sheetless }), ...(sheetNo === undefined ? {} : { sheetNo }) };
 }

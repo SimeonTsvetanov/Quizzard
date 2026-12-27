@@ -334,3 +334,43 @@ Order: B5 → B6 → B7, then the switch: `online: { rooms: ROOMS_ORIGIN, earlie
 - **"A shut round never opens again":** true for its asked questions. Read literally, one Back to the rules screen would have left the rest of the round unanswerable.
 - **The pyramid without a round:** it declares one (without `soft`), else its teams would get no receipt — the round where answers were lost.
 - **The worst case of the sheet** is not 420 KB but, with answers as large as a frame allows, 2.6 MB; bounded in `limits.ts`.
+
+## 9. Review 2026-12-27
+
+A second reading of A2 and B1–B4 found nine ways a phone could wait for ever, say "held" wrongly or lose a change without a
+word. All nine were real; each has a test in `online/test/round-review.test.ts` (or the file named) that failed first. The
+protocol stays 1, no limit moved, and with the switch off the frames are still those of 0.82.1 (`earlier-off.test.ts`).
+
+| # | What went wrong | Now |
+|---|---|---|
+| 1 | A phone that reloaded or was away while the host's link was down never heard the receipt, nor the reveal's result | After every reconnect the host tells both again (`sync.ts` `forgetTold`): all receipts, and results up to half of what the room takes in 10 s, the newest question first. A phone keeps a receipt that comes before its sheet does |
+| 2 | A team that joined while the host was away and whose phone then slept was removed, with its answers (**live in 0.82.1, with either switch value**) | Any listed seat that is not `gone` and was not removed gets its team, in the lobby too. Lobby teams the room no longer lists leave first, so a full lobby has the place. A removed seat's number is never given again: that team comes back as a new one. A game of 13 teams still has no place: the room is told, as before |
+| 3 | After points typed by hand the sheet kept the old answers, yet the receipt had the new numbers | The answers are kept; the points stay as typed. The receipt's numbers are read off the sheets themselves, so a number always stands for an answer that is there |
+| 4 | A change typed offline was gone when the phone came back in the next round | It is a late change of its own round until it was shown (`phoneLateBefore`), and never goes into a new sheet that asks the same question |
+| 5 | The switch turned off by a reload left the phones waiting | The sheet decides, not the switch: a round ends the way it was begun, in both directions (`Online.sheetless`). A room without sheets is sent no receipt |
+| 6 | Back to a question closed on an earlier sheet shut the live one, and closed the question on show for good | `last` only when the target asks nothing of the round (E3). When the host then leaves the round from that closed question, the sheet's last question opens once more for the lock that shuts it. §8 stands: after a Back **out** of the round, what was not asked gets a new sheet |
+| 7 | "Held" while a change had been refused for its size | The phone keeps it, sends it again after the next lock, and counts it as late if the round ends first (`phone-sheet.test.ts`) |
+| 8 | After a reload the round-over list was empty | The room keeps the round's questions with the sheet (in `frozen`, never sent to the host) and lists them, `SheetPicture.questions`, in the picture of a phone that comes `back` to a shut sheet: words cut to 200 letters, of a choice only the options picked. When a frame is too small, the words shrink before any answer goes (`sheet-limits.test.ts`, `services/rooms/test/room-sheet.test.ts`) |
+| 9 | A set that says nothing of a team's seat (its phone left the game) deleted the team's answers | Only a set that has the seat's running number changes its answer |
+
+**Found by the new random test, not on the list:**
+- After "Start the game again" the room still gave a phone that reloaded the old game's shut sheet, and no receipt of it could
+  come. The host's next `show` now says `over: true` and the room drops the sheet.
+- A team that joined after every team's points were typed by hand opened the question again: the other phones showed it empty and
+  called that "held". It stays closed, as it does in a round without typed points.
+- While the host looks at a question closed before (finding 6), the live sheet is not on show. The room now still writes what a
+  phone's socket holds of it when that phone drops, and a change typed meanwhile goes out once the sheet is back; it is not called late.
+- The set that ends a round in which every team's points are by hand opened its question again, when a team had joined meanwhile.
+
+**The random test** (`round-evening.property.test.ts`, `evening.ts`): 300 evenings that go on after a round is left, with jumps, Back,
+restarts of the game and of the room, typed points, lost links, reloads, late teams and teams that leave. Findings 1, 2, 3, 4, 6, 9
+and the restart were put back one at a time: it fails for each. A run by hand over 14,000 more evenings with other seeds is clean; the last two mistakes above came from such runs.
+
+**For the phone's screens:** `phoneLateBefore(model)` gives `{ question, given, counts }` per change that came too late in a round
+before the one on show. Once the page has shown it, or the `late` of `phoneHandedIn`, it sends the input `{ type: "lateShown" }`.
+
+**Left as it is:**
+- The room restarts, and a phone that was away then returns only in the next round: the host keeps one round's receipt, so that
+  phone cannot tell whether its last answers arrived.
+- The host goes back into an earlier round after the next one's opening was shown: the phones do not get that round's results again
+  (older than this feature).

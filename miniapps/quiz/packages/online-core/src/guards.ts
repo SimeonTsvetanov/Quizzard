@@ -8,7 +8,7 @@ import { type Direction, type HostDown, type HostUp, type Messages, ONLINE_MARK,
 
 const HOST_UP: Members<HostUp, "t"> = {
   host: fields({ t: literal("host"), key: secret }),
-  show: fields({ t: literal("show"), n: count, show }),
+  show: fields<Extract<HostUp, { t: "show" }>>({ t: literal("show"), n: count, show, over: optional(yes) }),
   lock: fields<Extract<HostUp, { t: "lock" }>>({ t: literal("lock"), n: count, q: id, last: optional(yes) }),
   result: fields({ t: literal("result"), n: count, to: bySeat(result) }),
   receipt: fields({ t: literal("receipt"), n: count, to: bySeat(receipt) }),

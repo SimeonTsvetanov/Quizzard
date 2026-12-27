@@ -3,7 +3,8 @@
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import type { HostPicture, HostSeat, OwnAnswer, PhonePicture, Seat } from "./protocol.ts";
 import type { Attachment, ConnectionId, HeldAnswer, RoomData, RoomRow, SeatRow } from "./room-data.ts";
-import { declaredRound, fitPicture, gatheredN, sheetAnswer, sheetOwn, sheetPicture } from "./room-sheet.ts";
+import { fitPicture, forHost, withQuestions } from "./room-questions.ts";
+import { declaredRound, gatheredN, sheetAnswer, sheetOwn, sheetPicture, takenQuestions } from "./room-sheet.ts";
 
 /** A socket of a phone seated on a seat. */
 type SeatedPhone = Attachment & { readonly role: { readonly kind: "phone"; readonly seat: Seat; readonly n: number; readonly held: readonly HeldAnswer[] } };
@@ -139,7 +140,7 @@ export function takenHeroes(room: RoomData, except: Seat | null = null): readonl
 export function hostPictureOf(room: RoomData, row: RoomRow, now: number): HostPicture {
   const seats = liveSeats(room);
   const hostSeats: HostSeat[] = seats.map((seat) => ({ seat: seat.seat, name: seat.name, hero: seat.hero, state: seatConn(room, seat.seat) === null ? "away" : "in" }));
-  const picture: HostPicture = { v: row.v, state: row.state, hostN: hostNOf(room, row), now, seats: hostSeats, ...(row.frozen === null ? {} : { frozen: row.frozen }), sheet: true };
+  const picture: HostPicture = { v: row.v, state: row.state, hostN: hostNOf(room, row), now, seats: hostSeats, ...(row.frozen === null ? {} : { frozen: forHost(row.frozen) }), sheet: true };
   const q = openQ(row);
   if (row.state !== "open" || q === null) return picture;
   const answered = seats.filter((seat) => heldAll(room, row, seat).length > 0).map((seat) => seat.seat);
@@ -165,12 +166,14 @@ function ownOf(room: RoomData, row: RoomRow, seat: SeatRow, q: string, now: numb
  * @param row - its row
  * @param seat - the phone's seat
  * @param now - the room's clock
+ * @param to - `isBack`: the phone just came back, so a round that is over is listed whole (its page may be a new one)
  */
-export function phonePictureOf(room: RoomData, row: RoomRow, seat: SeatRow, now: number): PhonePicture {
+export function phonePictureOf(room: RoomData, row: RoomRow, seat: SeatRow, now: number, { isBack = false }: { readonly isBack?: boolean } = {}): PhonePicture {
   const [first, ...more] = openQs(row);
   const own = first === undefined ? undefined : ownOf(room, row, seat, first, now);
   const ownMore = more.flatMap((q) => ownOf(room, row, seat, q, now) ?? []);
   const picture: PhonePicture = { v: row.v, state: row.state, now, lang: row.lang, name: seat.name, hero: seat.hero, n: seatNOf(room, seat), show: row.show, ends: row.ends };
-  const sheet = sheetPicture(row, seat.seat, looseOf(room, seat), now);
+  const seen = sheetPicture(row, seat.seat, looseOf(room, seat), now);
+  const sheet = seen !== null && isBack ? withQuestions(seen, row.frozen, takenQuestions(row.show)) : seen;
   return fitPicture({ ...picture, ...(own === undefined ? {} : { own }), ...(ownMore.length === 0 ? {} : { ownMore }), ...(sheet === null ? {} : { sheet }) });
 }

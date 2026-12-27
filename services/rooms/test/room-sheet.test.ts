@@ -1,7 +1,7 @@
 // A round's answer sheet in the real room (docs/online/EARLIER-ANSWERS.md): what the locks gathered is in the room's row
 // and what came since in the sockets, so an evicted room wakes with both; a sheet far larger than any real one goes
 // through SQLite and the host's socket whole; a game with declared rounds writes no more rows than one without.
-import { EARLIER_MAX, type FrozenSet, type PhoneQuestion, ROUND_QUESTIONS_MAX, type Show, utf8Length } from "@simeonts/quizzard-quiz-online-core";
+import { EARLIER_MAX, type FrozenSet, type PhonePicture, type PhoneQuestion, ROUND_QUESTIONS_MAX, type Show, utf8Length } from "@simeonts/quizzard-quiz-online-core";
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Host, type Seated, comeBack, hostIn, joinTeam, openRoom, question, roomStub, tablesOf, useClock } from "./room-flow.ts";
@@ -33,7 +33,7 @@ async function lock(host: Host, q: string, last = false): Promise<FrozenSet> {
 }
 
 /** Q1 answered and gathered, Q2 on show, Q1 changed since: one version in the row, a newer one in the socket. */
-async function midRound(): Promise<{ readonly pin: string; readonly key: string; readonly host: Host; readonly lions: Seated }> {
+async function midRound(): Promise<{ readonly pin: string; readonly key: string; readonly until: number; readonly host: Host; readonly lions: Seated }> {
   const opened = await openRoom();
   const host = await hostIn(opened);
   const lions = await joinTeam(opened.pin, "Lions", "banana-nerd");
@@ -76,6 +76,42 @@ describe("a declared round and the room's sleep", () => {
     host.send({ t: "receipt", to: { [lions.seat]: receipt } });
     expect(await lions.phone.nextOf("receipt")).toEqual({ t: "receipt", receipt });
     expect(JSON.stringify(await tablesOf(pin))).not.toContain('"have"');
+  });
+});
+
+/** The first picture a phone that came back got. */
+function pictureOf({ phone }: Seated): PhonePicture {
+  const first = phone.got[0];
+  if (first?.t !== "picture") throw new Error("no picture");
+  return first.picture;
+}
+
+describe("a phone that reloads once the round is shut", () => {
+  it("hears the round's questions with its answers from the row, also in a room that slept; the host is never sent them", async () => {
+    useClock();
+    const { host, lions, ...opened } = await midRound();
+    const { pin } = opened;
+    expect(await lock(host, "q-2", true)).not.toHaveProperty("asked");
+    host.send({ t: "show", show: { at: "wait" } });
+    await evictDurableObject(roomStub(pin));
+    lions.phone.close();
+    const again = await comeBack(pin, lions);
+    const sheet = pictureOf(again).sheet;
+    expect(sheet).toMatchObject({ round: "s1", shut: true });
+    expect(sheet?.questions?.map((each) => [each.id, each.no, each.text]).sort()).toEqual([1, 2].map((no) => [question(no).id, question(no).no, question(no).text]));
+    const back = await hostIn(opened, 100);
+    expect(JSON.stringify(back.host.got[0])).not.toContain('"asked"');
+  });
+
+  it("hears nothing of a game the host started again: the row's sheet is dropped with the next show", async () => {
+    useClock();
+    const { pin, host, lions } = await midRound();
+    await lock(host, "q-2", true);
+    host.send({ t: "show", show: { at: "wait" }, over: true });
+    await host.host.next((message) => message.t === "ack" && message.n === 5);
+    expect((await tablesOf(pin))["room"]?.[0]?.["frozen"]).toBeNull();
+    lions.phone.close();
+    expect(pictureOf(await comeBack(pin, lions))).not.toHaveProperty("sheet");
   });
 });
 

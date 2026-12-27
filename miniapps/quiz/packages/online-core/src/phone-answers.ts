@@ -54,6 +54,15 @@ export function earlierOn(show: Show): readonly PhoneQuestion[] {
   return show.at === "question" ? (show.earlier ?? []) : [];
 }
 
+/**
+ * Tells whether the room takes answers as far as a picture says: while it is open, and between two questions of a round
+ * whose sheet is open too.
+ * @param picture - the room's picture; `null` = none yet
+ */
+export function isTaking(picture: PhonePicture | null): boolean {
+  return picture?.state === "open" || (picture?.state === "locked" && picture.sheet !== undefined && picture.sheet.shut !== true);
+}
+
 /** The team's answers to the questions on the screen, and to the round's earlier ones. */
 export interface AnswersOn {
   readonly answers: readonly PhoneAnswer[];

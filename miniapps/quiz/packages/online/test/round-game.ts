@@ -100,6 +100,8 @@ export class TeamPhone {
 export interface RoundOptions extends Partial<SessionOptions> {
   /** The phones of before the feature, by their place. */
   readonly oldPhones?: readonly number[];
+  /** `false` = stay in the lobby; left out = Start is pressed. */
+  readonly isStarted?: boolean;
 }
 
 /** A running game, its room and its phones. */
@@ -125,7 +127,7 @@ export class RoundGame {
     game.settle();
     for (let index = 0; index < teams; index += 1) game.join(options.oldPhones?.includes(index) === true);
     game.settle();
-    game.next();
+    if (options.isStarted !== false) game.next();
     return game;
   }
 
@@ -212,10 +214,15 @@ export class RoundGame {
     return online;
   }
 
+  /** The team that the phone at a place plays; "" for none. */
+  teamId(index: number): string {
+    const seat = this.phone(index).model.seat;
+    return Object.entries(this.online.seats).find(([, taken]) => taken === seat)?.[0] ?? "";
+  }
+
   /** What the host's game counts for the phone at a place, by question: the text of each answer. */
   counted(index: number): Readonly<Record<string, string>> {
-    const seat = this.phone(index).model.seat;
-    const teamId = Object.entries(this.online.seats).find(([, taken]) => taken === seat)?.[0] ?? "";
+    const teamId = this.teamId(index);
     return Object.fromEntries(Object.entries(this.online.sheets[teamId]?.answers ?? {}).map(([q, given]) => [q, given.type === "open" ? given.text : JSON.stringify(given)]));
   }
 }

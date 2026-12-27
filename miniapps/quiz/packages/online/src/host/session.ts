@@ -10,7 +10,7 @@ import { type OnlineAction, onlineOf } from "./game/model.ts";
 import { pictureKeyOf, shownKeyOf } from "./game/show.ts";
 import { type Live, type SessionGame, type SessionOptions, applyAll, flush, hold, newLive, release } from "./live.ts";
 import { stopLockWait } from "./lock-wait.ts";
-import { forgetResults, retryShowAndLock, sync } from "./sync.ts";
+import { forgetResults, forgetTold, retryShowAndLock, sync } from "./sync.ts";
 
 /**
  * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat
@@ -38,6 +38,12 @@ export interface Session {
   retry(): void;
 }
 
+/** The teams of the lobby whose phones left while this end was away: the room lists them no more. */
+function leftLobby(live: Live, picture: HostPicture): readonly OnlineAction[] {
+  const lobby = onlineOf(live.host.getState())?.lobby ?? [];
+  return lobby.filter((entry) => !picture.seats.some(({ seat }) => seat === entry.seat)).map((entry): OnlineAction => ({ type: "seat", ...entry, state: "gone" }));
+}
+
 /** The room's whole picture as the online game's events: link on, its seats, who answered, the frozen set. */
 function pictureActions(picture: HostPicture, earlierAnswers: SessionOptions["earlierAnswers"]): readonly OnlineAction[] {
   const seats = picture.seats.map((seat): OnlineAction => ({ type: "seat", ...seat }));
@@ -56,9 +62,16 @@ function frozenActions(frozen: FrozenSet): readonly OnlineAction[] {
   return [...(frozen.more ?? []), frozen].map(({ q, by }): OnlineAction => ({ type: "frozen", q, by }));
 }
 
-/** Takes the room's picture: what it shows and has frozen replaces what this end remembered, then the game follows. */
-function pictured(live: Live, picture: HostPicture, resent: readonly HostUp[]): void {
+/**
+ * Takes the room's picture: what it shows and has frozen replaces what this end remembered, then the game follows. After
+ * a time away (`isBack`) the phones are told again what the room only relays: which of them came in meanwhile, and so
+ * missed it, no picture says.
+ */
+function pictured(live: Live, picture: HostPicture, { isBack, resent }: { readonly isBack: boolean; readonly resent: readonly HostUp[] }): void {
   if (SPOKEN_VERSIONS.includes(picture.v)) live.v = picture.v;
+  live.keepsSheet = picture.sheet === true;
+  live.sheet = picture.frozen?.round ?? null;
+  if (isBack) forgetTold(live);
   live.shown = pictureKeyOf(picture);
   // A round's sheet takes answers after a lock too, so a lock this end still waits for goes out again (it gathers them).
   live.locked = picture.state === "locked" && picture.frozen?.round === undefined ? (picture.frozen?.q ?? null) : null;
@@ -66,18 +79,20 @@ function pictured(live: Live, picture: HostPicture, resent: readonly HostUp[]): 
   live.seats.clear();
   // Frames the room had not applied went out again (link model): what they show is what the room will show.
   for (const frame of resent) if (frame.t === "show") live.shown = shownKeyOf(frame.show);
-  applyAll(live, pictureActions(picture, live.options.earlierAnswers));
+  // Those that left go first: a full lobby has a place for the ones that came.
+  applyAll(live, [...leftLobby(live, picture), ...pictureActions(picture, live.options.earlierAnswers)]);
 }
 
 /** One frame of the room: the link model first, then its news for the game. */
 function heard(live: Live, received: Received<HostDown>): void {
+  const isBack = live.model.link === "waiting";
   const stepped = hostModel(live.model, { type: "down", frame: received });
   live.model = stepped.model;
   flush(live, stepped.send);
   const message = received.message;
   switch (message.t) {
     case "room":
-      pictured(live, message.picture, stepped.send);
+      pictured(live, message.picture, { isBack, resent: stepped.send });
       break;
     case "seat":
       if (message.state === "in") forgetResults(live, message.seat);
@@ -87,6 +102,7 @@ function heard(live: Live, received: Received<HostDown>): void {
       applyAll(live, [{ type: "answered", q: message.q, seat: message.seat }]);
       break;
     case "answers":
+      live.sheet = message.round ?? null;
       applyAll(live, frozenActions(message));
       break;
     case "bye":

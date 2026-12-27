@@ -4,9 +4,10 @@
 // closed) and the row's `frozen`, where every lock gathers the whole sheet — so nothing has to be pruned at a lock and
 // an older version can never win. A show without a round never reaches this file. Reads only; parts of `roomStep`.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import { PHONE_DOWN_MAX_BYTES, ROUND_QUESTIONS_MAX, utf8Length } from "./limits.ts";
-import type { FrozenQuestion, FrozenSet, OwnAnswer, PhonePicture, PhoneQuestion, Seat, Show, SheetPicture } from "./protocol.ts";
-import type { HeldAnswer, RoomRow } from "./room-data.ts";
+import { ROUND_QUESTIONS_MAX } from "./limits.ts";
+import type { FrozenQuestion, OwnAnswer, PhoneQuestion, Seat, Show, SheetPicture } from "./protocol.ts";
+import type { Frozen, HeldAnswer, RoomRow } from "./room-data.ts";
+import { askedSoFar } from "./room-questions.ts";
 
 /** One question's answers by seat, as the row's `frozen` holds them. */
 type Ledger = ReadonlyMap<string, FrozenQuestion>;
@@ -35,6 +36,16 @@ export function shutRound(row: Pick<RoomRow, "frozen">): string | null {
 export function isSheetOpen(row: RoomRow): boolean {
   const round = declaredRound(row.show);
   return round !== null && (row.state === "open" || row.state === "locked") && shutRound(row) !== round;
+}
+
+/**
+ * Tells whether the row still waits for answers of a round's sheet: it is not shut — on show, or for a moment behind
+ * another screen, while the host looks at a question of the round closed before. What a socket holds of it is needed.
+ * @param row - the room's row
+ */
+export function isSheetKept(row: RoomRow): boolean {
+  const round = declaredRound(row.show) ?? row.frozen?.round ?? null;
+  return round !== null && shutRound(row) !== round;
 }
 
 /**
@@ -120,7 +131,7 @@ function sheetQuestions(row: RoomRow): readonly string[] {
  * @param seats - the seats in play, each with its answers in its socket and in its row
  * @param lock - the question locked and whether the sheet is shut
  */
-export function gatheredSheet(row: RoomRow, round: string, seats: readonly { readonly seat: Seat; readonly loose: Loose }[], lock: { readonly q: string; readonly last?: true }): FrozenSet {
+export function gatheredSheet(row: RoomRow, round: string, seats: readonly { readonly seat: Seat; readonly loose: Loose }[], lock: { readonly q: string; readonly last?: true }): Frozen {
   const freeze = (q: string): FrozenQuestion => {
     const by: Record<Seat, Given> = {};
     const at: Record<Seat, number> = {};
@@ -133,7 +144,7 @@ export function gatheredSheet(row: RoomRow, round: string, seats: readonly { rea
     return { q, by, at };
   };
   const more = sheetQuestions(row).filter((q) => q !== lock.q).map(freeze);
-  return { ...freeze(lock.q), ...(more.length === 0 ? {} : { more }), round, ...(lock.last === true ? { last: true as const } : {}) };
+  return { ...freeze(lock.q), ...(more.length === 0 ? {} : { more }), round, ...(lock.last === true ? { last: true as const } : {}), asked: askedSoFar(row.frozen, takenQuestions(row.show)) };
 }
 
 /** Whether the declared round takes no more changes: its sheet is shut, or its clock is the room's and has run out. */
@@ -179,33 +190,4 @@ export function sheetPicture(row: RoomRow, seat: Seat, loose: Loose, now: number
     return held === null ? [] : [{ q, given: held.given, final: isPast(row, now), n: held.n }];
   });
   return { round, ...(round === shut ? { shut: true as const } : {}), own };
-}
-
-/** Room left for the envelope of the frame that carries a picture (`joined` with its token). */
-const ENVELOPE_BYTES = 256;
-
-/** The picture without one question that is not on the screen, nor the seat's answer to it. */
-function withoutQuestion(picture: PhonePicture, sheet: SheetPicture, q: string): PhonePicture {
-  const cut: PhonePicture = { ...picture, sheet: { ...sheet, own: sheet.own.filter((own) => own.q !== q) } };
-  if (picture.show.at !== "question" || picture.show.earlier === undefined) return cut;
-  const { earlier, ...show } = picture.show;
-  const kept = earlier.filter((question) => question.id !== q);
-  return { ...cut, show: kept.length === 0 ? show : { ...show, earlier: kept } };
-}
-
-/**
- * Returns a phone's picture that fits {@link PHONE_DOWN_MAX_BYTES}: while it does not, the round's oldest question that
- * is not on the screen is left out, with the seat's answer to it. The room keeps that answer and the host gets it; the
- * phone just cannot change it. Only two dozen answers near the length limit come to that.
- * @param picture - the picture
- */
-export function fitPicture(picture: PhonePicture): PhonePicture {
-  let fit = picture;
-  while (fit.sheet !== undefined && utf8Length(JSON.stringify(fit)) > PHONE_DOWN_MAX_BYTES - ENVELOPE_BYTES) {
-    const earlier = fit.show.at === "question" ? (fit.show.earlier ?? []).map((question) => question.id) : [];
-    const oldest = fit.sheet.own.find((own) => !earlier.includes(own.q))?.q ?? earlier[0];
-    if (oldest === undefined) return fit;
-    fit = withoutQuestion(fit, fit.sheet, oldest);
-  }
-  return fit;
 }

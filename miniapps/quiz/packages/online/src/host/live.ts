@@ -51,6 +51,10 @@ export interface Live {
   model: HostModel;
   /** The version the room speaks (its picture's `v`). */
   v: number;
+  /** Whether the room keeps a round's sheet (its picture's `sheet`): one that does not knows no `receipt`. */
+  keepsSheet: boolean;
+  /** The round's sheet the room keeps, by its key, as it last said; `null` = none, or told that it is over. */
+  sheet: string | null;
   /** What the room shows, as last sent or read from its picture; `null` = not known. */
   shown: ShownKey | null;
   /** The question a `lock` was last sent for. */
@@ -88,7 +92,7 @@ export interface LockWait {
  * @param onStall - told when the room stops or starts answering a lock again
  */
 export function newLive(host: ExtensionHost, options: SessionOptions, game: SessionGame, onStall: (isStalled: boolean) => void): Live {
-  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, shown: null, locked: null, ended: false, results: new Map(), receipts: new Map(), seats: new Map(), release: null, lockWait: null, stalled: false, onStall };
+  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, keepsSheet: false, sheet: null, shown: null, locked: null, ended: false, results: new Map(), receipts: new Map(), seats: new Map(), release: null, lockWait: null, stalled: false, onStall };
 }
 
 /**

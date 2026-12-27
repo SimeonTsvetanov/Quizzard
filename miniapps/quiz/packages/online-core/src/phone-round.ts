@@ -3,7 +3,8 @@
 // from the phone's model only; the page draws them (the strip, the "handed in" line). Pure.
 import { type PhoneModel, phoneAnswerOf, phoneAnswerView } from "./phone-model.ts";
 import { type PhoneAnswerView, questionsOn } from "./phone-answers.ts";
-import { type HandedIn, type PhoneSheet, handedInOf } from "./phone-sheet.ts";
+import { type HandedIn, type PhoneSheet, confirmedOn, handedInOf } from "./phone-sheet.ts";
+import { type LateAnswer, lateBefore } from "./phone-sheets.ts";
 import type { PhoneQuestion } from "./protocol.ts";
 
 /** One question of the round as the phone lists it. */
@@ -19,7 +20,7 @@ export interface RoundItem {
 
 /** The answer that counts for a question the room no longer asks; `null` = none. */
 function keptView(sheet: PhoneSheet, q: string): PhoneAnswerView | null {
-  const kept = sheet.confirmed.find((answer) => answer.q === q);
+  const kept = confirmedOn(sheet, q);
   return kept === undefined ? null : { given: kept.given, state: "final" };
 }
 
@@ -65,4 +66,15 @@ export function phoneTakes(model: PhoneModel, leftMs: number | null, q?: string)
  */
 export function phoneHandedIn(model: PhoneModel): HandedIn | null {
   return handedInOf(model.sheet);
+}
+
+/**
+ * Returns the changes to rounds before the one on show that did not arrive in time and that the team has not been shown,
+ * the oldest round first: a phone that was away while a round ended may come back when the next one is on, and
+ * {@link phoneHandedIn} speaks of the round on show only. They stay until the page says it has shown them, with the input
+ * `lateShown` (which it also gives once it has shown `phoneHandedIn`'s `late`, or they are listed here after the round).
+ * @param model - the phone's model
+ */
+export function phoneLateBefore(model: PhoneModel): readonly LateAnswer[] {
+  return lateBefore(model, model.picture);
 }
