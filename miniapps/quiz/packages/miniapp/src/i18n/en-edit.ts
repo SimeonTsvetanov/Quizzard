@@ -65,6 +65,7 @@ export const enEdit = {
     full: "{{max}} options at most",
     hint: "{{min}} to {{max}} options. Tick every correct one — there can be several.",
     removed: "Option {{letter}} removed",
+    how: "press the letter of each right one",
     correctCaption: "Correct",
     textCaption: "Option",
   },
@@ -87,6 +88,8 @@ export const enEdit = {
     limit: "A time is {{min}} to {{max}} seconds, so it is {{used}}.",
   },
   points: {
+    less: "One point less",
+    more: "One point more",
     number: "Points (a number)",
     note: "Points note",
     notePlaceholder: "Note, e.g. 1 for the band",

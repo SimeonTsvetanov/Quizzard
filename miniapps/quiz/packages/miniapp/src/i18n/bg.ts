@@ -1,5 +1,6 @@
 import type { Messages } from "./en.ts";
 import { bgAi } from "./bg-ai.ts";
+import { bgDesk } from "./bg-desk.ts";
 import { bgEdit } from "./bg-edit.ts";
 import { bgFiles } from "./bg-files.ts";
 import { bgMore } from "./bg-more.ts";
@@ -189,4 +190,5 @@ export const bg: Messages = {
   ...bgMore,
   ...bgSpecial,
   ...bgTips,
+  ...bgDesk,
 };

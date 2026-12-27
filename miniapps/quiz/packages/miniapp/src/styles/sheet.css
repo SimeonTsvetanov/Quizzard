@@ -37,6 +37,22 @@
       padding: var(--space-4);
       border-radius: var(--radius-xl);
     }
+
+    /* Beside the button that opened it (dom/sheet.ts sets the place): a menu, so what lies around it stays in sight. */
+    &[data-beside] {
+      --quiz-sheet-top: 0;
+      --quiz-sheet-left: 0;
+
+      inset: var(--quiz-sheet-top) auto auto var(--quiz-sheet-left);
+      inline-size: 20rem;
+      margin: 0;
+      padding: var(--space-2);
+      border-radius: var(--radius-lg);
+
+      &::backdrop {
+        background: transparent;
+      }
+    }
   }
 
   .quiz-sheet-head {

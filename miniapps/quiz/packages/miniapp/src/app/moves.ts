@@ -4,6 +4,7 @@
 // draws a screen.
 import type { MiniAppContext } from "../contract.ts";
 import { isMustReadDue } from "./must-read.ts";
+import { isDeskMove } from "./room.ts";
 import type { Route } from "./routes.ts";
 import type { App } from "./state.ts";
 
@@ -30,9 +31,9 @@ function passMove(context: MiniAppContext, show: () => void): void {
   else show();
 }
 
-/** Writes the history entry of a screen: a new one, or the current one. */
+/** Writes the history entry of a screen: a new one, or the current one — always that one inside the workspace (room.ts). */
 function write(app: App, route: Route, mode: "push" | "replace"): void {
-  if (mode === "push") app.nav.push(route);
+  if (mode === "push" && !isDeskMove(app.nav.route(), route)) app.nav.push(route);
   else app.nav.replace(route);
 }
 

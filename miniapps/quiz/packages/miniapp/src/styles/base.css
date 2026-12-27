@@ -281,12 +281,11 @@
     font-weight: var(--weight-semibold);
     cursor: pointer;
 
-    /* The chosen one is filled with the accent, as a chosen chip: 4.7:1 against the track in light, 5.0:1 in dark. The
-       raised white pill was 1.2:1 in both, so the choice did not show in dark (audit 2026-12-11, A-04; WCAG 1.4.11). */
+    /* The chosen one is a tint with a ring of the accent, as a chosen chip: the fill is kept for the one next step of a
+       screen (WORKSPACE.md §1). The ring carries the contrast (WCAG 1.4.11; audit 2026-12-11, A-04). */
     &[aria-pressed="true"] {
-      background: var(--color-accent);
-      box-shadow: var(--shadow-1);
-      color: var(--color-on-accent);
+      background: var(--color-accent-tint);
+      box-shadow: inset 0 0 0 2px var(--color-accent);
     }
 
     &:focus-visible {
@@ -294,7 +293,7 @@
       outline-offset: var(--focus-ring-offset);
     }
 
-    /* The ring around the accent fill is not the fill's own colour (as a chosen chip's). */
+    /* The focus ring is not the chosen one's own colour (as a chosen chip's). */
     &[aria-pressed="true"]:focus-visible {
       outline-color: var(--color-text);
     }
@@ -525,13 +524,10 @@
       color: var(--quiz-tone);
     }
 
+    /* Chosen: a tint with a ring of the accent, never the fill, which is the screen's one next step (WORKSPACE.md §1). */
     input:checked + & {
-      background: var(--color-accent);
-      color: var(--color-on-accent);
-
-      & svg {
-        color: inherit;
-      }
+      background: var(--color-accent-tint);
+      box-shadow: inset 0 0 0 2px var(--color-accent);
     }
 
     [data-soon] > & {

@@ -7,6 +7,11 @@ import { h } from "./h.ts";
 /** A device with a touch screen and no mouse or touchpad: Enter there is the on-screen keyboard's "Done". */
 const TOUCH_ONLY = "(pointer: coarse) and (not (any-pointer: fine))";
 
+/** Whether the person has only a touch screen: focusing a field would open its keyboard over half the page. */
+export function isTouchOnly(): boolean {
+  return matchMedia(TOUCH_ONLY).matches;
+}
+
 /** Inputs of {@link nameField}. */
 export interface NameFieldOptions {
   readonly value: string;
@@ -33,7 +38,7 @@ function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => voi
   field.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
-    if (matchMedia(TOUCH_ONLY).matches) field.blur();
+    if (isTouchOnly()) field.blur();
   });
 }
 

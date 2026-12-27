@@ -1,0 +1,378 @@
+/* Quiz creator: the middle column of the workspace — the form of a question or a round, its foot always in sight
+   (screens/workspace/question-pane.ts, round-pane.ts), and the start of an empty quiz (start-pane.ts). The fields are the
+   editor's own (base.css, editor.css, media.css); here they get their place. Loaded by workspace.css. */
+@layer components {
+  /* || Components: workspace form */
+  .quiz-desk-form {
+    /* One left edge and one distance between groups; what belongs together inside a group stands half as far. */
+    --quiz-desk-pad: var(--space-5);
+
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .quiz-desk-form-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-1) var(--quiz-desk-pad);
+
+    & > .quiz-desk-title {
+      flex: none;
+      font-size: var(--text-base);
+    }
+
+    & > .quiz-desk-title:first-child:not(:has(+ .quiz-desk-summary)) {
+      margin-inline-end: auto;
+    }
+  }
+
+  .quiz-desk-of {
+    margin-inline-start: 2px;
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    font-weight: var(--weight-regular);
+  }
+
+  .quiz-desk-summary {
+    flex: 1;
+    min-width: 0;
+    padding-inline-start: var(--space-2);
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .quiz-desk-form-body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    min-height: 0;
+    padding: var(--space-2) var(--quiz-desk-pad) var(--space-4);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-fill) transparent;
+
+    /* A picker's choices as one track: every choice in sight in one line, the chosen one raised in the accent's tint. */
+    & .quiz-chips {
+      display: flex;
+      gap: var(--space-1);
+      padding: var(--space-1);
+      border-radius: var(--radius-md);
+      background: color-mix(in oklab, var(--color-bg) 30%, var(--color-surface));
+    }
+
+    & .quiz-chip {
+      flex: 1 1 auto;
+      border-radius: var(--radius-sm);
+    }
+
+    & .quiz-chip-face {
+      min-height: 2.375rem;
+      padding-inline: var(--space-2);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.875rem;
+      white-space: nowrap;
+
+      @media (any-pointer: coarse) {
+        min-height: var(--tap-target);
+      }
+
+      input:checked + & {
+        background: var(--color-accent-tint);
+        box-shadow: inset 0 0 0 1.5px var(--color-accent);
+        color: var(--color-text);
+      }
+
+      /* Quiet marks: the words lead, and only the chosen one keeps its colour. */
+      input:not(:checked) + & svg {
+        color: inherit;
+      }
+    }
+
+    /* A legend stands as far from its field as a label does. */
+    & .quiz-group > legend {
+      padding-block-end: var(--space-2);
+    }
+
+    /* The mark of an answer type says nothing its word does not. */
+    & .quiz-chip[data-tone="none"] svg {
+      display: none;
+    }
+
+    @media (hover: hover) {
+      & .quiz-chip:hover .quiz-chip-face {
+        color: var(--color-text);
+      }
+    }
+
+    /* The answers: the letter is what is pressed to mark an option right. */
+    & .quiz-options-head {
+      display: none;
+    }
+
+    & .quiz-options-how {
+      display: inline;
+    }
+
+    & .quiz-options:not([data-long]) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & .quiz-option {
+      position: relative;
+      grid-template-columns: var(--tap-target) minmax(0, 1fr) auto;
+      gap: 0;
+      border-radius: var(--radius-md);
+      background: var(--color-fill);
+
+      &:has(input:checked) {
+        box-shadow: inset 0 0 0 2px var(--color-success-text);
+      }
+
+      &:focus-within:has(input[type="text"]:focus-visible) {
+        outline: var(--focus-ring-width) solid var(--color-focus);
+        outline-offset: 1px;
+      }
+
+      & > .quiz-input {
+        padding-inline: var(--space-1);
+        background: transparent;
+        outline: none;
+      }
+    }
+
+    & .quiz-option-letter {
+      position: absolute;
+      inset: 0 auto 0 0;
+      display: grid;
+      place-items: center;
+      width: var(--tap-target);
+      font-family: inherit;
+      font-size: var(--text-sm);
+      pointer-events: none;
+
+      .quiz-option:has(input:checked) > & {
+        display: none;
+      }
+    }
+
+    & .quiz-option-mark {
+      width: var(--space-6);
+      height: var(--space-6);
+      background: var(--color-surface);
+
+      input:checked + & {
+        background: var(--color-success-text);
+      }
+    }
+
+    & .quiz-option-add {
+      padding-inline: var(--space-3);
+      background: transparent;
+      box-shadow: none;
+      color: var(--color-accent-text);
+      font-size: var(--text-md);
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-fill);
+        }
+      }
+    }
+
+    & .quiz-option-remove {
+      color: var(--color-text-secondary);
+
+      @media (hover: hover) and (not (any-pointer: coarse)) {
+        .quiz-option:not(:hover, :focus-within) > & {
+          opacity: 0;
+        }
+      }
+
+      &:disabled {
+        display: none;
+      }
+    }
+  }
+
+  .quiz-desk-form-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--quiz-desk-pad) var(--quiz-desk-pad);
+
+    & > .quiz-missing {
+      flex: 1 1 12rem;
+      margin: 0;
+
+      &:empty {
+        flex: none;
+      }
+    }
+  }
+
+  .quiz-desk-foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .quiz-desk-empty {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-md);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .quiz-desk-next {
+    gap: var(--space-2);
+    min-width: 11rem;
+  }
+
+  .quiz-desk-keys {
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+
+    &[hidden] {
+      display: none;
+    }
+
+    @media (not (any-pointer: fine)) {
+      display: none;
+    }
+  }
+
+  .quiz-desk-form-body {
+    /* The values a special round gives: the name and its stepper on one line, as the rows are. */
+    & .quiz-group:has(> .quiz-stepper) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 var(--space-3);
+
+      & > :not(.quiz-label, .quiz-stepper) {
+        grid-column: 1 / -1;
+      }
+
+      & > .quiz-label {
+        font-size: var(--text-md);
+        font-weight: var(--weight-regular);
+      }
+    }
+
+    /* The switches of how a round is played: the sentence and what it means are one thing. */
+    & .quiz-group:has(> .quiz-switch) {
+      gap: 0;
+
+      & > .quiz-hint {
+        padding-inline-start: calc(var(--space-6) + var(--space-3));
+      }
+    }
+
+    & .quiz-switch {
+      @media (not (any-pointer: coarse)) {
+        min-height: var(--space-8);
+      }
+    }
+
+    & .quiz-fixed-line {
+      min-height: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    /* Said by the legend already, and at the limit by "Add option". */
+    & .quiz-group:has(> .quiz-options) > .quiz-hint {
+      display: none;
+    }
+  }
+
+  /* || Components: the start of an empty quiz */
+  .quiz-desk-start {
+    grid-template-rows: minmax(0, 1fr);
+
+    & > .quiz-desk-form-body {
+      justify-items: center;
+      align-content: safe center;
+      gap: var(--space-4);
+      padding: var(--space-8);
+      text-align: center;
+    }
+  }
+
+  .quiz-start-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .quiz-start-kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    width: min(100%, 44rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    /* The usual start is as wide as the two columns of the others. */
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .quiz-start-kind {
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-4);
+    text-align: start;
+    white-space: normal;
+
+    & > svg {
+      flex: none;
+    }
+  }
+
+  .quiz-start-words {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .quiz-start-name {
+    font-weight: var(--weight-bold);
+  }
+
+  .quiz-start-text {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+  }
+}

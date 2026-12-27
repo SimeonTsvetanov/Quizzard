@@ -54,6 +54,21 @@
     }
   }
 
+  /* || Components: header title (context.slots.headerTitle: what is open in the tool, in the place of the tool's name) */
+  /* It takes the room that is left and shortens its own words; the logo keeps its own room beside it. */
+  .header-title {
+    flex: 1 1 0;
+    min-width: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .header-tool:has(~ .header-title:not(:empty)) {
+    display: none;
+  }
+
   /* || Components: header actions */
   .header-actions {
     display: flex;
@@ -83,6 +98,11 @@
     :root[data-tool] & [data-action="share"] {
       display: none;
     }
+
+    /* Beside a workspace (layout.css) the header is the workspace's own bar: the theme stays in Settings. */
+    :root:has(.outlet [data-workspace]) & [data-theme-toggle] {
+      display: none;
+    }
   }
 
   /* || Components: header slot (context.slots.headerActions, only while a mini-app is mounted) */
@@ -110,6 +130,11 @@
 
     &:empty {
       display: none;
+    }
+
+    /* A workspace has room for all of its bar's buttons: nothing scrolls, and Play's stars may leave the box. */
+    :root:has(.outlet [data-workspace]) & {
+      overflow: visible;
     }
   }
 

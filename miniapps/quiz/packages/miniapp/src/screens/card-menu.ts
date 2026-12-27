@@ -23,6 +23,8 @@ export interface QuestionMenuOptions {
   readonly remove: () => void;
   readonly preview: () => void;
   readonly playFrom: () => void;
+  /** The button pressed: on a wide window the list opens beside it (dom/sheet.ts). */
+  readonly anchor?: HTMLElement;
 }
 
 /** What a round's list can do. */
@@ -30,10 +32,21 @@ export interface RoundMenuOptions {
   readonly quiz: Quiz;
   readonly round: Round;
   readonly index: number;
+  /** The row has no buttons of its own: the list carries them. */
+  readonly isCompact: boolean;
   readonly move: (to: number) => void;
+  readonly duplicate: () => void;
+  readonly remove: () => void;
   /** `null` for a round without questions: there is nothing to show or play. */
   readonly preview: (() => void) | null;
   readonly playFrom: (() => void) | null;
+  /** The button pressed: on a wide window the list opens beside it (dom/sheet.ts). */
+  readonly anchor?: HTMLElement;
+}
+
+/** The sheet's anchor, when the list was opened from a row's button. */
+function beside({ anchor }: { readonly anchor?: HTMLElement }): { readonly anchor?: HTMLElement } {
+  return anchor === undefined ? {} : { anchor };
 }
 
 /** A line's action that closes the sheet when done. */
@@ -41,6 +54,15 @@ const run = (action: () => void) => (): undefined => {
   action();
   return undefined;
 };
+
+/** "Move up" and "Move down", for a row without those buttons. */
+function steps(app: App, index: number, last: number, move: (to: number) => void): SheetItem[] {
+  const { t } = app;
+  return [
+    { label: t("menu.up"), icon: "up", hook: "data-move-up", isOff: index === 0, run: run(() => { move(index - 1); }) },
+    { label: t("menu.down"), icon: "down", hook: "data-move-down", isOff: index === last, run: run(() => { move(index + 1); }) },
+  ];
+}
 
 /** "To the top" and "To the bottom", each only where it changes something. */
 function ends(app: App, index: number, last: number, move: (to: number) => void): SheetItem[] {
@@ -87,13 +109,9 @@ export function openQuestionMenu(app: App, options: QuestionMenuOptions): void {
   const isFixed = shapeOf(round, app.env.registries) !== undefined;
   const canRemove = canRemoveQuestion(round, app.env.registries);
   const canMove = canReorder(round, app.env.registries);
-  if (options.isCompact && canMove) {
-    items.push(
-      { label: t("menu.up"), icon: "up", hook: "data-move-up", isOff: index === 0, run: run(() => { options.move(index - 1); }) },
-      { label: t("menu.down"), icon: "down", hook: "data-move-down", isOff: index === last, run: run(() => { options.move(index + 1); }) });
-  }
+  if (options.isCompact && canMove) items.push(...steps(app, index, last, options.move));
   if (canMove) items.push(...ends(app, index, last, options.move));
-  const sheet = openSheet({ host: app.host, title: questionName(app, options.question, n), items: [], closeLabel: t("menu.close") });
+  const sheet = openSheet({ host: app.host, title: questionName(app, options.question, n), items: [], closeLabel: t("menu.close"), ...beside(options) });
   if (quiz.rounds.length > 1 && canRemove) {
     items.push({
       label: t("menu.toRound"), icon: "round", hook: "data-move-round-menu",
@@ -122,14 +140,22 @@ export function openRoundMenu(app: App, options: RoundMenuOptions): void {
   const previewItem: SheetItem = { label: t("menu.previewRound"), icon: "eye", hook: "data-preview", isOff: preview === null, run: run(() => { preview?.(); }) };
   // The tiebreak is only previewed: it is never played from, and it stays last.
   if (isApart(round, app.env.registries.rounds)) {
-    openSheet({ host: app.host, title: t("tiebreak.section"), items: [previewItem], closeLabel: t("menu.close") });
+    const remove: SheetItem[] = options.isCompact ? [{ label: t("tiebreak.remove"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) }] : [];
+    openSheet({ host: app.host, title: t("tiebreak.section"), items: [previewItem, ...remove], closeLabel: t("menu.close"), ...beside(options) });
     return;
   }
+  // The last played round is the bottom: the tiebreak stays after it.
+  const last = quiz.rounds.filter((one) => !isApart(one, app.env.registries.rounds)).length - 1;
+  const edits: SheetItem[] = options.isCompact ? [
+    { label: t("menu.duplicate"), icon: "copy", hook: "data-duplicate", run: run(options.duplicate) },
+    { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) },
+  ] : [];
   const items: SheetItem[] = [
     previewItem,
     { label: t("menu.playRound"), icon: "play", hook: "data-play-from", isOff: playFrom === null, run: run(() => { playFrom?.(); }) },
-    // The last played round is the bottom: the tiebreak stays after it.
-    ...ends(app, index, quiz.rounds.filter((one) => !isApart(one, app.env.registries.rounds)).length - 1, options.move),
+    ...(options.isCompact ? steps(app, index, last, options.move) : []),
+    ...ends(app, index, last, options.move),
+    ...edits,
   ];
-  openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: shownRoundName(app, quiz, round) }), items, closeLabel: t("menu.close") });
+  openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: shownRoundName(app, quiz, round) }), items, closeLabel: t("menu.close"), ...beside(options) });
 }

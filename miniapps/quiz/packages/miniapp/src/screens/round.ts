@@ -11,17 +11,16 @@ import { icon } from "../dom/icons.ts";
 import { aiButton } from "./ai-door.ts";
 import { nameField } from "../dom/name-field.ts";
 import { type ListMode, readListMode, writeListMode } from "../storage/view-prefs.ts";
-import { openMore } from "./card-actions.ts";
 import { addButton, backLink, emptyState, isWide, roundSummary, syncCounts, up } from "./common.ts";
 import { questionCard, questionRow } from "./question-card.ts";
 import { findField } from "./question-find.ts";
 import { QUESTION_ATTRIBUTE, edit, moveTo } from "./question-moves.ts";
 import { makeSortable } from "./reorder.ts";
-import { copyRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
+import { liveRound } from "./round-moves.ts";
 import { fallbackRoundName, shownRoundName } from "./round-name.ts";
 import { roundSettings } from "./round-settings.ts";
+import { roundMore } from "./row-menu.ts";
 import { taskPanel } from "./round-task.ts";
-import { tiebreakMore } from "./tiebreak-card.ts";
 
 /** Adds a question with the round's defaults and opens it in the editor (its kind chips come first there). */
 export function newQuestion(app: App, roundId: string, mode: "push" | "replace" = "push"): void {
@@ -50,8 +49,7 @@ function questionList(app: App, quiz: Quiz, round: Round, mode: ListMode): HTMLE
   if (round.questions.length === 0) return emptyState({ icon: null, title: t("round.emptyTitle"), text: t("round.emptyText") });
   const draw = mode === "list" ? questionRow : questionCard;
   const list = h("ol", { class: mode === "list" ? "quiz-qrows" : "quiz-questions", "data-question-list": mode }, ...round.questions.map((question, index) => draw(app, { quiz, round, question, index })));
-  // A filtered list is not reordered (question-find.ts): a drag over hidden questions lands where nobody sees.
-  if (canReorder(round, app.env.registries)) makeSortable({ list, attribute: QUESTION_ATTRIBUTE, onMove: (id, to) => { if (!list.hasAttribute("data-filtered")) moveTo(app, id, to); } });
+  if (canReorder(round, app.env.registries)) makeSortable({ list, attribute: QUESTION_ATTRIBUTE, onMove: (id, to) => { moveTo(app, id, to); } });
   const find = findField(app, round, list);
   return find ? h("div", { class: "quiz-questions-found" }, find, list) : list;
 }
@@ -101,31 +99,11 @@ function viewToggle(app: App, mode: ListMode): HTMLElement {
   return h("div", { class: "quiz-segments", role: "group", "aria-label": t("round.view.label") }, button("cards", "cards"), button("list", "list"));
 }
 
-/**
- * The round's own buttons in its header: duplicate, delete and "More" (preview, play from here, to the top or bottom).
- * The tiebreak: Remove and More (preview) only.
- */
+/** The round's own buttons in its header: the eye that shows its questions, and "⋯" with everything else. */
 function headActions(app: App, quiz: Quiz, round: Round): HTMLElement {
   const { t } = app;
-  const isTiebreak = isApart(round, app.env.registries.rounds);
-  const name = shownRoundName(app, quiz, round);
-  const copy = iconButton("copy", t("round.duplicateNamed", { name }), { "data-round-action": "duplicate" });
-  copy.addEventListener("click", () => { copyRound(app, round.id); });
-  const trash = iconButton("trash", isTiebreak ? t("tiebreak.remove") : t("round.deleteNamed", { name }), { class: "quiz-danger", "data-round-action": "delete" });
-  trash.addEventListener("click", () => { void removeRound(app, round.id); });
-  const more = iconButton("more", isTiebreak ? t("tiebreak.more") : t("round.more", { name }), { "data-round-action": "more", "aria-haspopup": "dialog" });
-  more.addEventListener("click", () => {
-    if (isTiebreak) {
-      tiebreakMore(app, round.id);
-      return;
-    }
-    openMore(app, ({ openRoundMenu }) => {
-      const now = liveRound(app, round.id);
-      if (!now) return;
-      const hasQuestions = now.round.questions.length > 0;
-      openRoundMenu(app, { ...now, move: (to) => { moveRoundTo(app, round.id, to, "[data-drag]"); }, preview: hasQuestions ? () => { previewRound(app, now.round); } : null, playFrom: hasQuestions ? () => { playFromRound(app, round.id); } : null });
-    });
-  });
+  const more = iconButton("more", isApart(round, app.env.registries.rounds) ? t("tiebreak.more") : t("round.more", { name: shownRoundName(app, quiz, round) }), { "data-round-action": "more", "aria-haspopup": "dialog" });
+  more.addEventListener("click", () => { roundMore(app, round.id, more); });
   // The questions are blurred until the host asks to see them: the players may be watching this screen (Moni 2026-11-26).
   const peek = iconButton("eye", t("round.showQuestions"), { "data-round-action": "peek", "aria-pressed": String(app.view.showsQuestions) });
   peek.addEventListener("click", () => {
@@ -133,7 +111,7 @@ function headActions(app: App, quiz: Quiz, round: Round): HTMLElement {
     peek.setAttribute("aria-pressed", String(app.view.showsQuestions));
     peek.closest("[data-round]")?.toggleAttribute("data-questions-hidden", !app.view.showsQuestions);
   });
-  return h("div", { class: "quiz-round-tools" }, peek, ...(isTiebreak ? [] : [copy]), trash, more);
+  return h("div", { class: "quiz-round-tools" }, peek, more);
 }
 
 /** "2 not finished": a way to the first unfinished question of the round; nothing when all are finished. */

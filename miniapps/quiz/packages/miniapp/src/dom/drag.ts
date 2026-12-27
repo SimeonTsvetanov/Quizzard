@@ -3,7 +3,7 @@
 // follows the pointer; when the pointer is over another item the dragged one takes that place in the
 // list at once and the others slide (dom/flip.ts), in one column or in a grid. Letting go keeps the
 // order and reports it; Escape or a cancelled touch puts the item back. Near the top or bottom of the
-// window the page scrolls. The keyboard's way stays the "Move up" and "Move down" buttons.
+// window the page scrolls (the list's own column in the workspace). The keyboard's way stays the "Move up" and "Move down" buttons.
 import { recordPlaces, slideFrom } from "./flip.ts";
 
 /** Inputs of {@link startDrag}. */
@@ -59,20 +59,31 @@ function takePlaceOf(list: HTMLElement, item: HTMLElement, over: HTMLElement): v
   for (const other of items.slice(to, from)) list.insertBefore(other, after);
 }
 
-/** How far the page scrolls in one frame for a pointer at this height: more the nearer the edge, nothing in between. */
-function edgeSpeed(y: number): number {
-  const fromBottom = window.innerHeight - y;
-  if (y < EDGE_PX) return -SCROLL_STEP_PX * (1 - Math.max(0, y) / EDGE_PX);
+/** What scrolls under a drag: the list's own scroller (`data-scroller`: a column of the workspace), else the page. */
+interface Scroller {
+  readonly scrollBy: (x: number, y: number) => void;
+  readonly edges: () => { readonly top: number; readonly bottom: number };
+}
+
+function scrollerOf(list: HTMLElement): Scroller {
+  const own = list.closest<HTMLElement>("[data-scroller]");
+  return own ? { scrollBy: (x, y) => { own.scrollBy(x, y); }, edges: () => own.getBoundingClientRect() } : { scrollBy: (x, y) => { window.scrollBy(x, y); }, edges: () => ({ top: 0, bottom: window.innerHeight }) };
+}
+
+/** How far it scrolls in one frame for a pointer at this height: more the nearer the edge, nothing in between. */
+function edgeSpeed(y: number, { top, bottom }: { readonly top: number; readonly bottom: number }): number {
+  const fromBottom = bottom - y;
+  if (y - top < EDGE_PX) return -SCROLL_STEP_PX * (1 - Math.max(0, y - top) / EDGE_PX);
   return fromBottom < EDGE_PX ? SCROLL_STEP_PX * (1 - Math.max(0, fromBottom) / EDGE_PX) : 0;
 }
 
-/** Scrolls the page while the pointer rests near the top or bottom edge; returns how to stop. */
-function edgeScroll(pointer: { y: number }, onScroll: () => void): () => void {
+/** Scrolls while the pointer rests near the top or bottom edge; returns how to stop. */
+function edgeScroll(scroller: Scroller, pointer: { y: number }, onScroll: () => void): () => void {
   let frame = 0;
   const tick = (): void => {
-    const by = edgeSpeed(pointer.y);
+    const by = edgeSpeed(pointer.y, scroller.edges());
     if (Math.abs(by) >= 1) {
-      window.scrollBy(0, by);
+      scroller.scrollBy(0, by);
       onScroll();
     }
     frame = requestAnimationFrame(tick);
@@ -109,7 +120,7 @@ export function startDrag({ event, handle, item, list, attribute, onDrop }: Drag
     slideFrom(list, attribute, before);
     follow();
   };
-  const stopScroll = edgeScroll(pointer, () => { reorder(); follow(); });
+  const stopScroll = edgeScroll(scrollerOf(list), pointer, () => { reorder(); follow(); });
   const finish = (isKept: boolean): void => {
     controller.abort();
     stopScroll();

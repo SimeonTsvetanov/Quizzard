@@ -67,11 +67,12 @@ let doc: EventTarget;
 let scheme: EventTarget;
 let storage: ReturnType<typeof memoryStorage>;
 const headerActions = { prepend: vi.fn() };
+const headerStart = { append: vi.fn() };
 const navigation: Navigation = { home: vi.fn(), back: vi.fn(), open: vi.fn() };
 
 function mount(languages?: readonly Lang[]) {
-  // because the context only calls prepend() on the header group
-  return createMiniAppContext({ entry: entry(languages), query: new URLSearchParams("n=1"), navigation, setTitle: vi.fn(), headerActions: headerActions as unknown as HTMLElement });
+  // because the context only calls prepend() on the header group and append() on the header's start
+  return createMiniAppContext({ entry: entry(languages), query: new URLSearchParams("n=1"), navigation, setTitle: vi.fn(), headerActions: headerActions as unknown as HTMLElement, headerStart: headerStart as unknown as HTMLElement });
 }
 
 beforeEach(() => {
@@ -162,6 +163,18 @@ describe("release", () => {
     mounted.release();
     expect(slot.children).toEqual([]);
     expect(slot.isRemoved).toBe(true);
+  });
+
+  it("puts the title slot beside the logo only when the mini-app asks for it, and removes it with the mount", () => {
+    headerStart.append.mockClear();
+    const mounted = mount();
+    expect(headerStart.append).not.toHaveBeenCalled();
+    const title = mounted.context.slots.headerTitle as unknown as { props: Record<string, string>; isRemoved: boolean };
+    expect(headerStart.append).toHaveBeenCalledWith(title);
+    expect(title.props["data-header-slot"]).toBe("probe");
+    expect(mounted.context.slots.headerTitle).toBe(title);
+    mounted.release();
+    expect(title.isRemoved).toBe(true);
   });
 });
 

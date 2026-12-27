@@ -1,6 +1,6 @@
 // The quiz (SPEC §4 screen 2): a header card with its name, totals and actions, and its rounds as
-// stacked cards — each with its number, name, counts, one dot per question in the kind's colour and
-// the row of actions every card has. On a wide screen the open round sits next to the list
+// stacked cards — each with its number, name, counts, one dot per question in the kind's colour,
+// a handle and a "⋯". On a wide screen the open round sits next to the list
 // (round.ts) and choosing another round changes no page.
 import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, canPlay, missingTiebreak, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
 import { MUST_READ_ATTRIBUTE } from "../app/must-read.ts";
@@ -10,7 +10,7 @@ import { adjustedNote } from "./adjusted-note.ts";
 import { aiButton } from "./ai-door.ts";
 import { nameField } from "../dom/name-field.ts";
 import { wholeMinutes } from "../format.ts";
-import { actionRow, openMore } from "./card-actions.ts";
+import { actionRow } from "./card-actions.ts";
 import { addButton, backLink, emptyState, isWide, roundSummary, toLibrary } from "./common.ts";
 import { stackOf } from "./library.ts";
 import { quizActions } from "./quiz-actions.ts";
@@ -19,7 +19,8 @@ import { makeSortable } from "./reorder.ts";
 import { roundPane } from "./round.ts";
 import { roundMarks } from "./round-marks.ts";
 import { shownRoundName } from "./round-name.ts";
-import { ROUND_ATTRIBUTE, copyRound, enterRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
+import { ROUND_ATTRIBUTE, enterRound, moveRoundTo } from "./round-moves.ts";
+import { roundMore } from "./row-menu.ts";
 import { tiebreakSection } from "./tiebreak-card.ts";
 import { tipBubble } from "./tips.ts";
 import { wantedLine } from "./wanted-lines.ts";
@@ -72,29 +73,17 @@ function quizHead(app: App, quiz: Quiz, hasRound: boolean): HTMLElement {
   return head;
 }
 
-/** The card's actions: the same row as a question card's; `last` = the last played round's index (the tiebreak is not moved). */
-function roundActions(app: App, quiz: Quiz, round: Round, index: number, last: number): HTMLElement {
-  const { t } = app;
+/** The card's actions: the handle and "⋯", as on a question's card. */
+function roundActions(app: App, quiz: Quiz, round: Round): HTMLElement {
   const name = shownRoundName(app, quiz, round);
   return actionRow({
-    labels: { group: t("round.actions", { name }), drag: t("round.drag", { name }), up: t("round.moveUp", { name }), down: t("round.moveDown", { name }), duplicate: t("round.duplicateNamed", { name }), remove: t("round.deleteNamed", { name }), more: t("round.more", { name }) },
-    index,
-    last,
-    onMove: (to, focus) => { moveRoundTo(app, round.id, to, `[data-move="${focus}"]`); },
-    onDuplicate: () => { copyRound(app, round.id); },
-    onRemove: () => { void removeRound(app, round.id); },
-    onMore: () => {
-      openMore(app, ({ openRoundMenu }) => {
-        const now = liveRound(app, round.id);
-        if (!now) return;
-        const hasQuestions = now.round.questions.length > 0;
-        openRoundMenu(app, { ...now, move: (to) => { moveRoundTo(app, round.id, to); }, preview: hasQuestions ? () => { previewRound(app, now.round); } : null, playFrom: hasQuestions ? () => { playFromRound(app, round.id); } : null });
-      });
-    },
+    labels: { group: app.t("round.actions", { name }), drag: app.t("round.drag", { name }), more: app.t("round.more", { name }) },
+    canReorder: true,
+    onMore: (button) => { roundMore(app, round.id, button); },
   });
 }
 
-function roundCard(app: App, quiz: Quiz, round: Round, index: number, last: number, openId: string | undefined): HTMLElement {
+function roundCard(app: App, quiz: Quiz, round: Round, index: number, openId: string | undefined): HTMLElement {
   const { t } = app;
   const n = index + 1;
   const meta = h("span", { class: "quiz-card-meta", "data-round-card-meta": "" }, roundSummary(app, round));
@@ -106,7 +95,7 @@ function roundCard(app: App, quiz: Quiz, round: Round, index: number, last: numb
       meta,
       roundMarks(app, round)));
   open.addEventListener("click", () => { enterRound(app, round.id); });
-  return h("li", { class: "quiz-round-card", [ROUND_ATTRIBUTE]: round.id, "data-stack": String(stackOf(round.questions.length)) }, open, roundActions(app, quiz, round, index, last));
+  return h("li", { class: "quiz-round-card", [ROUND_ATTRIBUTE]: round.id, "data-stack": String(stackOf(round.questions.length)) }, open, roundActions(app, quiz, round));
 }
 
 /** "Add round", or at the limit a note that says why there is no button. */
@@ -166,7 +155,7 @@ function roundsPane(app: App, quiz: Quiz, openId: string | undefined): HTMLEleme
     return pane;
   }
   // The tiebreak is always last (core normalizeTiebreak): a played round's index in this list is its index in the quiz.
-  const list = h("ol", { class: "quiz-rounds" }, ...played.map((round, index) => roundCard(app, quiz, round, index, played.length - 1, openId)));
+  const list = h("ol", { class: "quiz-rounds" }, ...played.map((round, index) => roundCard(app, quiz, round, index, openId)));
   makeSortable({ list, attribute: ROUND_ATTRIBUTE, onMove: (id, to) => { moveRoundTo(app, id, to); } });
   const ready = readyTip(app, quiz, played[0]);
   pane.append(...(ready ? [ready] : []), h("h3", { class: "quiz-section" }, t("quiz.rounds")), list, addRoundControl(app), aiTools(app, quiz), ...(tiebreak ? [tiebreak] : []));

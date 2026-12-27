@@ -402,7 +402,7 @@
   }
 
   .quiz-round-tools [aria-pressed="true"] {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+    background: var(--color-accent-tint);
+    color: var(--color-accent-text);
   }
 }

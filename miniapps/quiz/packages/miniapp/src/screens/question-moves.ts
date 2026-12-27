@@ -5,7 +5,7 @@
 import { MAX_QUESTIONS_PER_ROUND, type Question, type Quiz, type Round, deleteQuestion, duplicateQuestion, findQuestion, findRound, moveQuestion } from "@simeonts/quizzard-quiz-core";
 import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
-import { drawSliding, offerUndo, withQuestion } from "./common.ts";
+import { drawSliding, isOnDesk, offerUndo, withQuestion } from "./common.ts";
 import { playQuiz } from "./launch.ts";
 import { withUndoTip } from "./tips.ts";
 
@@ -66,9 +66,12 @@ export function moveToRound(app: App, questionId: string, roundId: string): bool
     return false;
   }
   const { round, index } = now;
-  const isEditor = app.route.screen === "editor";
-  app.draw(isEditor ? "[data-move-round]" : focusAfter(round, index));
-  offerUndo(app, t("question.moved", { n: index + 1, round: target.name }), (quiz) => moveQuestion(quiz, questionId, round.id, index), () => { app.draw(isEditor ? "[data-move-round]" : `[data-focus="question:${questionId}"]`); });
+  // The editor of the phone's steps keeps its round picker; a list goes on with what is left, the outline with the moved row.
+  const isEditor = app.route.screen === "editor" && !isOnDesk(app);
+  const row = `[data-focus="question:${questionId}"]`;
+  const left = isOnDesk(app) ? row : focusAfter(round, index);
+  app.draw(isEditor ? "[data-move-round]" : left);
+  offerUndo(app, t("question.moved", { n: index + 1, round: target.name }), (quiz) => moveQuestion(quiz, questionId, round.id, index), () => { app.draw(isEditor ? "[data-move-round]" : row); });
   return true;
 }
 
@@ -101,7 +104,9 @@ export function remove(app: App, questionId: string, after: (focus: string) => v
   const { round, question, index } = now;
   after(focusAfter(round, index));
   offerUndo(app, withUndoTip(app, app.t("question.deleted", { n: index + 1 })), (quiz) => withQuestion(quiz, round.id, question, index), () => {
-    if (app.route.screen === "round" || app.route.screen === "quiz") app.draw(`[data-focus="question:${question.id}"]`);
+    const row = `[data-focus="question:${question.id}"]`;
+    if (isOnDesk(app)) enterQuestion(app, question.id, "replace", row);
+    else if (app.route.screen === "round" || app.route.screen === "quiz") app.draw(row);
   });
 }
 

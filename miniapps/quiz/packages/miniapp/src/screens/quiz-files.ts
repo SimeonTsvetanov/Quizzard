@@ -11,9 +11,9 @@ import { h } from "../dom/h.ts";
 import { canShareFile } from "../dom/share-file.ts";
 import { bytesText } from "../format.ts";
 
-/** Whether the quiz screen is still the one on show (a slow export may outlive it). */
+/** Whether the quiz's own tools are still on show (a slow export may outlive them); in the workspace they always are. */
 function isOnQuiz(app: App): boolean {
-  return !app.signal.aborted && (app.route.screen === "quiz" || app.route.screen === "round");
+  return !app.signal.aborted && (app.view.workspace !== null || app.route.screen === "quiz" || app.route.screen === "round");
 }
 
 /**

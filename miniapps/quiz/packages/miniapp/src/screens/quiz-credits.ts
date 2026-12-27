@@ -9,6 +9,15 @@ import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { openSheet } from "../dom/sheet.ts";
 
+/**
+ * Opens the list of the credits of a quiz's files.
+ * @param app - the mounted creator, with the quiz open
+ * @param quiz - the open quiz
+ */
+export function openQuizCredits(app: App, quiz: Quiz): void {
+  openCredits(app, creditsOf(quiz, app.current?.media ?? []));
+}
+
 function openCredits(app: App, credits: readonly MediaCredit[]): void {
   const { title, hint } = CREDITS_WORDS[app.lang];
   openSheet({ host: app.host, title, text: hint, items: [], body: creditsList(credits, app.lang, "quiz-sheet-list quiz-credits"), closeLabel: app.t("menu.close") });

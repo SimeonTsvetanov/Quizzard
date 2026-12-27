@@ -1,5 +1,6 @@
 import type { Messages } from "./en.ts";
 import { deAi } from "./de-ai.ts";
+import { deDesk } from "./de-desk.ts";
 import { deEdit } from "./de-edit.ts";
 import { deFiles } from "./de-files.ts";
 import { deMore } from "./de-more.ts";
@@ -201,4 +202,5 @@ export const de: Messages = {
   ...deMore,
   ...deSpecial,
   ...deTips,
+  ...deDesk,
 };

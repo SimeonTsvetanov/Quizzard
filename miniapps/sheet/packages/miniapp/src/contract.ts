@@ -123,8 +123,12 @@ export interface MiniAppContext {
     passMove?(show: () => void): void;
   };
   readonly navigation: { home(): void; open(id: string): void };
-  /** Shell-owned elements the mini-app may render into, e.g. its header buttons. */
-  readonly slots: { readonly headerActions: HTMLElement };
+  /**
+   * Shell-owned elements the mini-app may render into: its header buttons, and what is open in it (`headerTitle`), which
+   * stands beside the host's logo in the place of the tool's name for as long as it holds something. Optional: a host
+   * without that place leaves it out.
+   */
+  readonly slots: { readonly headerActions: HTMLElement; readonly headerTitle?: HTMLElement };
   readonly storage: {
     readonly area: StorageArea;
     /** Small preferences inside the mini-app's area; keys are relative to its prefix. */

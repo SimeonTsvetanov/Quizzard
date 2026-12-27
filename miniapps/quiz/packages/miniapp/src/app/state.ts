@@ -12,6 +12,17 @@ import type { UiRegistries } from "../ui-registry.ts";
 import type { Exported } from "./entry-keep.ts";
 import type { Navigator, Route } from "./routes.ts";
 
+/** The workspace on show (screens/workspace/): it brings its panes up to date itself instead of being drawn anew. */
+export interface WorkspaceView {
+  /** How many of the tool's history entries lay below the one it was last drawn in. */
+  readonly depth: number;
+  /**
+   * Brings the panes up to date with the route and the quiz, then focuses `focus`.
+   * @returns `false` when it cannot show them (another screen, quiz or language, a narrower window): the screen is drawn anew
+   */
+  redraw(focus?: string): boolean;
+}
+
 /** What survives a redraw of the screen but is not part of the quiz. */
 export interface ViewState {
   /** The round the wide layout shows next to the rounds list while the route names none. */
@@ -47,8 +58,10 @@ export interface ViewState {
   stickyPart: "kind" | "answer";
   /** A new question that started as another kind or answer type than text and open answer: its editor says so (audit 2026-12-11, B-08). */
   startedLike: string | null;
-  /** What is typed in "Find a question" and the round it is for (screens/question-find.ts). */
+  /** What is typed in "Find a question" and what it searches: a round, or in the workspace the quiz (screens/question-find.ts). */
   found: { readonly round: string; readonly text: string } | null;
+  /** The outline's texts are hidden (the workspace's eye): shown until it is pressed, kept while the page lives. */
+  hidesOutline: boolean;
   /** The quiz's "Quiz file and more" is open. */
   isMoreOpen: boolean;
   /** The field the next screen focuses is selected whole (a new round's name: typing replaces it). */
@@ -59,6 +72,10 @@ export interface ViewState {
   guided: GuidedQuestion | null;
   /** The quiz whose guided first question was just done: its page says once that it is ready to play (screens/quiz.ts). */
   handOver: string | null;
+  /** The workspace on show; `null` on every other screen and in a narrow window. */
+  workspace: WorkspaceView | null;
+  /** The workspace was on show and the window became narrower: the steps above the screen on show are still to be laid under it. */
+  isLeavingDesk: boolean;
   /** The browser was asked to keep this site's storage (once, with the first media file). */
   hasAskedToKeep: boolean;
   /** "Use Quizmage's music" is downloading (screens/quiz-pack.ts): kept here, so a redraw shows its progress and Cancel. */

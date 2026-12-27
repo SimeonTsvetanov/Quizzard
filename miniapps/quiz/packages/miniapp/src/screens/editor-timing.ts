@@ -8,7 +8,7 @@ import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { slideLabels } from "../format.ts";
 import { pointsText } from "../render/slide.ts";
-import { minutesField, minutesNumber, pointsFields, secondsField } from "./value-fields.ts";
+import { type PointsFields, minutesField, minutesNumber, pointsFields, secondsField } from "./value-fields.ts";
 
 /** The line under a value: "from the round", or the way back to the round's value. */
 interface Origin {
@@ -31,13 +31,41 @@ function origin(app: App, hook: string, onReset: () => void): Origin {
   };
 }
 
+/** One of the two values: its fields, its limits' line, and "from the round" or the way back to it. */
+interface TimedValue {
+  readonly note: HTMLElement;
+  readonly origin: HTMLElement;
+}
+
+/** The points of a question whose round decides them: said, not asked. */
+interface FixedPoints {
+  /** The value, or `null` in a tiebreak, which plays for none. */
+  readonly value: string | null;
+  readonly why: string;
+}
+
+/** A question's time and points, for whoever places them (the phone's form, the workspace's rows). */
+export interface QuestionTiming {
+  readonly time: TimedValue & { readonly element: HTMLElement };
+  readonly points: (TimedValue & { readonly fields: PointsFields }) | FixedPoints;
+}
+
+/** Why the round gives the points, when it does: a tiebreak has none (TIEBREAK-PLAN §2), a special round's come from its rule (SPEC §10). */
+function fixedPoints(app: App, round: Round, question: Question): FixedPoints | null {
+  const { t } = app;
+  if (isApart(round, app.env.registries.rounds)) return { value: null, why: t("tiebreak.points") };
+  const rule = shapeOf(round, app.env.registries) ? roundKindUis.get(round.kind)?.points : undefined;
+  return rule === undefined ? null : { value: slideLabels(t, app.lang).points(effectivePoints(round, question).value), why: t(rule) };
+}
+
 /**
- * Draws the time and points of a question.
+ * Builds the time and points of a question.
  * @param app - the mounted creator
  * @param questionId - the question being edited
  * @param onChange - called after every change, to redraw the live preview
+ * @returns `null` for a question that is gone
  */
-export function timingFields(app: App, questionId: string, onChange: () => void): HTMLElement {
+export function questionTiming(app: App, questionId: string, onChange: () => void): QuestionTiming | null {
   const { t } = app;
   const labels = slideLabels(t, app.lang);
   const place = (): { quiz: Quiz; round: Round; question: Question } | undefined => {
@@ -46,7 +74,7 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
     return quiz && found ? { quiz, round: found.round, question: found.question } : undefined;
   };
   const start = place();
-  if (!start) return h("div");
+  if (!start) return null;
   const edit = (change: (quiz: Quiz) => Quiz): void => {
     const now = place();
     if (now && app.change(change(now.quiz))) onChange();
@@ -74,18 +102,26 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
     pointsOrigin.show(now.question.points !== undefined, pointsText(now.round.defaults.points, labels));
   }
   sync();
-  const timeGroup = h("div", { class: "quiz-group", "data-timing": "time" }, h("span", { class: "quiz-label" }, t("timing.time")), time.element, time.note, timeOrigin.element);
-  // A tiebreak question plays for no points (TIEBREAK-PLAN §2): said, no value.
-  if (isApart(start.round, app.env.registries.rounds)) {
-    return h("div", { class: "quiz-timing" }, timeGroup, h("div", { class: "quiz-group", "data-timing": "points", "data-fixed": "" }, h("span", { class: "quiz-label" }, t("timing.points")), h("p", { class: "quiz-hint" }, t("tiebreak.points"))));
-  }
-  // A special round's points come from its rule (SPEC §10): said, not asked.
-  const rule = shapeOf(start.round, app.env.registries) ? roundKindUis.get(start.round.kind)?.points : undefined;
-  if (rule !== undefined) {
-    const value = labels.points(effectivePoints(start.round, start.question).value);
-    return h("div", { class: "quiz-timing" }, timeGroup, h("div", { class: "quiz-group", "data-timing": "points", "data-fixed": "" }, h("span", { class: "quiz-label" }, t("timing.points")), h("p", { class: "quiz-fixed-value" }, value), h("p", { class: "quiz-hint" }, t(rule))));
-  }
-  return h("div", { class: "quiz-timing" },
-    timeGroup,
-    h("div", { class: "quiz-group", "data-timing": "points" }, h("span", { class: "quiz-label" }, t("timing.points")), points.element, points.note, pointsOrigin.element, h("p", { class: "quiz-hint" }, t("points.hint"))));
+  return {
+    time: { element: time.element, note: time.note, origin: timeOrigin.element },
+    points: fixedPoints(app, start.round, start.question) ?? { fields: points, note: points.note, origin: pointsOrigin.element },
+  };
+}
+
+/**
+ * Draws the time and points of a question side by side, for the phone's form.
+ * @param app - the mounted creator
+ * @param questionId - the question being edited
+ * @param onChange - called after every change, to redraw the live preview
+ */
+export function timingFields(app: App, questionId: string, onChange: () => void): HTMLElement {
+  const { t } = app;
+  const timing = questionTiming(app, questionId, onChange);
+  if (!timing) return h("div");
+  const { time, points } = timing;
+  const label = (key: "timing.time" | "timing.points"): HTMLElement => h("span", { class: "quiz-label" }, t(key));
+  const pointsGroup = "why" in points
+    ? h("div", { class: "quiz-group", "data-timing": "points", "data-fixed": "" }, label("timing.points"), ...(points.value === null ? [] : [h("p", { class: "quiz-fixed-value" }, points.value)]), h("p", { class: "quiz-hint" }, points.why))
+    : h("div", { class: "quiz-group", "data-timing": "points" }, label("timing.points"), points.fields.element, points.note, points.origin, h("p", { class: "quiz-hint" }, t("points.hint")));
+  return h("div", { class: "quiz-timing" }, h("div", { class: "quiz-group", "data-timing": "time" }, label("timing.time"), time.element, time.note, time.origin), pointsGroup);
 }

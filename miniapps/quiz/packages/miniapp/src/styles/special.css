@@ -34,28 +34,28 @@
     }
   }
 
-  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="pyramid"] {
+  :is(.quiz-round-tile, .quiz-round-number, .quiz-desk-tile)[data-round-kind="pyramid"] {
     background: linear-gradient(140deg, var(--quiz-kind-pyramid-from), var(--quiz-kind-pyramid-to));
     color: var(--quiz-kind-pyramid-ink);
   }
 
-  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="safe"] {
+  :is(.quiz-round-tile, .quiz-round-number, .quiz-desk-tile)[data-round-kind="safe"] {
     background: linear-gradient(140deg, var(--quiz-kind-safe-from), var(--quiz-kind-safe-to));
     color: var(--quiz-kind-safe-ink);
   }
 
-  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="laugh"] {
+  :is(.quiz-round-tile, .quiz-round-number, .quiz-desk-tile)[data-round-kind="laugh"] {
     background: linear-gradient(140deg, var(--quiz-kind-laugh-from), var(--quiz-kind-laugh-to));
     color: var(--quiz-kind-laugh-ink);
   }
 
-  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="task"] {
+  :is(.quiz-round-tile, .quiz-round-number, .quiz-desk-tile)[data-round-kind="task"] {
     background: linear-gradient(140deg, var(--quiz-kind-task-from), var(--quiz-kind-task-to));
     color: var(--quiz-kind-task-ink);
   }
 
   /* The tiebreak's mark: first place's gold (the pyramid's), with its goal icon instead of a number. */
-  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="tiebreak"] {
+  :is(.quiz-round-tile, .quiz-round-number, .quiz-desk-tile)[data-round-kind="tiebreak"] {
     background: linear-gradient(140deg, var(--quiz-kind-pyramid-from), var(--quiz-kind-pyramid-to));
     color: var(--quiz-kind-pyramid-ink);
   }

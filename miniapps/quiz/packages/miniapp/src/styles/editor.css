@@ -235,6 +235,13 @@
   }
 
   /* || Components: multiple-choice options */
+  /* How a right one is marked where the letter is what is pressed (desk-form.css); the phone names the ticks' column. */
+  .quiz-options-how {
+    display: none;
+    color: var(--color-text-secondary);
+    font-weight: var(--weight-regular);
+  }
+
   .quiz-options {
     display: grid;
     gap: var(--space-2);

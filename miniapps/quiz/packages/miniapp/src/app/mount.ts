@@ -25,6 +25,7 @@ import { type Shows, createMoves } from "./moves.ts";
 import { holdWhileMustRead } from "./must-read.ts";
 import { takeOnce } from "./launch-once.ts";
 import { notePlayable } from "./first-playable.ts";
+import { isDeskRoute } from "./room.ts";
 import type { App } from "./state.ts";
 
 let deckModule: Promise<typeof Deck> | null = null;
@@ -99,11 +100,31 @@ function skipWindowEntries(app: App): boolean {
 function leave(app: App): void {
   const { cleanup } = app.view;
   app.view.cleanup = null;
+  app.view.workspace = null;
   app.view.holdTraverse = null;
   cleanup?.();
 }
 
+/** The first element a selector finds in the creator's own places: its screen, then what it shows in the host's header. */
+function findOwn(app: App, selector: string): HTMLElement | null {
+  const { headerActions, headerTitle } = app.context.slots;
+  const places = app.view.workspace === null ? [app.host] : [app.host, headerActions, headerTitle];
+  for (const place of places) {
+    const found = place?.querySelector<HTMLElement>(selector);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Whether the focus is somewhere in the creator's own places. */
+function hasFocus(app: App): boolean {
+  const { headerActions, headerTitle } = app.context.slots;
+  const at = document.activeElement;
+  return app.host.contains(at) || (app.view.workspace !== null && (headerActions.contains(at) || headerTitle?.contains(at) === true));
+}
+
 function draw(app: App, focus?: string): void {
+  if (app.view.workspace?.redraw(focus) === true) return;
   leave(app);
   const quiz = app.current?.quiz;
   const screen = app.route.screen === "library" || !quiz || !app.screens ? libraryScreen(app) : app.screens[app.route.screen](app, quiz);
@@ -111,7 +132,7 @@ function draw(app: App, focus?: string): void {
   app.view.isEntering = false;
   app.host.replaceChildren(screen);
   if (focus === undefined) return;
-  const target = app.host.querySelector<HTMLElement>(focus);
+  const target = findOwn(app, focus);
   target?.focus();
   if (app.view.selectNext && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.select();
   app.view.selectNext = false;
@@ -149,7 +170,7 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   const wanted = focus === undefined ? undefined : (focus ?? "[data-screen-title]");
   if (target.screen !== "library") {
     draw(app, wanted);
-    if (wanted !== undefined && !app.host.contains(document.activeElement)) focusTitle(app);
+    if (wanted !== undefined && !hasFocus(app)) focusTitle(app);
     return;
   }
   await app.saver.flush(); // the list must show the last change
@@ -168,6 +189,12 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
  */
 function traversed(app: App, shows: Shows, route: Route, isHistory: boolean): void {
   if (isHistory && (app.view.holdTraverse?.() === true || skipWindowEntries(app))) return;
+  const { workspace } = app.view;
+  // Back in the workspace leaves for the library: the entries under it are steps of a narrower window, which show nothing else here.
+  if (isHistory && workspace !== null && app.nav.depth() < workspace.depth && isDeskRoute(route) && app.route.screen !== "library" && route.quiz === app.route.quiz) {
+    app.nav.back(app.nav.depth());
+    return;
+  }
   app.view.query = readKeptQuery(history.state);
   app.view.found = readKeptFound(history.state);
   shows.last = show(app, shows, route, returnFocus(app.route, route));
@@ -193,7 +220,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
     nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); }, entryOnly: ENTRY_ONLY_KEYS }),
-    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
+    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false, workspace: null, isLeavingDesk: false, hidesOutline: false },
     route: LIBRARY, library: null, current: null, agent: null,
     draw: (focus) => { draw(app, focus); },
     go: (route, mode, focus) => { moves.go(route, mode, focus); },

@@ -71,6 +71,7 @@ export const deEdit = {
     full: "Höchstens {{max}} Optionen",
     hint: "{{min}} bis {{max}} Optionen. Hake jede richtige an – es können mehrere sein.",
     removed: "Option {{letter}} entfernt",
+    how: "tippe auf den Buchstaben jeder richtigen",
     correctCaption: "Richtig",
     textCaption: "Option",
   },
@@ -93,6 +94,8 @@ export const deEdit = {
     limit: "Eine Zeit liegt zwischen {{min}} und {{max}} Sekunden, darum ist sie {{used}}.",
   },
   points: {
+    less: "Ein Punkt weniger",
+    more: "Ein Punkt mehr",
     number: "Punkte (eine Zahl)",
     note: "Hinweis zu den Punkten",
     notePlaceholder: "Hinweis, z. B. 1 für die Band",

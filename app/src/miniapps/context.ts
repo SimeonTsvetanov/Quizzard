@@ -24,6 +24,8 @@ export interface ContextOptions {
   readonly setTitle: (part: string | null) => void;
   /** The header's action group; the mini-app's slot goes first in it, before the shell's buttons. */
   readonly headerActions: HTMLElement;
+  /** The header's start; the mini-app's title slot goes last in it, after the logo and the tool's name. */
+  readonly headerStart: HTMLElement;
 }
 
 /** A context and the shell's handle to end it. */
@@ -31,7 +33,7 @@ export interface MountedContext {
   readonly context: MiniAppContext;
   /**
    * Ends the mount's services: every subscription stops (also those the mini-app forgot), its busy
-   * flag clears (a pending update offer appears), its update holds are released and the header slot is emptied and
+   * flag clears (a pending update offer appears), its update holds are released and the header slots are emptied and
    * removed.
    * Safe to call more than once.
    */
@@ -53,6 +55,13 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
   let isReleased = false;
   const slot = h("div", { class: "header-slot", "data-header-slot": entry.meta.id });
   options.headerActions.prepend(slot);
+  // Made when a mini-app first asks for it: most show their name there and nothing of their own.
+  let title: HTMLElement | undefined;
+  const headerTitle = (): HTMLElement => {
+    title ??= h("div", { class: "header-title", "data-header-slot": entry.meta.id, "data-header-title": "" });
+    if (!title.isConnected && !isReleased) options.headerStart.append(title);
+    return title;
+  };
   const context: MiniAppContext = {
     host: "quizzard",
     ...signals(entry, scope),
@@ -76,7 +85,7 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
       passMove: (show) => { if (!isReleased) passMove(() => { if (!isReleased) show(); }); },
     },
     navigation: { home: () => { navigation.home(); }, open: (id) => { navigation.open(id); } },
-    slots: { headerActions: slot },
+    slots: { headerActions: slot, get headerTitle() { return headerTitle(); } },
     storage: {
       area: entry.meta.storage,
       prefs: areaPrefs(entry.meta.storage),
@@ -92,8 +101,10 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
     setBusy(busyOwner, false);
     for (const release of holds) release(); // a task the mini-app left running ends with the mount
     holds.clear();
-    slot.replaceChildren();
-    slot.remove();
+    for (const element of [slot, title]) {
+      element?.replaceChildren();
+      element?.remove();
+    }
   };
   return { context, release };
 }

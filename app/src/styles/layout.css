@@ -129,6 +129,27 @@
     }
   }
 
+  /* || Layout: a workspace (a mini-app's screen that is as tall as the window and scrolls inside itself marks its own
+     element `data-workspace`: the quiz creator on a computer) */
+  /* The page keeps its header and gives the rest of the window to that screen: no footer, no margins, one column as wide
+     as the workspace and in line with the header. */
+  :root:has(.outlet [data-workspace]) {
+    --workspace-inset: max(var(--space-6), (100vw - 1920px) / 2 + var(--space-6));
+
+    & .app-header {
+      padding-inline: calc(var(--workspace-inset) + var(--safe-left)) calc(var(--workspace-inset) + var(--safe-right));
+    }
+
+    & .main {
+      width: 100%;
+      padding: 0 calc(var(--workspace-inset) + var(--safe-right)) 0 calc(var(--workspace-inset) + var(--safe-left));
+    }
+
+    & .app-footer {
+      display: none;
+    }
+  }
+
   .scroll-sentinel {
     display: block;
     height: 1px;

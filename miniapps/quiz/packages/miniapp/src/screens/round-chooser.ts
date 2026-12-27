@@ -2,12 +2,13 @@
 // with its icon and one sentence. A special round arrives ready-made: its questions, its answer type,
 // its points and time, and its rules text in the quiz's language. Loaded with the first press; the "New quiz"
 // window lists the same kinds for a new quiz's first round and makes it the same way (new-quiz-window.ts).
-import { type Quiz, type Round, addRoundOfKind, laughPrizes, playedRounds, safeBonus, taskPoints } from "@simeonts/quizzard-quiz-core";
+import { type Quiz, type Round, addRoundOfKind, laughPrizes, playedRounds, safeBonus, taskPoints, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { type SheetItem, openSheet } from "../dom/sheet.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { type RoundKindUi, roundKindUis } from "../round-kinds-ui.ts";
 import { openRound } from "./round-moves.ts";
+import { addTiebreakQuestions } from "./tiebreak-card.ts";
 
 /** The round `next` has and `quiz` had not: a new round goes before the tiebreak, so it is not always the last. */
 function addedRound(quiz: Quiz, next: Quiz): Round | undefined {
@@ -54,8 +55,12 @@ async function addKindRound(app: App, kind: RoundKindUi): Promise<Round | undefi
   return made && app.change(made.quiz) ? made.round : undefined;
 }
 
-/** Adds a round of a kind and opens it. */
-async function add(app: App, kind: RoundKindUi): Promise<void> {
+/**
+ * Adds a round of a kind and opens it.
+ * @param app - the mounted creator, a quiz open
+ * @param kind - the round's kind
+ */
+export async function addRoundOf(app: App, kind: RoundKindUi): Promise<void> {
   const round = await addKindRound(app, kind);
   if (!round) return;
   const isFree = kind.fixed === undefined;
@@ -98,17 +103,34 @@ export function kindItems(app: App, pick: (kind: RoundKindUi) => void, isUsualMa
   }));
 }
 
+/** "Add tiebreak questions", for the chooser of the workspace; nothing once the quiz has them, or without a round to break a tie of. */
+function tiebreakItem(app: App): SheetItem[] {
+  const quiz = app.current?.quiz;
+  const { rounds } = app.env.registries;
+  if (!quiz || tiebreakOf(quiz, rounds) || playedRounds(quiz, rounds).length === 0) return [];
+  return [{
+    label: app.t("tiebreak.add"), detail: app.t("tiebreak.text"), icon: "tiebreak", isWrapped: true, hook: "data-add-tiebreak",
+    run: () => {
+      void addTiebreakQuestions(app);
+      return undefined;
+    },
+  }];
+}
+
 /**
  * Opens the chooser of a new round's kind.
  * @param app - the mounted creator
+ * @param anchor - the workspace's button: the chooser opens beside it and offers the tiebreak questions too, which have a
+ *   place of their own in the phone's steps (tiebreak-card.ts)
  */
-export function chooseRoundKind(app: App): void {
+export function chooseRoundKind(app: App, anchor?: HTMLElement): void {
   const { t } = app;
   openSheet({
     host: app.host,
     title: t("roundKind.title"),
     text: t("roundKind.text"),
     closeLabel: t("menu.close"),
-    items: kindItems(app, (kind) => { void add(app, kind); }),
+    items: [...kindItems(app, (kind) => { void addRoundOf(app, kind); }), ...(anchor === undefined ? [] : tiebreakItem(app))],
+    ...(anchor === undefined ? {} : { anchor }),
   });
 }

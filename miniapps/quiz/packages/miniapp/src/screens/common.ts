@@ -17,6 +17,14 @@ export function isWide(): boolean {
 }
 
 /**
+ * Whether the workspace is on show (screens/workspace/): what is opened there is selected, not a page of its own.
+ * @param app - the mounted creator
+ */
+export function isOnDesk(app: App): boolean {
+  return app.view.workspace !== null;
+}
+
+/**
  * To the library, from the quiz or any of its rounds: back over every entry the tool added, so the
  * browser's Back from the library still leads Home.
  * @param app - the mounted creator

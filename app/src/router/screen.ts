@@ -24,6 +24,8 @@ interface ScreenElements {
   readonly toolName: HTMLElement;
   /** The header's button group; a mounted mini-app's header slot goes first in it. */
   readonly headerActions: HTMLElement;
+  /** The header's start (Back, the logo, the tool's name); a mini-app's title slot goes last in it. */
+  readonly headerStart: HTMLElement;
 }
 
 /**
@@ -47,6 +49,7 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
       query,
       navigation: router.navigation,
       headerActions: elements.headerActions,
+      headerStart: elements.headerStart,
       setTitle: (part) => {
         if (!isCurrent() || active === null) return; // a replaced mount no longer owns the title
         active.titlePart = part;
@@ -182,6 +185,7 @@ function findElements(): ScreenElements {
     brand: required(HTMLAnchorElement, "[data-home-link]"),
     toolName: required(HTMLElement, "[data-header-tool]"),
     headerActions: required(HTMLElement, "[data-header-actions]"),
+    headerStart: required(HTMLElement, "[data-header-start]"),
   };
 }
 

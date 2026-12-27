@@ -171,7 +171,7 @@ function fakeApp(hold: () => () => void, passMove?: (show: () => void) => void) 
   const app = {
     host, signal: controller.signal, view: { adjusted: null }, current: null,
     context: { shell: { holdUpdates: hold, ...(passMove ? { passMove } : {}) } },
-    nav: { push: (route: unknown) => { pushed.push(route); }, replace: (route: unknown) => { pushed.push(route); } },
+    nav: { route: () => ({ screen: "library" }), push: (route: unknown) => { pushed.push(route); }, replace: (route: unknown) => { pushed.push(route); } },
   };
   // because only these parts of the App are read by the code under test
   return { app: app as unknown as App, host, controller, pushed };
@@ -241,6 +241,7 @@ describe("a note that must be read", () => {
     const shown: unknown[] = [];
     const moves = createMoves({ app, shows: { count: 0, last: Promise.resolve() }, showRoute: (route) => { shown.push(route); return Promise.resolve(); } });
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    vi.stubGlobal("matchMedia", () => ({ matches: false })); // a phone's window: each move has an entry of its own
     const round = { screen: "round", quiz: "q", round: "r" } as const;
     moves.open(round);
     expect(passMove).toHaveBeenCalledOnce();

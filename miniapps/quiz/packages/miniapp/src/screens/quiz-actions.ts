@@ -27,15 +27,21 @@ function unfinishedNote(app: App, quiz: Quiz): HTMLElement | null {
   return link;
 }
 
-/** "Print answers": the host's sheet — rounds, questions, answers, explanations, host notes, points — for the table. */
-function printRow(app: App, quiz: Quiz): HTMLElement {
+/**
+ * Prints the host's sheet of the open quiz: rounds, questions, answers, explanations, host notes, points — for the table.
+ * @param app - the mounted creator
+ */
+export function printQuiz(app: App): void {
+  void import("../print/sheet.ts").then(({ printAnswers }) => { if (!app.signal.aborted && app.current) printAnswers(app, app.current.quiz); }).catch(() => {
+    if (!app.signal.aborted) app.context.shell.toast(app.t("menu.failed"), { tone: "error" });
+  });
+}
+
+/** "Print answers" with a line of what it prints. */
+function printRow(app: App): HTMLElement {
   const { t } = app;
   const print = labelButton("print", t("print.button"), { class: "button", "data-print-answers": "" });
-  print.addEventListener("click", () => {
-    void import("../print/sheet.ts").then(({ printAnswers }) => { if (!app.signal.aborted) printAnswers(app, app.current?.quiz ?? quiz); }).catch(() => {
-      if (!app.signal.aborted) app.context.shell.toast(t("menu.failed"), { tone: "error" });
-    });
-  });
+  print.addEventListener("click", () => { printQuiz(app); });
   return h("div", { class: "quiz-file-row", "data-print-row": "" }, h("p", { class: "quiz-hint" }, t("print.hint")), h("div", { class: "quiz-actions quiz-actions--stack" }, print));
 }
 
@@ -44,7 +50,7 @@ function fileTools(app: App, quiz: Quiz): HTMLElement {
   const tools = h("details", { class: "quiz-more", "data-quiz-more": "" },
     h("summary", { class: "quiz-settings-summary" }, icon("file", 20), h("span", { class: "quiz-settings-name" }, app.t("quiz.more"))),
     quizFileRow(app, quiz),
-    printRow(app, quiz));
+    printRow(app));
   tools.open = app.view.isMoreOpen;
   tools.addEventListener("toggle", () => { app.view.isMoreOpen = tools.open; });
   return tools;
@@ -62,20 +68,26 @@ function creditsPlace(app: App, quiz: Quiz): HTMLElement {
 }
 
 /**
- * "Add a question with its answer to play": a way to the first unfinished question; while there is none, to the first
- * round that takes one (a new quiz's empty "Round 1"), its "Add question" focused; plain words when no round does.
+ * Where a quiz that cannot be played yet is made playable: its first unfinished question; while there is none, the first
+ * round that takes one (a new quiz's empty "Round 1"), its "Add question" focused.
+ * @param app - the mounted creator
+ * @param quiz - the open quiz
+ * @returns the way there; `null` when no round takes a question
  */
+export function toPlayable(app: App, quiz: Quiz): (() => void) | null {
+  const first = unfinishedQuestions(quiz, app.env.registries)[0];
+  if (first) return () => { edit(app, first.question.id, "push", '[data-focus="prompt"]'); };
+  const room = playedRounds(quiz, app.env.registries.rounds).find((round) => canAddQuestion(round) && !shapeOf(round, app.env.registries));
+  return room ? () => { openRound(app, room.id, "[data-add-question]"); } : null;
+}
+
+/** "Add a question with its answer to play": a way there ({@link toPlayable}); plain words when there is none. */
 function playHint(app: App, quiz: Quiz): HTMLElement {
   const text = app.t("quiz.playHint");
+  const go = toPlayable(app, quiz);
+  if (!go) return h("p", { class: "quiz-hint", "data-play-hint": "" }, text);
   const link = h("button", { type: "button", class: "quiz-note-link", "data-play-hint": "" }, icon("pencil", 18), h("span", {}, text));
-  const first = unfinishedQuestions(quiz, app.env.registries)[0];
-  if (first) {
-    link.addEventListener("click", () => { edit(app, first.question.id, "push", '[data-focus="prompt"]'); });
-    return link;
-  }
-  const room = playedRounds(quiz, app.env.registries.rounds).find((round) => canAddQuestion(round) && !shapeOf(round, app.env.registries));
-  if (!room) return h("p", { class: "quiz-hint", "data-play-hint": "" }, text);
-  link.addEventListener("click", () => { openRound(app, room.id, "[data-add-question]"); });
+  link.addEventListener("click", go);
   return link;
 }
 

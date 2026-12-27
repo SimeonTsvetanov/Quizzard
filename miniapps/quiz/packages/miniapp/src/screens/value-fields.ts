@@ -138,7 +138,12 @@ export function minutesField(app: App, label: string, value: number, onChange: (
 
 /** The points fields and the way to set them from outside. */
 export interface PointsFields {
+  /** The number, its unit and the note in one line. */
   readonly element: HTMLElement;
+  /** The number alone between − and +, for a place that has the free note apart ({@link PointsFields.noteInput}). */
+  stepper(): HTMLElement;
+  /** The free note's field. */
+  readonly noteInput: HTMLInputElement;
   /** The line that says the limits when a typed number was brought inside them: put it under `element`. */
   readonly note: HTMLElement;
   set(points: Points): void;
@@ -161,8 +166,24 @@ export function pointsFields(app: App, label: string, value: Points, onChange: (
     current = points.value;
     number.value = points.value === 0 && (points.note ?? "") !== "" ? "" : numberText(points.value, lang);
     note.value = points.note ?? "";
+    showSteps();
   };
   const report = (): void => { onChange(makePoints(current, note.value)); };
+  const less = iconButton("minus", t("points.less"), { class: "quiz-step", "data-points-less": "" });
+  const more = iconButton("plus", t("points.more"), { class: "quiz-step", "data-points-more": "" });
+  const showSteps = (): void => {
+    less.disabled = current <= 0;
+    more.disabled = current >= MAX_POINTS;
+  };
+  const step = (by: number): void => {
+    current = clamp(current + by, 0, MAX_POINTS);
+    limits.say("");
+    number.value = numberText(current, lang);
+    showSteps();
+    report();
+  };
+  less.addEventListener("click", () => { step(-1); });
+  more.addEventListener("click", () => { step(1); });
   const sayLimits = (): void => { limits.say(t("points.limit", { max: MAX_POINTS, used: numberText(current, lang) })); };
   number.addEventListener("input", () => {
     const typed = number.value.trim() === "" ? 0 : parseNumber(number.value);
@@ -170,6 +191,7 @@ export function pointsFields(app: App, label: string, value: Points, onChange: (
     if (typed === null) return; // a half-typed "1," keeps the last good value
     current = clamp(typed, 0, MAX_POINTS);
     if (current !== typed) sayLimits();
+    showSteps();
     report();
   });
   number.addEventListener("change", () => {
@@ -180,5 +202,9 @@ export function pointsFields(app: App, label: string, value: Points, onChange: (
   note.addEventListener("input", report);
   show(value);
   const element = h("div", { class: "quiz-points", role: "group", "aria-label": label }, number, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t("unit.pointsShort")), note);
-  return { element, note: limits.element, set: (points) => { limits.say(""); show(points); } };
+  return {
+    element, noteInput: note, note: limits.element,
+    stepper: () => h("div", { class: "quiz-stepper", role: "group", "aria-label": label }, less, number, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t("unit.pointsShort")), more),
+    set: (points) => { limits.say(""); show(points); },
+  };
 }

@@ -106,7 +106,7 @@ function choiceEditor(context: AnswerEditorContext): HTMLElement {
   draw(editor);
   // The ticks' column has its name above it: what the circle is for is read, not guessed.
   return h("fieldset", { class: "quiz-group" },
-    h("legend", { class: "quiz-label" }, t("choice.label")),
+    h("legend", { class: "quiz-label" }, t("choice.label"), h("span", { class: "quiz-options-how" }, ` – ${t("choice.how")}`)),
     h("div", { class: "quiz-options-head", "aria-hidden": "true" }, h("span", { class: "quiz-options-caption", "data-correct-caption": "" }, t("choice.correctCaption")), h("span", {}, t("choice.textCaption"))),
     editor.rows,
     editor.add,

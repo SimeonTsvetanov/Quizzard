@@ -47,6 +47,8 @@ export interface SheetOptions {
   readonly closeLabel: string;
   /** Buttons under the list (a warning's "Play anyway"); the first is the safe one. */
   readonly actions?: readonly SheetItem[];
+  /** What opened the list: on a window at least 1100 px wide it opens beside that, on a narrower one as every sheet. */
+  readonly anchor?: HTMLElement;
   /** The buttons one under the other even when there are two (labels too long to share a phone's line). */
   readonly isStacked?: boolean;
 }
@@ -83,6 +85,23 @@ function action(item: SheetItem, close: () => void): HTMLButtonElement {
   return button;
 }
 
+/** From this width a list stands beside what opened it (the workspace, app/room.ts). */
+const ANCHORED = "(width >= 1100px)";
+/** The room kept between an anchored list and the window's edge, and between the list and its anchor. */
+const EDGE_PX = 8;
+
+/** Puts a list under its anchor, its end in line with the anchor's; over it, or further in, where the window ends. */
+function placeBeside(dialog: HTMLElement, anchor: HTMLElement): void {
+  const at = anchor.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = dialog;
+  const under = at.bottom + EDGE_PX;
+  const top = under + height + EDGE_PX <= window.innerHeight ? under : Math.max(EDGE_PX, Math.min(at.top - EDGE_PX - height, window.innerHeight - height - EDGE_PX));
+  // Beside a button near the window's start the list opens to the end, else to the start.
+  const left = at.left < window.innerWidth / 2 ? at.left : at.right - width;
+  dialog.style.setProperty("--quiz-sheet-top", `${String(Math.round(top))}px`);
+  dialog.style.setProperty("--quiz-sheet-left", `${String(Math.round(Math.max(EDGE_PX, Math.min(left, window.innerWidth - width - EDGE_PX))))}px`);
+}
+
 /**
  * Opens a sheet.
  * @param options - where, the title and the lines
@@ -96,6 +115,9 @@ export function openSheet(options: SheetOptions): Sheet {
   const closeButton = h("button", { type: "button", class: "quiz-icon-button", "aria-label": options.closeLabel, title: options.closeLabel, "data-sheet-close": "" }, icon("x"));
   const dialog = h("dialog", { class: "quiz-sheet", "aria-labelledby": heading.id, "data-sheet": "" }, h("div", { class: "quiz-sheet-head" }, heading, closeButton), text, options.body ?? list, actions);
   const close = (): void => { dialog.close(); };
+  const { anchor } = options;
+  const isBeside = anchor !== undefined && matchMedia(ANCHORED).matches;
+  dialog.toggleAttribute("data-beside", isBeside);
   const show: Sheet["show"] = (next) => {
     heading.textContent = next.title;
     if (next.titleLang === undefined) heading.removeAttribute("lang"); else heading.setAttribute("lang", next.titleLang);
@@ -107,6 +129,7 @@ export function openSheet(options: SheetOptions): Sheet {
     actions.hidden = (next.actions ?? []).length === 0;
     // Three buttons do not share a line on a phone: one under the other, each as wide as the sheet.
     actions.classList.toggle("quiz-sheet-actions--stack", next.isStacked === true || (next.actions ?? []).length > 2);
+    if (isBeside) placeBeside(dialog, anchor);
     (actions.querySelector<HTMLElement>("button") ?? list.querySelector<HTMLElement>("button:not([aria-disabled])") ?? heading).focus();
   };
   closeButton.addEventListener("click", close);
