@@ -29,6 +29,7 @@
     "../app.config.bg.ts",
     "../app.config.de.ts",
     "../scripts/seo.ts",
+    "../scripts/visits.ts",
     "../scripts/share-cards.ts",
     "../scripts/precache.ts",
     "../scripts/precache-agent.ts",

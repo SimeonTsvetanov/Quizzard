@@ -79,8 +79,11 @@ interface ExportData {
   tools: Record<string, Record<string, string>>;
 }
 
-/** Preferences that stay on this device: a team's place in an online room, with its token (online phone/storage.ts). */
-const DEVICE_ONLY_PREFS: ReadonlySet<string> = new Set(["join"]);
+/**
+ * Preferences that stay on this device: a team's place in an online room, with its token (online phone/storage.ts), and
+ * the yes to being counted (ui/visits.ts), which a file must not carry to another device.
+ */
+const DEVICE_ONLY_PREFS: ReadonlySet<string> = new Set(["join", "visits"]);
 
 /**
  * Export my data: the shell's preferences and every mini-app's saved entries as one JSON file.

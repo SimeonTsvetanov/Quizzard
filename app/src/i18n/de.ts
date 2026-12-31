@@ -58,6 +58,7 @@ export const de: Messages = {
       dark: "Dunkel",
     },
     backdrop: { label: "Hintergrund", scene: "Animiert", simple: "Schlicht" },
+    visits: { label: "Meine Besuche zählen", on: "An", off: "Aus", note: "Eine anonyme Zählung der Seitenbesuche durch Cloudflare: die Seite, der Browser und die Ladezeit. Keine Cookies und nichts, was du eingibst. Eine Änderung gilt ab dem nächsten Öffnen einer Seite." },
     language: { label: "Sprache", beta: "Die deutsche Fassung ist neu. Fehler gefunden?", loadFailed: "{{language}} konnte nicht geladen werden. Du siehst {{current}}. Versuch es noch einmal, wenn du online bist." },
     settings: {
       title: "Einstellungen",

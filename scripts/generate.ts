@@ -24,7 +24,8 @@ import { TOOL_PAGE_WEBP, checkPictureFilesExist, missingPictureFiles, toolPagePi
 import { type ToolPage, checkToolPages, checkToolPagesExist, parseToolPage } from "./tool-pages.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
-import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
+import { VISITS_FILE, countsVisits, visitsScript, visitsTag, withVisitsCsp } from "./visits.ts";
+import { POLICY_PAGES, checkPageTitles, fillHeadLine, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
 import { fillPageTemplate } from "./page-fill.ts";
 import { helperPageHead } from "./page-open-graph.ts";
 import { writeShareCards } from "./og-cards.ts";
@@ -97,7 +98,10 @@ for (const { pkg, file } of pageFontFiles()) {
 writeFileSync(join(pub, "fonts.css"), pageFontsCss());
 
 // The static page shell (scripts/page-assets/page.html): APP_* values here, each page's own in scripts/static-page.ts.
-const shell = fill(readFileSync(join(assets, "page.html"), "utf8"));
+const shell = withVisitsCsp(fillHeadLine(fill(readFileSync(join(assets, "page.html"), "utf8")), "VISITS_TAG", visitsTag(app)), app);
+// Anonymous visit counting: the loader ships only while the build counts (scripts/visits.ts).
+if (countsVisits(app)) write(VISITS_FILE, visitsScript(readFileSync(join(assets, VISITS_FILE), "utf8"), app));
+else rmSync(join(pub, VISITS_FILE), { force: true });
 const firstLang = app.languages[0] ?? "en";
 // The policy pages and the tools page are English only (languages SPEC D4: translations come in step 4).
 const englishPage = { lang: firstLang, policyLang: firstLang, home: base, appName: app.name, texts: STATIC_PAGE_TEXTS[firstLang] } as const;

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, roomsSources, type AppConfig, type AppLang } from "../app.config.ts";
+import { visitsTag, withVisitsCsp } from "../scripts/visits.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, fillHeadLine, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, originTrialTag, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
 import { agentGlobIgnores } from "../scripts/precache-agent.ts";
@@ -131,7 +132,7 @@ export function appHtml(page: "app" | "mascots" | "join" = "app"): Plugin {
       const dev = ctx.server !== undefined;
       // Replacer functions everywhere config text goes in: "$&", "$'" in a string would be expanded.
       // Chrome's WebMCP origin trial (docs/agents/PLAN.md §0): one meta tag while app.config holds a token, nothing otherwise.
-      return fillHeadLine(html, "%APP_ORIGIN_TRIAL%", originTrialTag(app))
+      const filled = fillHeadLine(html, "%APP_ORIGIN_TRIAL%", originTrialTag(app))
         .replace("style-src 'self'", dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'")
         // Least privilege: WebAssembly compilation only for apps that ship .wasm (security §1).
         .replace("script-src 'self'", () => (app.csp?.wasm ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'"))
@@ -166,6 +167,8 @@ export function appHtml(page: "app" | "mascots" | "join" = "app"): Plugin {
         // Addresses from the app's path, not the page's: the same markup is served at `/bg/`, and the app
         // moves between the languages' addresses without a load (src/i18n/index.ts).
         .replace(/\b(href|src)="\.\//g, (_match, attribute: string) => `${attribute}="${BASE}`);
+      // Anonymous visit counting: the app's pages only, never /join or /mascots (scripts/visits.ts).
+      return page === "app" ? withVisitsCsp(fillHeadLine(filled, "%APP_VISITS%", visitsTag(app)), app) : filled;
     },
   };
 }

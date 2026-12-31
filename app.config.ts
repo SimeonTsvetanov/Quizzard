@@ -125,7 +125,12 @@ export interface AppConfig {
   readonly support: { readonly buyMeACoffee: string; readonly githubSponsors?: string; readonly kofi?: string };
   readonly ai: { readonly builtWithAI: boolean; readonly usesAIFeatures: boolean; readonly provider?: string; readonly model?: string };
   readonly ads: { readonly enabled: boolean }; // only with a recorded decision
-  readonly analytics: { readonly umami: boolean }; // off by default
+  /**
+   * Anonymous visit counting with Cloudflare Web Analytics (scripts/visits.ts): the site token of quizmage.com, public by
+   * design. `""` turns it off in one line: no script, no extra address in the CSP, no switch in Settings. The texts that
+   * name it (content/legal/privacy.md, README, docs/about, docs/reference/settings.md) are changed by hand with it.
+   */
+  readonly analytics: { readonly cloudflareToken: string };
   readonly storage: { readonly tiers: readonly ("prefs" | "indexeddb" | "opfs")[]; readonly stores: readonly string[] }; // what is saved — feeds Terms/Privacy
   /** Shown in Help, llms.txt. Set maxFileMB only for apps that take files: it also switches the privacy text to "files never leave the device". */
   readonly limits: { readonly maxFileMB?: number; readonly maxItems?: number };
@@ -406,7 +411,7 @@ export const app = {
   seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8", indexNowKey: "a3905b048649476e212bbe57ecb2d6a2" },
   // Empty until Moni registers quizmage.com for Chrome's WebMCP origin trial (docs/agents/PLAN.md §0).
   webmcpOriginTrialToken: "",
-  analytics: { umami: false },
+  analytics: { cloudflareToken: "" },
   storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes"] },
   limits: {},
   feedback: { webhook: null },

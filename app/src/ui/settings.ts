@@ -13,6 +13,7 @@ import { confirmAction } from "./confirm.ts";
 import { applyTheme, getTheme, type Theme } from "./theme.ts";
 import { applyBackdrop, getBackdrop, type Backdrop } from "./scene.ts";
 import { showToast } from "./toast.ts";
+import { getVisitsChoice, hasVisitCount, setVisitsChoice, type VisitsChoice } from "./visits.ts";
 import { exportData, importButton } from "./settings-backup.ts";
 
 /** iOS-style grouped section: small title above a card (design → ui-patterns §12). */
@@ -135,6 +136,9 @@ function settingsBody(): Node[] {
   const backdrop = segmented("backdrop", t("shell.backdrop.label"),
     (["scene", "simple"] as const satisfies readonly Backdrop[]).map((v) => ({ value: v, label: t(`shell.backdrop.${v}`) })),
     getBackdrop(), (v) => { applyBackdrop(v as Backdrop, true); });
+  const visits = segmented("visits", t("shell.visits.label"),
+    (["on", "off"] as const satisfies readonly VisitsChoice[]).map((v) => ({ value: v, label: t(`shell.visits.${v}`) })),
+    getVisitsChoice(), (v) => { setVisitsChoice(v as VisitsChoice); });
   // Language picker only when the app ships more than one language (app-shell rule 9).
   const language = languageChoice();
 
@@ -166,6 +170,7 @@ function settingsBody(): Node[] {
       row(t("shell.settings.keptLabel"), kept),
       h("div", { class: "button-stack" }, keep, exportBtn, importBtn), file),
     h("p", { class: "group-note" }, t("app.data.exportNote")),
+    ...(hasVisitCount() ? [group(t("shell.visits.label"), visits), h("p", { class: "group-note" }, t("shell.visits.note"))] : []),
     group(t("shell.settings.danger"), h("div", { class: "button-stack" }, clear)),
   ];
 }
