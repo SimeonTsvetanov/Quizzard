@@ -100,7 +100,7 @@ Create and play quizzes: build your own quiz night — by hand or with your own 
 | | |
 |---|---|
 | **Free** | No price, no ads, no "pro" tier. Open source under MIT. |
-| **Private** | No account, no tracking, no cookies. What you type never leaves the browser unless you share it yourself or play a quiz online. |
+| **Private** | No account, no cookies, no tracking of people; page openings are counted without knowing whose they are, and Settings turns it off. What you type never leaves the browser unless you share it yourself or play a quiz online. |
 | **Offline** | After the first visit it works without a connection — also in a basement pub. |
 | **An app, not a web page** | Install it on Android, iPhone or a computer; each tool is one screen made for a phone held in one hand. |
 | **Three languages** | English, Bulgarian and German (beta), switched in Settings. Each has its own address: `quizmage.com`, `quizmage.com/bg/` and `quizmage.com/de/`. |
@@ -162,7 +162,7 @@ flowchart LR
   Quiz -.->|"pictures an AI answer names"| Pictures["Wikipedia · Wikidata → Wikimedia Commons<br/>FlagCDN · Art Institute of Chicago"]
 ```
 
-- **TypeScript, strict.** Vite, pnpm workspace, hosted on GitHub Pages. The app needs no backend; only **Play online** uses a small room server (`services/rooms`, a Cloudflare Worker).
+- **TypeScript, strict.** Vite, pnpm workspace, hosted on GitHub Pages. The app needs no backend; a small server (`services/rooms`, a Cloudflare Worker) runs the rooms of **Play online** and counts opened pages.
 - **One address per language.** English at `/`, Bulgarian at `/bg/`, German at `/de/`, each with its own static page and a page for each tool, all written by the build from the one `app/index.html`. The address decides the language.
 - **Each tool owns its data.** Separate storage areas in the browser; Settings shows, exports, imports and clears them per tool.
 - **Tested where it matters.** Every push runs the unit tests of what it changed and 11 key browser tests, on a computer and a phone size, before it goes live. The whole suite, on Chromium, Firefox and WebKit, runs on pull requests and on demand.
@@ -174,7 +174,7 @@ app/              the shell: Home, menu, dialogs, router, service worker
 packages/core/    the mini-app contract, registry and route parser (pure logic)
 miniapps/teams/   Teams        miniapps/scores/   Scores        miniapps/sheet/   Answer sheet
 miniapps/quiz/    Quizzes (the quiz creator): core (model, round and question kinds), player (the stage, also the exported file), miniapp (editor), online (Play online)
-services/         the servers on Cloudflare Workers: rooms (Play online), agents (a relay, in test)
+services/         the servers on Cloudflare Workers: rooms (Play online, the visit count), agents (a relay, in test)
 content/legal/    Terms, Privacy and the other policy texts
 docs/             user guide (mirrored to the Wiki) + SPEC, PLAN, DECISIONS
 tests/e2e/        browser tests of the shell and of each tool
@@ -196,7 +196,7 @@ Node 24 and pnpm (via Corepack). Contributor notes for people and coding agents 
 
 ## Privacy
 
-Runs in your browser — what you enter never leaves your device unless you share it yourself or play a quiz online. No accounts, no tracking, no cookies.
+Runs in your browser — what you enter never leaves your device unless you share it yourself or play a quiz online. No accounts, no cookies, no tracking of people; page openings are counted without knowing whose they are.
 **Make a quiz with AI** contacts no AI service: you copy the instructions to your assistant and paste its answer back. Only the pictures that answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Commons), FlagCDN and the Art Institute of Chicago.
 The site is hosted on GitHub Pages; Cloudflare runs the name `quizmage.com`.
 Details: [Privacy](https://quizmage.com/privacy/) · [Security policy](SECURITY.md).

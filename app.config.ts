@@ -126,11 +126,11 @@ export interface AppConfig {
   readonly ai: { readonly builtWithAI: boolean; readonly usesAIFeatures: boolean; readonly provider?: string; readonly model?: string };
   readonly ads: { readonly enabled: boolean }; // only with a recorded decision
   /**
-   * Anonymous visit counting with Cloudflare Web Analytics (scripts/visits.ts): the site token of quizmage.com, public by
-   * design. `""` turns it off in one line: no script, no extra address in the CSP, no switch in Settings. The texts that
+   * The site's own visit count (scripts/visits.ts): the address a page reports its opening to (services/rooms `POST
+   * /visit`). `""` turns it off in one line: no script, no extra address in the CSP, no switch in Settings. The texts that
    * name it (content/legal/privacy.md, README, docs/about, docs/reference/settings.md) are changed by hand with it.
    */
-  readonly analytics: { readonly cloudflareToken: string };
+  readonly analytics: { readonly visits: string };
   readonly storage: { readonly tiers: readonly ("prefs" | "indexeddb" | "opfs")[]; readonly stores: readonly string[] }; // what is saved — feeds Terms/Privacy
   /** Shown in Help, llms.txt. Set maxFileMB only for apps that take files: it also switches the privacy text to "files never leave the device". */
   readonly limits: { readonly maxFileMB?: number; readonly maxItems?: number };
@@ -376,7 +376,7 @@ export const app = {
   about: "{name} (formerly {formerName}) is a free pub quiz toolkit by {author}: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.85.1",
+  version: "0.86.0",
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],
@@ -411,8 +411,8 @@ export const app = {
   seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8", indexNowKey: "a3905b048649476e212bbe57ecb2d6a2" },
   // Empty until Moni registers quizmage.com for Chrome's WebMCP origin trial (docs/agents/PLAN.md §0).
   webmcpOriginTrialToken: "",
-  analytics: { cloudflareToken: "" },
-  storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes"] },
+  analytics: { visits: `${ROOMS_ORIGIN}/visit` },
+  storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes", "a no to the visit count"] },
   limits: {},
   feedback: { webhook: null },
   // "Make a quiz with AI" fetches the pictures an assistant named, only when its answer names any: Wikipedia
@@ -464,7 +464,7 @@ export const app = {
     { q: "How do I keep score on game night?", a: "Open Scores, add each player by name and tap + or − on a card to change that score by one point, or tap the score to add or subtract any amount. The leaderboard ranks everyone, each score keeps its history and Share sends the leaderboard as text." },
     { q: "Can I use Quizmage as a pub quiz answer and score sheet?", a: "Yes. Answer sheet is made for your team's scribe: write the answers round by round, mark each one ✓ or ✗ and it counts the points per question and per round, with bonus points and a running total. It replaces pen and paper for your own team's answers." },
     { q: "Is Quizmage free?", a: "Yes. It is free and open source (MIT), needs no account or sign-in and runs in your browser." },
-    { q: "Does my data leave my device?", a: "Not unless you choose it. Teams, scores, answers and quizzes stay in this browser on your device. They leave it only when you play a quiz online (team names, answers and the questions shown pass through Quizmage's room server and are deleted with the room), share a result, save, share or export a quiz file, or send a problem report yourself. Make a quiz with AI sends nothing to any AI service: you copy the text to your assistant yourself, and only the pictures its answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN and the Art Institute of Chicago. “Copy and open ChatGPT” puts the instructions in the address of the ChatGPT page it opens, so ChatGPT receives them when that page opens, before you send them." },
+    { q: "Does my data leave my device?", a: "What you enter: not unless you choose it. Teams, scores, answers and quizzes stay in this browser on your device. They leave it only when you play a quiz online (team names, answers and the questions shown pass through Quizmage's room server and are deleted with the room), share a result, save, share or export a quiz file, or send a problem report yourself. Make a quiz with AI sends nothing to any AI service: you copy the text to your assistant yourself, and only the pictures its answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN and the Art Institute of Chicago. “Copy and open ChatGPT” puts the instructions in the address of the ChatGPT page it opens, so ChatGPT receives them when that page opens, before you send them. Quizmage also counts how often its pages are opened: only the page, the country, the site you came from and the time, with no cookies and nothing you enter. You can turn it off in Settings." },
     { q: "Can my data disappear on an iPhone?", a: "In a Safari tab, yes: Safari may delete the data of a site you have not opened for 7 days. Add Quizmage to the Home Screen and it is kept. To be safe, use Settings → Export my data, and save each quiz with “Save quiz file”." },
     { q: "Does Quizmage work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Three things need one: the AI windows (for your assistant, and to download the pictures its answer names), downloading Quizmage's own music for a quiz, and Play online." },
     { q: "Is Quizmage available in other languages?", a: "Yes. The app is in {languages}; choose the language in Settings." },

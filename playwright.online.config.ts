@@ -44,7 +44,7 @@ const E2E_ROOMS_CONFIG = join(import.meta.dirname, "services/rooms/wrangler.e2e.
 const E2E_RATE_LIMIT = 1_000;
 
 /**
- * Writes the e2e copy of the room server's config: the committed file with only the two `ratelimits` numbers raised
+ * Writes the e2e copy of the room server's config: the committed file with only the `ratelimits` numbers raised
  * (CREATE 5 and JOIN 60 a minute per address would refuse a suite that opens a room per spec file and many phone
  * sockets, all from one address) and without its `routes` line. Nothing else changes, and no deployed Worker can be switched to these numbers: they
  * live only in this file, which `wrangler dev -c` reads here; the limit itself is tested in workerd
@@ -57,7 +57,7 @@ function writeE2eRoomsConfig(): void {
     raised += 1;
     return `${head}${String(E2E_RATE_LIMIT)}`;
   });
-  if (raised !== 2) throw new Error(`pnpm e2e:online: expected the 2 rate limits of ${ROOMS_CONFIG}, found ${String(raised)}`);
+  if (raised !== 3) throw new Error(`pnpm e2e:online: expected the 3 rate limits of ${ROOMS_CONFIG}, found ${String(raised)}`);
   // The local server has no domain: the one `routes` line (the custom domain rooms.quizmage.com) is left out of the copy.
   const lines = copy.split("\n");
   const local = lines.filter((line) => !/^\s*"routes"\s*:/.test(line));

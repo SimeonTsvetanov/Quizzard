@@ -29,7 +29,7 @@ lastUpdated: 2026-12-09
 | History of a score | The last 50 changes of each player, each one can be taken back; older changes are added together as Earlier points |
 | Colour of a name | None, one of 7 colours (red, blue, yellow, green, black, pink, grey) or a colour of your own |
 | Share | The ranked leaderboard as text, for any chat |
-| Where the game is kept | In this browser on your device; nothing is sent to a server |
+| Where the game is kept | In this browser on your device; the game is not sent to a server |
 | Without internet | Works offline after the first visit |
 | Languages | {Languages} |
 
@@ -53,7 +53,7 @@ Select the line of recent changes in the player's card, between the name and the
 
 ### Where are my scores saved?
 
-Scores keeps the players and their scores in this browser on your device only. Nothing is sent to a server: there are no accounts, cookies or analytics. Clearing the browser's data for the site deletes the saved game.
+Scores keeps the players and their scores in this browser on your device only. The game is not sent to a server, and there are no accounts or cookies. Clearing the browser's data for the site deletes the saved game.
 
 ### Does the score keeper work offline?
 

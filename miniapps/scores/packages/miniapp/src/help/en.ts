@@ -46,7 +46,7 @@ export const faqEn: HelpSection["faq"] = [
   },
   {
     q: "Where are my scores saved, and are they sent anywhere?",
-    a: "Scores saves players and scores in your browser's storage on this device only. Nothing is sent to a server: there are no accounts, cookies or analytics. Clearing the browser's data for the site deletes the saved game.",
+    a: "Scores saves players and scores in your browser's storage on this device only. The game is not sent to a server, and there are no accounts or cookies. Clearing the browser's data for the site deletes the saved game.",
   },
   {
     q: "How many players can I add?",

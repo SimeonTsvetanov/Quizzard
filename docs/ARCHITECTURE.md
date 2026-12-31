@@ -12,7 +12,7 @@ How the app is put together today (2026-12-27). Why it is so: [DECISIONS.md](DEC
 | Scores | `miniapps/scores` | Score keeper; React and Tailwind, only inside its own files |
 | Answer sheet | `miniapps/sheet` | A team's own answers and points |
 | Quizzes | `miniapps/quiz` | The quiz creator and player (below) |
-| Room server | `services/rooms` | Play online: `rooms.quizmage.com`, a Cloudflare Worker with Durable Objects |
+| Room server | `services/rooms` | Play online: `rooms.quizmage.com`, a Cloudflare Worker with Durable Objects; also the site's visit count (`POST /visit`, Workers Analytics Engine) |
 | Assistant relay | `services/agents` | Connect an assistant, a beta behind a hidden switch: `agents.quizmage.com`, a Cloudflare Worker |
 
 The site itself is static files on GitHub Pages. Everything except the things in "What needs a connection" works without a server.

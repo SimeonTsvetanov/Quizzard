@@ -62,7 +62,7 @@ export const en = {
     // "Report a problem"; shown only in such a language, so each language's text speaks of its own version.
     // `loadFailed`: a language's words did not arrive (first visit, lost connection; languages PLAN G-07) — names in their
     // own words (LANGUAGE_NAMES), `current` = the language that stays on show.
-    visits: { label: "Count my visits", on: "On", off: "Off", note: "An anonymous count of page visits, made by Cloudflare: the page, the browser and the loading time. No cookies, and nothing you type. A change applies the next time a page opens." },
+    visits: { label: "Count my visits", on: "On", off: "Off", note: "Quizmage counts how often its pages are opened: the page, the country and the site you came from. No cookies, nothing you type and nothing that tells who you are. A change applies the next time a page opens." },
     language: { label: "Language", beta: "This version is new. Found a mistake?", loadFailed: "Couldn't load {{language}}. Showing {{current}}. Try again when you're online." },
     settings: {
       title: "Settings",

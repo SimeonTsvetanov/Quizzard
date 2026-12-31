@@ -1,9 +1,9 @@
 ---
-description: How {App} handles your data: what stays in your browser, what leaves your device and only when you choose, the hosts involved and your GDPR rights.
+description: How {App} handles your data: what stays in your browser, what leaves it and when, how page openings are counted, and your GDPR rights.
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08); free sounds, files to add and the 7-day Restore were read from miniapp/src/wanted and src/agent on 2026-12-24 (docs/agents/media/PLAN.md MD-10). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 27 December 2026
+**Privacy** — Last updated: 31 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -12,7 +12,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   entirely on your device. Names,
   players and scores are not uploaded anywhere, and they are never put in the page address (only
   the number of teams can be, e.g. `#/teams?teams=4`). The app
-  loads no fonts, scripts, images or trackers from third parties. Three exceptions, each only when you
+  loads no fonts, scripts, images or trackers from third parties. Our own server counts how often the pages are opened
+  (see "Counting visits" below). Three exceptions, each only when you
   use it: a quiz played with **Play online** goes through a small server of ours (see "Play online" below), an AI assistant
   you connect yourself reads and changes your quizzes (see "Connect an assistant" below), and free pictures,
   sounds and videos (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant or a quiz file names them (see below).
@@ -23,7 +24,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **{App} itself:** your settings (theme, background and language), whether the app
     already asked the browser to keep its data, the tool you opened last, the last
     version whose "What's new" you saw, dismissed prompts (when you last closed the offer to
-    install the app) and an unsent problem report draft (its type, title and text).
+    install the app), an unsent problem report draft (its type, title and text) and, if you changed it, your
+    choice in **Count my visits**.
   - **Teams:** your last names list (so it is still there next time), the number of teams, the
     last teams you made (the names in each team, so they are still on screen after the page
     reloads, until you make new teams or select **Clear and start over**), and a short code made
@@ -113,7 +115,7 @@ description: How {App} handles your data: what stays in your browser, what leave
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
   **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
   Quizzes; and never the secret keys of an online room, of a team's place in one or of **Connect an assistant**, which
-  stay on this device), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
+  stay on this device; your choice in **Count my visits** is not in the file either, so set it again on another device), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
   {App} saved.
 - **Offline copy:** so {App} works without internet, your browser keeps an offline copy of the
   app's own files (not your data) in its Cache Storage, managed by a service worker. If you tap
@@ -122,7 +124,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   runs low. Clearing this site's data removes both.
 - **Play online (Beta):** only when a quizmaster presses **Play online**, or a team joins such a
   game at `quizmage.com/join`. The devices then talk to our room server at `rooms.quizmage.com`, which
-  runs at Cloudflare. A quiz played any other way sends nothing.
+  runs at Cloudflare. A quiz played any other way sends nothing of the quiz or the game. The same server also
+  counts opened pages (see "Counting visits" below).
   - **What passes through the room:** each team's name and hero, its answers, the question on show
     (its text and options, without the right answer), the round's name and rules, the clock and, after
     the reveal, the right answer, the points and the standings, which are passed on to the phones. The quiz
@@ -297,7 +300,18 @@ description: How {App} handles your data: what stays in your browser, what leave
   the link and PIN of the room, and whoever has them can join it while it takes teams; **Share app** sends the name and the link of {App}. The text goes to the app you
   choose in your device's share menu, to WhatsApp, or to the clipboard, and is then covered by that
   app's own privacy terms. Nothing is ever shared automatically.
-- **No accounts, no ads, no tracking, no analytics.** No cookies either, with one exception: the sign-in page of
+- **Counting visits:** when a page of {App} opens, it sends our own server (`rooms.quizmage.com`, which runs at
+  Cloudflare) the page's path, without anything after `?` or `#`, and the host name of the site you came from, if your
+  browser gives one (for example `www.google.com`). The server adds the country, which Cloudflare derives from the IP address
+  of the connection. These three things and the time are all that is kept, for three months. No cookie or identifier is
+  set or read, no IP address is stored, and two visits by one person cannot be told apart. Opening a tool inside
+  {App} is not counted, only the page itself. As with every request, the server receives your
+  IP address and what your browser calls itself; it uses the address only to limit how many counts one connection can
+  send in a minute, and the browser's name only to leave out robots, and it keeps neither. Nothing is combined with an online game or an assistant.
+  - **You can say no:** Settings → **Count my visits** → **Off**. The choice is kept in this browser's local storage
+    until you select **Clear my data**. Nothing is counted either when your browser sends Global Privacy
+    Control or Do Not Track, or does not let {App} read its local storage. `quizmage.com/join` and exported quiz files never count.
+- **No accounts, no ads, no tracking of people.** No cookies either, with one exception: the sign-in page of
   **Connect an assistant** sets one short-lived cookie that the sign-in needs (see above).
 - **Problem reports:** **Report a problem** never sends anything by itself. **Open on GitHub**
   opens GitHub's "new issue" page with your text filled in; the text is part of that page's
@@ -321,7 +335,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 
 ## When data reaches us (GDPR Art. 13)
 
-This applies to a game played with **Play online**, to an assistant you connect through our relay (**Connect an assistant**), to an email you send to one of our addresses at `quizmage.com` and to a GitHub
+This applies to opening a page of {App} (**Counting visits**), to a game played with **Play online**, to an assistant you connect through our relay (**Connect an assistant**), to an email you send to one of our addresses at `quizmage.com` and to a GitHub
 issue you submit. The free pictures, sounds and videos of a quiz do not reach us: see **Free pictures, sounds and
 videos** in this list.
 
@@ -331,11 +345,13 @@ videos** in this list.
   answers and the IP address — to run the game you joined and to protect the server from misuse. For **Connect an
   assistant**: the IP address, the code of your device's key, the sign-in records and, in passing, the assistant's
   calls and the app's answers — to carry your assistant's calls to your open app, to check a new quiz made while {App}
-  is closed and keep it, encrypted, until your app fetches it, and to protect the relay from misuse.
+  is closed and keep it, encrypted, until your app fetches it, and to protect the relay from misuse. For **Counting visits**: the page, the
+  country, the site you came from and, in passing, the IP address and the browser's name — to know how often each page of the site is opened and
+  where people find it, so we know what to improve.
 - **Legal basis:** legitimate interest in answering the messages people send, in running the game and the connection people
-  ask for, in protecting the servers and in keeping {App} working (Art. 6(1)(f) GDPR). This includes keeping such a
+  ask for, in protecting the servers, in keeping {App} working and in knowing how much it is used (Art. 6(1)(f) GDPR). This includes keeping such a
   quiz for you until you open {App}.
-- **Recipients:** Cloudflare (runs the room server of **Play online** and the relay of **Connect an assistant** for us, as a processor; receives an email sent to an address at `quizmage.com` and forwards
+- **Recipients:** Cloudflare (runs the room server of **Play online**, which also counts visits, and the relay of **Connect an assistant** for us, as a processor; receives an email sent to an address at `quizmage.com` and forwards
   it to the contact mailbox) and Google (provider of that mailbox); for issues, GitHub, which hosts
   and publishes them under its own privacy statement. The company that runs an assistant you connect also
   receives data: at your request, our relay sends it the app's answers to its calls. It does not work for us. It handles
@@ -350,7 +366,7 @@ videos** in this list.
   there; we have not found a statement that it takes part in the EU–US Data Privacy Framework. If you do not want this,
   do not let a quiz name free pictures, sounds or videos.
 - **Retention:** a room of **Play online** is deleted 30 minutes after the game ends, at the latest ten hours after it
-  was opened (see above). For **Connect an assistant** nothing of a call or a quiz is kept, except the encrypted copy of a new quiz made while {App} was closed:
+  was opened (see above). The counts of **Counting visits** are deleted after three months; the IP address is not stored. For **Connect an assistant** nothing of a call or a quiz is kept, except the encrypted copy of a new quiz made while {App} was closed:
   until the app fetches it, at most 7 days; the code lasts 10 minutes, the
   sign-in records at most 180 days after the assistant last renewed its access and at most 365 days after the sign-in, and the record of the device until you press
   **Disconnect** or, if you do not, at most 180 days after the device was last connected to the relay or, if later, until the
@@ -360,7 +376,8 @@ videos** in this list.
 - **Your rights:** access, rectification, erasure, restriction, objection and data portability —
   write to {privacy email}. You can also complain to the Commission for Personal Data Protection (КЗЛД),
   2 Prof. Tsvetan Lazarov Blvd, 1592 Sofia, kzld@cpdp.bg. You do not have to give us any of this; without it the
-  game or the connection cannot work. The relay's records carry no name, so we usually cannot tell which are yours:
-  **Disconnect** deletes them at once.
+  game or the connection cannot work. **Counting visits** is not needed for anything: with it off, {App} works the same. The relay's records carry no name, so we usually cannot tell which are yours:
+  **Disconnect** deletes them at once. You can object to **Counting visits** at any time with **Count my visits** in Settings; what
+  was counted before cannot be linked to you, so we cannot find or delete it for one person.
 
 - **Contact:** {privacy email}

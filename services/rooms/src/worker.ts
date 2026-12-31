@@ -1,5 +1,5 @@
-// The room server's Worker (docs/online/ARCHITECTURE.md §5): `OPTIONS *`, `POST /rooms`, `GET /rooms/:pin/socket`, else
-// 404 — no route lists rooms. Before any Durable Object is touched: the `Origin` allowlist, the PIN's shape and the rate
+// The room server's Worker (docs/online/ARCHITECTURE.md §5): `OPTIONS *`, `POST /rooms`, `GET /rooms/:pin/socket`,
+// `POST /visit` (the site's visit count, visit.ts), else 404 — no route lists rooms. Before any Durable Object is touched: the `Origin` allowlist, the PIN's shape and the rate
 // limits, keyed by the connecting address (an IPv6 one by its /64, address.ts), which is used as a key and nothing else
 // (never logged; the gate keeps only a salted hash of it for the day, gate.ts).
 import { isPin } from "@simeonts/quizzard-quiz-online-core";
@@ -8,6 +8,7 @@ import { readCaps } from "./caps.ts";
 import { createRoom } from "./create.ts";
 import { allowedOrigin, failure, preflight, readOrigins, withCors } from "./http.ts";
 import { log } from "./log.ts";
+import { countVisit } from "./visit.ts";
 
 export { Gate } from "./gate.ts";
 export { Room } from "./room-object.ts";
@@ -52,10 +53,18 @@ async function openSocket(request: Request, env: Env, origin: string | null, pin
   return env.ROOMS.getByName(pin).fetch(request);
 }
 
+async function openPage(request: Request, env: Env, origin: string | null): Promise<Response> {
+  // Not logged: a page opened from elsewhere, or too often, is no event of a room.
+  if (origin === null) return failure(403, "origin");
+  if (!(await isUnderRate(env, env.VISIT, addressOf(request)))) return failure(429, "rate");
+  return countVisit(request, env.VISITS);
+}
+
 function route(request: Request, env: Env, origin: string | null, after: (work: Promise<void>) => void): Promise<Response> | Response {
   if (request.method === "OPTIONS") return preflight(origin);
   const { pathname } = new URL(request.url);
   if (request.method === "POST" && pathname === "/rooms") return openRoom(request, env, origin, after);
+  if (request.method === "POST" && pathname === "/visit") return openPage(request, env, origin);
   const socket = SOCKET_PATH.exec(pathname);
   if (request.method === "GET" && socket !== null) return openSocket(request, env, origin, socket[1] ?? "");
   return failure(404, "not-found");

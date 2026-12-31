@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.86.0] - 2026-12-31
+### Added
+- Quizmage counts how often its pages are opened, on its own server: the page, the country and the site you came from, kept for three months. No cookies, no IP address, nothing you type and nothing that tells who you are. **Settings** > **Count my visits** turns it off, and it is off when your browser asks sites not to track you.
+### Changed
+- The privacy notice, the questions and answers, the page of Scores and the user guide say so.
+
 ## [0.85.1] - 2026-12-27
 ### Changed
 - Help, the questions and answers, the quiz maker's page and the user guide say what the app does today, in English, Bulgarian and German: a number as an answer, the invitation link of an online game, changing the round's earlier answers, Quizmage's own music, and what needs a connection.

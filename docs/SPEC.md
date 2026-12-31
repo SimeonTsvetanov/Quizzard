@@ -62,7 +62,7 @@
 ## 8. Legal, privacy, AI
 - AI features: none in v1 (Variant A). The future quiz creator gets its own AI/legal review.
 - Privacy: nothing leaves the device; one privacy page covering the shell and both mini-apps; contact email: the same
-  as GG Counter (confirmed by Moni 2026-11-22) · ads/analytics: off.
+  as GG Counter (confirmed by Moni 2026-11-22) · ads: off · analytics: off until 2026-12-31, then the site's own visit count (DECISIONS).
 
 ## 9. Acceptance criteria (Moni's "it works")
 - AC1: on a phone, Home shows the cards; one tap opens a mini-app in under 1 s on a repeat visit.

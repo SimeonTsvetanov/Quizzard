@@ -16,7 +16,7 @@ export function privacySummary(app: AppConfig): string {
   // "files" only for apps that take files (limits.maxFileMB set); otherwise what people type or paste.
   const what = app.limits.maxFileMB ? "files never leave the device" : "what you type or paste is processed on the device and never uploaded";
   const online = app.online ? " unless a person plays a quiz online or shares it" : "";
-  return `In the browser, ${what}${online}. No accounts, cookies, tracking or analytics.`;
+  return `In the browser, ${what}${online}. No accounts, no cookies, no tracking of people${app.analytics.visits === "" ? "" : "; page openings are counted without knowing whose they are"}.`;
 }
 
 /**

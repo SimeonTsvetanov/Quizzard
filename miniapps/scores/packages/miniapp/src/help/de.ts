@@ -46,7 +46,7 @@ export const faqDe: HelpSection["faq"] = [
   },
   {
     q: "Wo werden meine Punkte gespeichert, und werden sie irgendwohin geschickt?",
-    a: "„Punkte“ speichert Spieler und Punkte im Speicher deines Browsers, nur auf diesem Gerät. Nichts geht an einen Server: Es gibt keine Konten, keine Cookies und keine Statistik. Wenn du die Daten der Seite im Browser löschst, ist das gespeicherte Spiel weg.",
+    a: "„Punkte“ speichert Spieler und Punkte im Speicher deines Browsers, nur auf diesem Gerät. Das Spiel geht an keinen Server, und es gibt keine Konten und keine Cookies. Wenn du die Daten der Seite im Browser löschst, ist das gespeicherte Spiel weg.",
   },
   {
     q: "Wie viele Spieler kann ich hinzufügen?",

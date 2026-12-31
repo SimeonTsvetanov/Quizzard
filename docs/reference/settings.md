@@ -42,8 +42,9 @@ The following options are in **Settings**, in the order of the window.
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
 | **Kept permanently** | Whether the browser promises not to clear Quizmage's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
 | **Keep data on this device** | Asks the browser to keep the data permanently. | — | — |
-| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes and the secret keys of online rooms and of **Connect an assistant**. Save quizzes with **Save quiz file**. A message names the file and its size. | `quizzard-data-YYYY-MM-DD.json` | — |
+| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes, your choice in **Count my visits** and the secret keys of online rooms and of **Connect an assistant**. Save quizzes with **Save quiz file**. A message names the file and its size. | `quizzard-data-YYYY-MM-DD.json` | — |
 | **Import data** | Checks the file you choose, then replaces the data on this device with its content, after you confirm. A file that can't be used is refused at once, with the reason. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
+| **Count my visits** | Whether opening a page of Quizmage from this browser is counted: the page, the country and the site you came from ([Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device)). A change applies the next time a page opens. **Clear my data** also forgets this choice. | **On**, **Off** | **On** |
 | **Clear my data** | Deletes everything Quizmage and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
 
 **Quizmage settings** in **Your data** has no **Clear**. **Clear my data** deletes it with everything else.

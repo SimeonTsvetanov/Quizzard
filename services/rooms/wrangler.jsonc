@@ -31,12 +31,16 @@
   },
   // Per connecting address, counted per Cloudflare location and approximate (STACK §4); the strict limits are the daily
   // cap and the room's own. To change one, edit its `limit` (the `period` is 10 or 60 seconds); `vars.RATE_LIMITS` "off"
-  // switches both off without touching these lines. JOIN is 60: a full room is 13 phones and the host on one pub Wi-Fi —
+  // switches all off without touching these lines. JOIN is 60: a full room is 13 phones and the host on one pub Wi-Fi —
   // one address — and after a network drop all of them come back at once, some more than once (DECISIONS 2026-12-17).
   "ratelimits": [
     { "name": "CREATE", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "JOIN", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+    { "name": "JOIN", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "VISIT", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
+  // The site's own visit count (src/visit.ts, README "The visit count"): Workers Analytics Engine, 100,000 rows a day on the
+  // free plan, kept three months, apart from the Durable Objects' rows. The dataset appears with its first row.
+  "analytics_engine_datasets": [{ "binding": "VISITS", "dataset": "quizmage_visits" }],
   // Workers Logs keep our own lines (src/log.ts: event names and counts only) but no invocation logs: those carry the
   // request URL — /rooms/<PIN>/socket — and the request headers, CF-Connecting-IP among them; the docs' redaction is a
   // heuristic and "Do not put secrets in URLs" (workers-logs page, read 2026-12-15). New Workers have observability on
@@ -66,7 +70,7 @@
     "ROOMS_PER_ADDRESS": "10",
     // The owner gets an e-mail at this many rooms and at the day's last one (src/alert.ts); "off" = no e-mail at a count.
     "ROOMS_ALERT_AT": "70",
-    // The two per-minute `ratelimits` above: "on" or "off".
+    // The per-minute `ratelimits` above: "on" or "off".
     "RATE_LIMITS": "on"
   }
 }

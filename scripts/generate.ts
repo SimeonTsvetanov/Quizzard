@@ -99,7 +99,7 @@ writeFileSync(join(pub, "fonts.css"), pageFontsCss());
 
 // The static page shell (scripts/page-assets/page.html): APP_* values here, each page's own in scripts/static-page.ts.
 const shell = withVisitsCsp(fillHeadLine(fill(readFileSync(join(assets, "page.html"), "utf8")), "VISITS_TAG", visitsTag(app)), app);
-// Anonymous visit counting: the loader ships only while the build counts (scripts/visits.ts).
+// The visit count: its script ships only while the build counts (scripts/visits.ts).
 if (countsVisits(app)) write(VISITS_FILE, visitsScript(readFileSync(join(assets, VISITS_FILE), "utf8"), app));
 else rmSync(join(pub, VISITS_FILE), { force: true });
 const firstLang = app.languages[0] ?? "en";

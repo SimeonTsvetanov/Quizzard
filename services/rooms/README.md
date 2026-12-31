@@ -31,8 +31,8 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
 
 ## What a deploy creates — and what it does not touch
 In Moni's account (first deploy 2026-12-16, run 49757330010, to workers.dev only): one Worker `quizmage-rooms`; two
-Durable Object classes `Room` and `Gate` (SQLite storage); two rate-limit namespaces (`1001` CREATE, `1002` JOIN, part
-of the Worker's settings); the address `https://quizmage-rooms.thefollowers.workers.dev` (`workers_dev: true`,
+Durable Object classes `Room` and `Gate` (SQLite storage); three rate-limit namespaces (`1001` CREATE, `1002` JOIN, `1003` VISIT, part
+of the Worker's settings); since 0.86.0 the Analytics Engine dataset `quizmage_visits`; the address `https://quizmage-rooms.thefollowers.workers.dev` (`workers_dev: true`,
 `preview_urls: false`). Since the deploy that carries `routes` (Moni's yes of 2026-12-16): the Worker Custom Domain
 `rooms.quizmage.com` — one new proxied DNS record `rooms` in the zone `quizmage.com` and a certificate for that host,
 both made by Cloudflare.
@@ -73,8 +73,9 @@ is a whole number from 0 up, or `"off"` for no limit. No code changes; push with
 | New rooms a day, everyone together | `vars.ROOMS_PER_DAY` | `"90"` | `"off"` (the guard lets it through only with `PLAN_DAILY_ROWS` `"off"`) |
 | New rooms a day from one address | `vars.ROOMS_PER_ADDRESS` | `"10"` | `"off"` |
 | The owner's e-mail at a count | `vars.ROOMS_ALERT_AT` | `"70"` | `"off"` (the e-mail at the day's last room stays while `ROOMS_PER_DAY` is a number) |
-| Tries to open a room, per address | `ratelimits` → `CREATE` → `limit` | 5 in 60 s | `vars.RATE_LIMITS` `"off"` (both rate limits) |
+| Tries to open a room, per address | `ratelimits` → `CREATE` → `limit` | 5 in 60 s | `vars.RATE_LIMITS` `"off"` (every rate limit) |
 | Tries to join, per address | `ratelimits` → `JOIN` → `limit` | 60 in 60 s | the same switch |
+| Opened pages counted, per address | `ratelimits` → `VISIT` → `limit` | 60 in 60 s | the same switch |
 
 On a paid plan the usual change is two lines: `PLAN_DAILY_ROWS` `"off"`, and `ROOMS_PER_DAY` a higher number (or `"off"`).
 A number that the plan cannot carry stops the deploy (`pnpm -F quizmage-rooms check-config`), never a running game.
@@ -98,6 +99,25 @@ by hand: the dashboard's Logs, `room-opened` with `roomsToday`.
   the logs show it.
 - A seated phone that reconnects and answers again inside an open question writes a row each time (bounded by `JOIN`
   and the room's rows, so it can end that room, not the day): watch `room-over-budget` in the logs after launch.
+
+## The visit count (`POST /visit`)
+The site's own count of opened pages (docs/DECISIONS.md 2026-12-31; `src/visit.ts`, sent by the site's `visits.js`). One row
+per opened page in the Workers Analytics Engine dataset `quizmage_visits`: `blob1` page, `blob2` country (`XX` = unknown),
+`blob3` the host the person came from (empty = none), and Cloudflare's `timestamp`. No address, browser or id. Kept three
+months by Cloudflare; 100,000 rows a day on Workers Free, apart from the Durable Objects' rows, so it takes nothing from the
+rooms' day. One address may send 60 a minute (`ratelimits` → `VISIT`); robots that say so are not counted. A count is of
+openings, not of people.
+
+Read it with Cloudflare's SQL API or in the dashboard (Workers & Pages → quizmage-rooms → Metrics → Edit → Add panel → Build
+panel). `_sample_interval` is how many real rows a kept row stands for:
+
+```sql
+SELECT toDate(timestamp) AS day, blob1 AS page, blob2 AS country, blob3 AS came_from, SUM(_sample_interval) AS opened
+FROM quizmage_visits WHERE timestamp > NOW() - INTERVAL '30' DAY
+GROUP BY day, page, country, came_from ORDER BY day DESC, opened DESC
+```
+
+To switch it off: `analytics.visits` `""` in the site's `app.config.ts` and a site release.
 
 ## Releasing without breaking a game
 A room adopts new code at its next message, mid-game (STACK contradiction 4). So every release keeps the stored rows

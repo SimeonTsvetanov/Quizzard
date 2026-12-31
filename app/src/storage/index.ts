@@ -81,7 +81,7 @@ interface ExportData {
 
 /**
  * Preferences that stay on this device: a team's place in an online room, with its token (online phone/storage.ts), and
- * the yes to being counted (ui/visits.ts), which a file must not carry to another device.
+ * the choice about the visit count (ui/visits.ts), which a file must not carry to another device.
  */
 const DEVICE_ONLY_PREFS: ReadonlySet<string> = new Set(["join", "visits"]);
 

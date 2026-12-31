@@ -29,7 +29,7 @@ lastUpdated: 2026-12-10
 | Verlauf einer Punktzahl | Die letzten 50 Änderungen jedes Spielers, jede lässt sich zurücknehmen; ältere Änderungen werden als „Frühere Punkte“ zusammengezählt |
 | Farbe eines Namens | Keine, eine von 7 Farben (rot, blau, gelb, grün, schwarz, pink, grau) oder eine eigene Farbe |
 | „Teilen“ | Die Rangliste als Text, für jeden Chat |
-| Wo das Spiel gespeichert ist | In diesem Browser auf deinem Gerät; nichts wird an einen Server geschickt |
+| Wo das Spiel gespeichert ist | In diesem Browser auf deinem Gerät; das Spiel wird nicht an einen Server geschickt |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline |
 | Sprachen | {Languages} |
 
@@ -53,7 +53,7 @@ Tippe auf der Karte des Spielers auf die Zeile mit den letzten Änderungen, zwis
 
 ### Wo werden meine Punkte gespeichert?
 
-„Punkte“ speichert die Spieler und ihre Punkte nur in diesem Browser auf deinem Gerät. Nichts wird an einen Server geschickt: Es gibt keine Konten, Cookies oder Analysedienste. Löschst du die Browserdaten der Seite, ist auch das gespeicherte Spiel weg.
+„Punkte“ speichert die Spieler und ihre Punkte nur in diesem Browser auf deinem Gerät. Das Spiel wird nicht an einen Server geschickt, und es gibt keine Konten oder Cookies. Löschst du die Browserdaten der Seite, ist auch das gespeicherte Spiel weg.
 
 ### Funktioniert der Punktezähler offline?
 

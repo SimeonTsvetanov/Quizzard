@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, roomsSources, type AppConfig, type AppLang } from "../app.config.ts";
-import { visitsTag, withVisitsCsp } from "../scripts/visits.ts";
+import { visitsTag } from "../scripts/visits.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, fillHeadLine, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, originTrialTag, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
 import { agentGlobIgnores } from "../scripts/precache-agent.ts";
@@ -167,8 +167,8 @@ export function appHtml(page: "app" | "mascots" | "join" = "app"): Plugin {
         // Addresses from the app's path, not the page's: the same markup is served at `/bg/`, and the app
         // moves between the languages' addresses without a load (src/i18n/index.ts).
         .replace(/\b(href|src)="\.\//g, (_match, attribute: string) => `${attribute}="${BASE}`);
-      // Anonymous visit counting: the app's pages only, never /join or /mascots (scripts/visits.ts).
-      return page === "app" ? withVisitsCsp(fillHeadLine(filled, "%APP_VISITS%", visitsTag(app)), app) : filled;
+      // The visit count: the app's pages only, never /join or /mascots (scripts/visits.ts).
+      return page === "app" ? fillHeadLine(filled, "%APP_VISITS%", visitsTag(app)) : filled;
     },
   };
 }
