@@ -11,6 +11,11 @@
   try { from = new URL(document.referrer).hostname; } catch { /* no site before this one */ }
   var body = JSON.stringify({ page: location.pathname.replace(/index\.html$/, ""), from: from === location.hostname ? "" : from });
   var send = function () { fetch("VISITS_URL", { method: "POST", body: body, keepalive: true, credentials: "omit" }).catch(function () { /* a count that is lost is lost */ }); };
-  if (document.readyState === "complete") send();
-  else window.addEventListener("load", send, { once: true });
+  // A page loaded out of sight (an update put in after the person switched away, a page the browser prepared) is opened when it is shown.
+  var opened = function () {
+    if (document.visibilityState === "hidden") document.addEventListener("visibilitychange", send, { once: true });
+    else send();
+  };
+  if (document.readyState === "complete") opened();
+  else window.addEventListener("load", opened, { once: true });
 })();

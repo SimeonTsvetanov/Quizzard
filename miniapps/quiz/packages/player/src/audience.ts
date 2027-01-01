@@ -16,6 +16,7 @@ import { h } from "./render/h.ts";
 import { icon } from "./render/icons.ts";
 import { type Commands, listenKeys, shaped, toggleFullscreen } from "./ui/commands.ts";
 import { type Stage, createStage, showsAllParts } from "./ui/stage.ts";
+import { keepAwake } from "./ui/wake.ts";
 import type { PlayEnv } from "./views/context.ts";
 
 /** Inputs of {@link createAudience}. */
@@ -129,6 +130,12 @@ function keepAsking({ transport, channel, isFed, quiz, gone }: Asking): { stop()
   return { stop: () => { window.clearTimeout(timer); }, again };
 }
 
+/** What the window does as long as it is open: its keys work, and its screen stays awake (the host's window may be covered, which lets go of its own lock). */
+function attend(commands: Commands, signal: AbortSignal): void {
+  listenKeys(commands, signal);
+  keepAwake(signal);
+}
+
 /**
  * Starts the audience's stage in an element.
  * @param options - the element and the way to the host's window
@@ -186,7 +193,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
     // The host left: wait, and ask eagerly again (a reload is back in a moment).
     if (message.kind === "bye") { wait(waiting("audience.waiting")); asking.again(); }
   });
-  listenKeys(commands, controller.signal);
+  attend(commands, controller.signal);
   const asking = keepAsking({ transport, channel, isFed: () => isFed, quiz: () => quiz, gone: () => { wait(waiting("audience.closed")); } });
   window.addEventListener("pagehide", () => { channel.close(); }, { signal: controller.signal });
   return {

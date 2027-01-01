@@ -378,6 +378,19 @@ describe("the time-up sound and the screen that stays awake", () => {
     await settle();
     expect(log.requests).toBe(2); // nothing after the player is gone
     visibility.mockRestore();
+    // A browser that lets the lock go by itself, or wants a tap first: the next tap asks again, and only while none is held.
+    let freed: (() => void) | undefined;
+    const fickle = { asked: 0, request: () => { fickle.asked += 1; return fickle.asked === 1 ? Promise.reject(new Error("NotAllowedError")) : Promise.resolve({ release: () => Promise.resolve(), addEventListener: (_type: string, listener: () => void) => { freed = listener; } }); } };
+    const second = new AbortController();
+    const tap = async (): Promise<number> => { document.dispatchEvent(new Event("pointerup")); await settle(); return fickle.asked; };
+    keepAwake(second.signal, fickle);
+    await settle();
+    expect(await tap()).toBe(2);
+    expect(await tap()).toBe(2);
+    freed?.();
+    expect(await tap()).toBe(3);
+    second.abort();
+    expect(await tap()).toBe(3);
     keepAwake(new AbortController().signal, undefined); // a browser without it: nothing happens, nothing throws
   });
 });

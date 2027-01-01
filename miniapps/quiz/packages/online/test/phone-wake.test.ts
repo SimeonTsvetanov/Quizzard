@@ -6,6 +6,7 @@ import { KEEPALIVE_EVERY_MS, KEEPALIVE_WAIT_MS } from "@simeonts/quizzard-quiz-o
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reconnectDelay } from "../src/link/index.ts";
 import { WAKE_WAIT_MS } from "../src/link/transport.ts";
+import { AWAKE_IDLE_MS } from "../src/phone/awake.ts";
 import { closePages, openPage, press, settle, titleOf, typeInto } from "./phone-page.ts";
 import { PhoneRoom, ROOM_PIN } from "./phone-room.ts";
 
@@ -153,5 +154,33 @@ describe("the countdown after a sleep", () => {
     show(root, true);
     await vi.advanceTimersByTimeAsync(250);
     expect(seconds(root)).toBe("25");
+  });
+});
+
+describe("a phone that plays", () => {
+  it("keeps its screen awake from its place in the room to the end of the game, and not for a game nobody moves", async () => {
+    const log = { asked: 0, held: 0 };
+    const request = (): Promise<{ release: () => Promise<void> }> => { log.asked += 1; log.held += 1; return Promise.resolve({ release: () => { log.held -= 1; return Promise.resolve(); } }); };
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      const room = new PhoneRoom();
+      const opened = openPage(room, { hash: `#${ROOM_PIN}` });
+      await settle(room);
+      expect(log.asked).toBe(0); // still picking a name
+      typeInto(opened.root.querySelector<HTMLInputElement>("input[name=team]"), "Owls");
+      press(opened.root, "Join the game");
+      await settle(room);
+      expect(log).toEqual({ asked: 1, held: 1 });
+      await vi.advanceTimersByTimeAsync(AWAKE_IDLE_MS);
+      expect(log.held).toBe(0);
+      room.show({ at: "question", q: QUESTION, clock: null });
+      await settle(room);
+      expect(log.held).toBe(1);
+      room.host({ t: "end" });
+      await settle(room);
+      expect(log.held).toBe(0);
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
   });
 });

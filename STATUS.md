@@ -1,6 +1,6 @@
 # STATUS — Quizmage
 
-**Updated:** 2026-12-31 · **Phase:** 3 Build, live at https://quizmage.com/ · **Version:** see CHANGELOG (0.86.0: visit count).
+**Updated:** 2027-01-02 · **Phase:** 3 Build, live at https://quizmage.com/ · **Version:** see CHANGELOG (0.87.0: phones stay awake in an online game).
 **Tests:** a change runs only its own + 11 `@key` before Deploy (DECISIONS 2026-12-27); everything = `pnpm verify:all` + full e2e, when Moni asks.
 
 ## What is live

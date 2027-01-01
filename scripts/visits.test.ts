@@ -13,19 +13,22 @@ const off = { ...app, analytics: { visits: "" } };
 const page = (csp: string): string => `<meta http-equiv="Content-Security-Policy" content="${csp}" />`;
 const source = readFileSync(join(import.meta.dirname, "page-assets", "visits.js"), "utf8");
 
-interface Opened { saved?: string; host?: string; path?: string; referrer?: string; globalPrivacyControl?: boolean; doNotTrack?: string }
+interface Opened { saved?: string; host?: string; path?: string; referrer?: string; hidden?: boolean; globalPrivacyControl?: boolean; doNotTrack?: string }
 
 /** Runs the script as a page would; returns what it sent, and where. */
-function sent({ saved, host = "quizmage.com", path = "/", referrer = "", ...browser }: Opened): [string, unknown][] {
+function sent({ saved, host = "quizmage.com", path = "/", referrer = "", hidden = false, ...browser }: Opened): [string, unknown][] {
   const out: [string, unknown][] = [];
+  const shown: (() => void)[] = [];
   runInNewContext(visitsScript(source, on), {
     URL,
     localStorage: { getItem: (key: string) => { if (saved === "blocked") throw new Error("SecurityError"); return key === "quizzard:v1:visits" ? saved ?? null : null; } },
     navigator: { onLine: true, ...browser },
     location: { host, hostname: host, pathname: path, search: "?name=Anna", hash: "#/teams" },
-    document: { readyState: "complete", referrer },
+    document: { readyState: "complete", referrer, visibilityState: hidden ? "hidden" : "visible", addEventListener: (_type: string, listener: () => void) => { shown.push(listener); } },
     fetch: (url: string, { body }: { body: string }) => { out.push([url, JSON.parse(body)]); return Promise.resolve(); },
   });
+  if (hidden) expect(out).toEqual([]);
+  for (const listener of shown) listener();
   return out;
 }
 
@@ -42,6 +45,10 @@ describe("visit count", () => {
   it("sends the page and the site before, never what follows ? or #", () => {
     expect(sent({ path: "/bg/index.html", referrer: "https://www.google.com/search?q=secret" })).toEqual([[VISITS, { page: "/bg/", from: "www.google.com" }]]);
     expect(sent({ referrer: "https://quizmage.com/privacy/" })).toEqual([[VISITS, { page: "/", from: "" }]]);
+  });
+
+  it("counts a page loaded out of sight when it is shown", () => {
+    expect(sent({ hidden: true })).toEqual([[VISITS, { page: "/", from: "" }]]);
   });
 
   it("sends nothing after a no, or anywhere but on the site", () => {

@@ -5,6 +5,7 @@
 import { type Lang, PHONE_DOWN_MAX_BYTES, type PhoneInput, type PhoneModel, ROOM_LIFETIME_MS, phoneLeftMs, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { type SocketLike, type Transport, socketTransport } from "../link/index.ts";
 import { reloadAddress } from "./address.ts";
+import type { Awake } from "./awake.ts";
 import type { HeroStills } from "./hero-art.ts";
 import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
 import type { LateSeen } from "./late-seen.ts";
@@ -62,6 +63,8 @@ export interface Run {
   actions: PhoneActions | null;
   /** Counts how long the changes that came too late have been visible; set with the actions. */
   lateSeen: LateSeen | null;
+  /** Keeps the phone's screen awake while the team plays; set with the actions. */
+  awake: Awake | null;
   page: PageState;
   transport: Transport | null;
   /** The language the page wants; its texts may still be loading. */
@@ -274,6 +277,7 @@ function clockNow(run: Run): ClockReading | null {
  * @param run - the page
  */
 export function render(run: Run): void {
+  run.awake?.follow(run.page);
   const { texts, actions } = run;
   if (texts === null || actions === null) return;
   const { options } = run;

@@ -1,9 +1,11 @@
 // Starts the phone page /join (SPEC O2, O8; online ARCHITECTURE §4 "PIN / token", §6 "A phone reloads", §7): a seat kept
 // on this phone comes `back` to its room; else a PIN in the address (a scanned QR code) asks the room at once, so the
 // team lands on its name and hero; else the PIN screen. The texts of one language and the heroes' chunk load meanwhile,
-// each fetched again when it fails (retry.ts); the page checks its socket whenever it wakes (wake.ts).
+// each fetched again when it fails (retry.ts); the page checks its socket whenever it wakes (wake.ts)
+// and keeps the phone's screen awake while the team plays (awake.ts).
 import { phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { phoneActions } from "./actions.ts";
+import { createAwake } from "./awake.ts";
 import { begin, followHash } from "./enter.ts";
 import { loadHeroStills } from "./hero-art.ts";
 import { browserLang } from "./i18n/index.ts";
@@ -32,11 +34,12 @@ export interface JoinPage {
  */
 export function startJoinPage(options: JoinOptions): JoinPage {
   const run: Run = {
-    options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, lateSeen: null, transport: null, lang: browserLang(options.languages), texts: null, loading: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
+    options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, lateSeen: null, awake: null, transport: null, lang: browserLang(options.languages), texts: null, loading: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
     page: { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false, viewed: null }, sleptMs: 0, roomVersion: null, reloads: 0,
   };
   run.actions = phoneActions(run);
   run.lateSeen = createLateSeen(options.root.ownerDocument, (input) => { step(run, input); });
+  run.awake = createAwake(options.root.ownerDocument);
   let isRunning = true;
   setLanguage(run, run.lang);
   // Until the figures come, the picker and the bar show the heroes' names (render.ts fills the slots when they come).
@@ -61,6 +64,7 @@ export function startJoinPage(options: JoinOptions): JoinPage {
       stopWatching();
       clearInterval(looking);
       run.lateSeen?.stop();
+      run.awake?.stop();
       run.transport?.close();
       run.drawn?.view.dispose?.();
     },

@@ -41,6 +41,8 @@ On the picture:
   <img src="../images/play-online/join-light.png" alt="The Your team page on a phone. Marked 1: the Team name field. 2: the heroes to pick from. 3: the Join the game button." width="390">
 </picture>
 
+The phone's screen stays awake while the team plays, until the game ends. After 30 minutes with nothing new from the quizmaster and no touch it may sleep again; a tap keeps it awake once more. In battery saver, or in an older browser, the phone may still turn its screen off; unlock it and the game goes on where it is.
+
 One phone plays for one team, and up to 13 teams can play. A team does not need an account or the installed app. A team that joins after the start has 0 points for the rounds already played.
 
 ## Answer on the phone
